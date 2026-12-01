@@ -16,6 +16,10 @@ concurrency:
 
 jobs:
   deploy:
+    # L'environnement github-pages n'autorise le déploiement que depuis main
+    # (protection d'environnement) : les pushes sur vibe/** ne déploient pas,
+    # ce qui évite un check rouge systématique sur les PR de travail.
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
