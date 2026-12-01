@@ -416,6 +416,44 @@ describe("floors — accroupi : esquive des boules de feu", () => {
   });
 });
 
+describe("floors — fenêtre plein écran (?castle=1)", () => {
+  it("démarrer une run d'étages DANS la fenêtre castle : pas de crash, viewport rendu, sorts Z/E visibles", () => {
+    const app = loadApp({ url: "http://localhost/?castle=1&floors=1", save: heroState() });
+    try {
+      const T = app.T;
+      T.dungeonFloorsStart();
+      const d = T.dg();
+      assert.equal(d.mode, "floors");
+      assert.ok(d.fl && d.fl.rooms, "étage initialisé avant le premier rendu");
+      const vp = app.doc.getElementById("dg-viewport");
+      assert.ok(vp && vp.innerHTML.includes("dg-floor"), "sol rendu dans le viewport");
+      assert.ok(vp.innerHTML.includes("dg-hero"), "héros rendu dans le viewport");
+      for (const slot of ["z", "e"]) {
+        const el = app.doc.querySelector('[data-dg-ab="' + slot + '"]');
+        assert.ok(el, "tuile " + slot + " présente");
+        assert.notEqual(el.parentNode.style.display, "none", "tuile " + slot + " visible");
+      }
+      T.dungeonEnd(true);
+    } finally { closeApp(app); }
+  });
+
+  it("démarrer une run linéaire DANS la fenêtre castle (?castle=1) : viewport rendu, sorts Z/E visibles", () => {
+    const app = loadApp({ url: "http://localhost/?castle=1", save: heroState() });
+    try {
+      const card = app.doc.querySelector('.dg-combo-card[data-combo="escargot"]');
+      card.dispatchEvent(new app.win.MouseEvent("click", { bubbles: true, cancelable: true }));
+      const d = app.T.dg();
+      assert.equal(d.active, true);
+      assert.equal(d.mode, "linear");
+      const vp = app.doc.getElementById("dg-viewport");
+      assert.ok(vp && vp.innerHTML.includes("dg-hero"), "héros rendu en linéaire");
+      const z = app.doc.querySelector('[data-dg-ab="z"]');
+      assert.ok(z && z.parentNode.style.display !== "none", "tuile Z visible");
+      app.T.dungeonEnd(true);
+    } finally { closeApp(app); }
+  });
+});
+
 describe("floors — l'ancien mode linéaire reste intact", () => {
   it("dungeonStart sans pendingMode ouvre bien le mode linéaire", () => {
     const app = loadApp({ save: heroState() });
