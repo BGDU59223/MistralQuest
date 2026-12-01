@@ -32,6 +32,7 @@ jobs:
 
   deploy:
     needs: test
+    if: github.ref == 'refs/heads/main' # les branches de travail ne deploient pas : l'environnement github-pages n'autorise que main
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
