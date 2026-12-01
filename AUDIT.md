@@ -2,6 +2,7 @@
 
 > Session 1 de `SESSIONS.md`. États : ✅ implémenté & vérifié dans le code · 🔜 demandé, pas encore implémenté · 🗄️ rangé (à re-valider) · ⚠️ écart constaté entre doc et code.
 > Dernière mise à jour : session 1 (audit statique du code + README).
+> ✅ **Validé utilisateur** : sections § 1-3 conformes ; checks live OK (sons, fenêtre épinglée/PIP, export-import JSON, quêtes secondaires récurrentes).
 
 ## 1. Suivi de tâches (app principale) — ✅ implémenté
 
