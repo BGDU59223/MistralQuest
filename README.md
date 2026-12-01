@@ -14,16 +14,14 @@ L'app est déployée automatiquement à chaque push : **https://bgdu59223.github
 
 Ouvrir simplement `mistral-quest.html` dans un navigateur (double-clic). Tout est embarqué : styles, sprites, logique de jeu, sauvegarde localStorage.
 
-### Version React (développement)
+## Tests
 
 ```bash
 npm install
-npm run dev
+npm test
 ```
 
-Puis ouvrir http://localhost:5173
-
-Build de production : `npm run build` · Aperçu : `npm run preview`
+178 assertions sur 5 suites (`tests/`, runner `node:test` + jsdom) : règles de quêtes, sorts, Château (salles, boss, combos). La CI relance tout à chaque push et **le déploiement Pages est refusé si les tests sont rouges**.
 
 ## Fonctionnalités
 
@@ -49,4 +47,4 @@ Build de production : `npm run build` · Aperçu : `npm run preview`
 
 ## Stack
 
-Vite + React 18 + TypeScript, CSS artisanal, sprites pixel art générés en pur CSS (aucune image).
+Un fichier unique `mistral-quest.html`, vanilla JS, zéro build. CSS artisanal, sprites pixel art générés en pur CSS (aucune image). Sauvegarde localStorage + IndexedDB (pièces jointes). Tests : `node:test` + jsdom.
