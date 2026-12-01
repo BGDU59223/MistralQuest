@@ -53,7 +53,16 @@ const PROBE = `
     dgAbilityUpdate: dgAbilityUpdate, dungeonRender: dungeonRender, dgIcareVolley: dgIcareVolley, gearStats: gearStats,
     fmtDuration: fmtDuration, fmtClock: fmtClock, timerElapsedSec: timerElapsedSec,
     esc: esc, todayKey: todayKey, isCastleWin: isCastleWin, isTestCastleWin: isTestCastleWin,
-    runEquip: runEquip, comboIsUnlocked: comboIsUnlocked
+    runEquip: runEquip, comboIsUnlocked: comboIsUnlocked,
+    /* Mode Étages (metroidvania) */
+    dungeonFloorsStart: dungeonFloorsStart, dungeonFloorsInit: dungeonFloorsInit, floorEnter: floorEnter,
+    dgFloorDist: dgFloorDist, floorGenerate: floorGenerate, floorRoomPlatforms: floorRoomPlatforms,
+    dungeonFloorNext: dungeonFloorNext, dungeonFloorCleared: dungeonFloorCleared,
+    dungeonJumpStart: dungeonJumpStart, dungeonFloorsTick: dungeonFloorsTick,
+    dungeonFloorsRender: dungeonFloorsRender, dungeonFloorsHome: dungeonFloorsHome,
+    DG_FLOOR_ROOMS: DG_FLOOR_ROOMS, DG_FLOOR_BOSS_DIST: DG_FLOOR_BOSS_DIST,
+    DG_RUN_ITEMS: DG_RUN_ITEMS, dgFloorRandomItem: dgFloorRandomItem, dgFloorGrantItem: dgFloorGrantItem,
+    dgFloorMapHTML: dgFloorMapHTML, mulberry32: mulberry32
   };
 `;
 

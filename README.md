@@ -21,7 +21,7 @@ npm install
 npm test
 ```
 
-178 assertions sur 5 suites (`tests/`, runner `node:test` + jsdom) : règles de quêtes, sorts, Château (salles, boss, combos). La CI relance tout à chaque push et **le déploiement Pages est refusé si les tests sont rouges**.
+213 assertions sur 6 suites (`tests/`, runner `node:test` + jsdom) : règles de quêtes, sorts, Château (mode linéaire, combos, boss, et mode Étages metroidvania). La CI relance tout à chaque push et **le déploiement Pages est refusé si les tests sont rouges**.
 
 ## Fonctionnalités
 
