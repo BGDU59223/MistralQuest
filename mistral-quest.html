@@ -512,6 +512,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-combo-name { font-family: 'Press Start 2P', monospace; font-size: 14px; margin-bottom: 8px; }
   .dg-combo-z, .dg-combo-e { display: block; margin: 3px auto; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,.07); font-size: 13px; max-width: 92%; }
   .dg-combo-pitch { color: #9a8f80; font-size: 13px; margin: 8px 0 0; } /* annonce de boule de feu : le boss clignote en orange 1 s avant de tirer */
+  .dg-combo-locked { opacity: .45; cursor: not-allowed; }
+  .dg-combo-locked:hover { transform: none; box-shadow: none; border-color: inherit; }
+  .dg-combo-lock { display: block; margin-top: 6px; color: #ffd54a; font-size: 12px; }
+  .dg-weapon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
+  .dg-weapon-card { cursor: pointer; text-align: center; padding: 10px 8px; font-size: 13px; }
+  .dg-weapon-card.wpn-active { border-color: #ff7000; box-shadow: 0 0 0 2px #ff7000 inset; }
   .dg-slow .pixel-sprite { filter: saturate(.35) brightness(.85); } /* Ame visqueuse */
   .spell-recall, .spell-recall-box div { font-size: 15px; margin: 3px 0; color: var(--muted); }
   .dg-penitVuln .pixel-sprite { filter: brightness(1.4) saturate(2) hue-rotate(-30deg); }
@@ -565,7 +571,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   var LABEL_COLORS = ["#ff7000", "#ffd54a", "#7aa2ff", "#6fdc8c", "#ff6b9d", "#b58cff", "#4fd6d2", "#c0c8d8"];
   var TABS = [
     ["board", "🗺️ Quêtes"],
-    ["dungeon", "🏰 Le Château"]
+    ["dungeon", "🏰 Château Prod"],
+    ["castletest", "🧪 Château Test"]
   ];
   var SETTINGS_TABS = [["stats", "📊 Stat"], ["achievements", "🏆 Exploits"], ["archive", "🗄️ Archive"], ["theme", "🎨 Apparence"]];
   var EQUIP_SLOTS = [["arme", "⚔️ Arme"], ["armure", "🛡️ Armure"], ["tete", "🪖 Casque"], ["accessoire", "💍 Accessoire"], ["pieds", "🥾 Bottes"]];
@@ -791,6 +798,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dungeon: { best: 0, kills: 0, runs: 0 },
       spellSlots: { z: null, e: null },
       combo: "escargot",
+      combosUnlocked: ["escargot"],
+      castleReset: 0,
       theme: "nuit", view: "board", hero: null, boardMode: "main"
     };
   }
@@ -821,10 +830,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     out.colSort = (s && s.colSort) ? { todo: s.colSort.todo || null, doing: s.colSort.doing || null, done: s.colSort.done || null } : { todo: null, doing: null, done: null };
     out.recFilter = out.recFilter || "all";
     out.boardMode = out.boardMode === "secondaire" ? "secondaire" : "main";
-    out.view = ["board", "dungeon", "shop", "stuff", "magic"].indexOf(out.view) !== -1 ? out.view : "board";
+    out.view = ["board", "dungeon", "castletest", "shop", "stuff", "magic"].indexOf(out.view) !== -1 ? out.view : "board";
     out.spells = (out.spells || []).filter(function (id) { return /^(nova|soin|icare|penit)$/.test(id) === false; }); /* GARANTIE : seuls les sorts SPECIAUX de run (R) sont retires au rechargement — tout sort de Magie appris survit pour TOUJOURS (l'ancien filtre a 4 sorts effacait les nouveaux sorts) */
     out.spellSlots = (s && s.spellSlots) ? { z: s.spellSlots.z || null, e: s.spellSlots.e || null } : { z: null, e: null };
     out.combo = (s && typeof s.combo === "string") ? s.combo : "escargot"; /* combo selectionne (carte du Chateau) : valide au lancement */
+    out.combosUnlocked = (s && Array.isArray(s.combosUnlocked)) ? s.combosUnlocked.filter(function (cid) { return typeof cid === "string"; }) : ["escargot"]; /* combos jouables en PROD : le Chateau Test, lui, voit tout */
+    if (!out.combosUnlocked.length) out.combosUnlocked = ["escargot"];
+    out.castleReset = (s && s.castleReset) ? 1 : 0; /* drapeau de la remise a zero one-shot de la progression du Chateau */
     out.consumableLast = out.consumableLast || {};
     out.timerFloat = (s && s.timerFloat) ? {
       hidden: !!s.timerFloat.hidden,
@@ -856,6 +868,16 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
   }
   var state = loadState();
+  /* Remise a zero ONE-SHOT de la progression du Chateau (demande joueur) : combo de base escargot seul debloque,
+     arme = baton en bois, records de donjon a zero. Quetes, or, inventaire, XP et niveau : INTOUCHES. */
+  if (!isTimerWin() && !isCastleWin() && !state.castleReset) {
+    state.combo = "escargot";
+    state.combosUnlocked = ["escargot"];
+    state.equipment = { arme: "baton" };
+    state.dungeon = { best: 0, kills: 0, runs: 0, lastResult: null };
+    state.castleReset = 1;
+    saveState();
+  }
   var liveTicker = null;
   var draggedId = null;
   var existingImportInput = null;
@@ -1196,6 +1218,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function isTimerWin() { return /[?&]timerwin=1/.test(String(location.search)); }
   function isCastleWin() { return /[?&]castle=1/.test(String(location.search)); }
+  /* --- Chateau TEST (?castle=1&test=1) : tout debloque, arme au choix, AUCUNE recompense. Les conditions reelles se jouent en PROD (?castle=1) --- */
+  function isTestCastleWin() { return isCastleWin() && /[?&]test=1/.test(String(location.search)); }
   /* ---- Onglet PLEIN ECRAN du Chateau : le jeu tourne dans un onglet dedie (?castle=1) qui se referme a la fin de la partie ---- */
   function renderCastle() {
     var box = document.getElementById("castle-main");
@@ -1208,7 +1232,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (cb) cb.onclick = function () { try { window.close(); } catch (e) {} };
   }
   function initCastleWindow() {
-    document.title = "\u2694\ufe0f Le Ch\u00e2teau \u2014 Task Quest";
+    document.title = isTestCastleWin() ? "\ud83e\uddea Ch\u00e2teau Test \u2014 Task Quest" : "\u2694\ufe0f Le Ch\u00e2teau \u2014 Task Quest";
     document.body.className = "castle-win";
     document.body.innerHTML = '<main id="castle-main"></main>' +
       '<div class="toast hidden" id="toast"></div>';
@@ -1216,20 +1240,47 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     renderCastle();
   }
   /* --- Ecran « Choisis ton combo » (facon champion select) : carte = animal, Z actif, E passif, Espace/A roulade. Clic = la partie demarre avec ce combo --- */
+  function comboIsUnlocked(cid) { return isTestCastleWin() || (state.combosUnlocked || []).indexOf(cid) !== -1; }
   function dungeonComboPickerHTML() {
+    var test = isTestCastleWin();
     var cards = Object.keys(COMBOS).map(function (cid) {
       var combo2 = COMBOS[cid];
       var sz2 = MAGIC_SPELLS[combo2.z] || {}, se2 = MAGIC_SPELLS[combo2.e] || {};
-      return '<div class="panel dg-combo-card' + (state.combo === cid ? " combo-active" : "") + '" data-action="dg-launch" data-combo="' + cid + '">' +
+      var unlocked = comboIsUnlocked(cid);
+      return '<div class="panel dg-combo-card' + (state.combo === cid ? " combo-active" : "") + (unlocked ? "" : " dg-combo-locked") + '" data-action="dg-launch" data-combo="' + cid + '">' +
         '<span class="dg-combo-icon">' + combo2.icon + "</span>" +
         '<div class="dg-combo-name">' + esc(combo2.name) + "</div>" +
         '<span class="dg-combo-z">\u2694\uFE0F Z \u2014 ' + (sz2.icon || "") + " " + esc(sz2.name || "?") + " (" + (sz2.cd || 0) + " s)</span>" +
         '<span class="dg-combo-e">\uD83D\uDC7B E \u2014 ' + (se2.icon || "") + " " + esc(se2.name || "?") + " (" + (se2.cd || 0) + " s)</span>" +
-        '<p class="dg-combo-pitch">' + esc(combo2.pitch) + "</p></div>";
+        '<p class="dg-combo-pitch">' + esc(combo2.pitch) + "</p>" +
+        (unlocked ? "" : '<span class="dg-combo-lock">\uD83D\uDD12 \u00c0 d\u00e9bloquer \u2014 en jouant (bient\u00f4t)</span>') + "</div>";
     }).join("");
-    return '<h2 class="panel-title">\u2694\uFE0F \u0043HOISIS TON COMBO</h2>' +
-      '<p class="dg-pitch">Chaque carte = un <b>actif sur Z</b> + un <b>passif sur E</b> + la <b>roulade sur Espace / A</b>. Clique ta carte \u2192 la partie d\u00e9marre direct. \u2014 <b>Nouveaux combos \u00e0 gagner en jouant : \u00e0 venir.</b></p>' +
-      '<div class="dg-combo-grid">' + cards + "</div>";
+    var weaponsHTML = "";
+    if (test) { /* Chateau Test uniquement : arme au choix parmi TOUTE la boutique, sans posseder ni depenser quoi que ce soit */
+      var wpns = SHOP_ITEMS.filter(function (it) { return it.type === "gear" && it.slot === "arme"; }).map(function (it) {
+        return '<div class="panel dg-weapon-card' + (dgTestWeapon === it.id ? " wpn-active" : "") + '" data-action="dg-test-weapon" data-weapon="' + it.id + '">\u2694\uFE0F <b>' + esc(it.name) + "</b><br>" + esc(it.desc) + "</div>";
+      }).join("");
+      weaponsHTML = '<h2 class="panel-title">\ud83d\udde1\uFE0F CHOISIS TON ARME DE TEST</h2>' +
+        '<p class="dg-pitch">Toutes les armes de la boutique sont disponibles, m\u00eame non poss\u00e9d\u00e9es \u2014 le choix ne vaut que pour cette partie.</p>' +
+        '<div class="dg-weapon-grid">' + wpns + "</div>";
+    }
+    return '<h2 class="panel-title">' + (test ? "\ud83e\uddea CH\u00c2TEAU TEST \u2014 TOUT EST D\u00c9BLOQU\u00c9" : "\u2694\uFE0F \u0043HOISIS TON COMBO") + "</h2>" +
+      '<p class="dg-pitch">' + (test
+        ? "Mode bac \u00e0 sable : toutes les cartes sont jouables et <b>aucune r\u00e9compense</b> n\u2019est encaiss\u00e9e (ni or, ni XP, ni record). Les conditions r\u00e9elles se jouent dans le <b>Ch\u00e2teau Prod</b>."
+        : "Chaque carte = un <b>actif sur Z</b> + un <b>passif sur E</b> + la <b>roulade sur Espace / A</b>. Clique ta carte \u2192 la partie d\u00e9marre direct. \u2014 <b>Les combos verrouill\u00e9s se gagneront en jouant (\u00e0 venir).</b>") + "</p>" +
+      '<div class="dg-combo-grid">' + cards + "</div>" + weaponsHTML;
+  }
+  /* --- Chateau TEST : ouverture de l'onglet plein ecran de test --- */
+  function castleTestOpen() {
+    try {
+      var cu = String(location.href).split("?")[0].split("#")[0] + "?castle=1&test=1";
+      var cwin = null;
+      try { cwin = window.open(cu, "tq-castle-test-win"); } catch (eCt1) {}
+      if (cwin) {
+        try { cwin.focus(); } catch (eCt2) {}
+        showToast("\ud83e\uddea Le Ch\u00e2teau Test s'ouvre en PLEIN \u00c9CRAN \u2014 tout est d\u00e9bloqu\u00e9, aucune r\u00e9compense \u00e0 la cl\u00e9.");
+      } else showToast("\u26a0\ufe0f Pop-up bloqu\u00e9e : autorise les pop-ups pour ouvrir le Ch\u00e2teau Test.");
+    } catch (eCt3) { showToast("\u26a0\ufe0f Pop-up bloqu\u00e9e : autorise les pop-ups pour ouvrir le Ch\u00e2teau Test."); }
   }
   function dungeonOpen() {
     if (isCastleWin()) { if (!dg.active) dg.comboPick = true; renderCastle(); return; } /* dans l'onglet plein ecran : ecran combo, pas de nouvel onglet */
@@ -1282,6 +1333,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var rawMe = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
       if (rawMe) state = migrate(rawMe);
     } catch (eMe) {}
+    if (ev.data.test) { /* fin d'une partie du Chateau TEST : rien n'a ete enregistre */
+      state.view = "castletest";
+      renderAll();
+      showToast("\ud83e\uddea Partie test termin\u00e9e \u2014 rien n\u2019a \u00e9t\u00e9 enregistr\u00e9.");
+      return;
+    }
     state.view = "dungeon";
     renderAll();
     showToast("\u2694\ufe0f Retour au Ch\u00e2teau \u2014 la partie s\u2019est termin\u00e9e dans son onglet.");
@@ -1378,10 +1435,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     chien: { id: "chien", name: "Chien de l\u2019ombre", icon: "\uD83D\uDC15", z: "serviteur", e: "meute", pitch: "Ton serviteur de l\u2019ombre traque sans rel\u00e2che : chaque ennemi qu\u2019il abat lui rend +5 s de pr\u00e9sence." },
     pingouin: { id: "pingouin", name: "Pingouin glaciaire", icon: "\uD83D\uDC27", z: "glace", e: "patinoire", pitch: "Un gla\u00e7on stoppe net le premier ennemi, puis le sol g\u00e8le et toute la salle glisse loin de toi." }
   };
+  var dgTestWeapon = "baton"; /* Chateau TEST : arme choisie a l'ecran de lancement, vaut pour la run SANS toucher a l'equipement */
+  function runEquip() { return isTestCastleWin() ? { arme: dgTestWeapon } : state.equipment; }
   function gearStats() {
     var g = { atk: 0, hp: 0, def: 0, spd: 0, loot: 0, as: 0, len: 0, wide: 0 };
-    for (var slot in state.equipment) {
-      var st = DG_GEAR[state.equipment[slot]];
+    var eq = runEquip();
+    for (var slot in eq) {
+      var st = DG_GEAR[eq[slot]];
       if (st) { g.atk += st.atk || 0; g.hp += st.hp || 0; g.def += st.def || 0; g.spd += st.spd || 0; g.loot += st.loot || 0; g.as += st.as || 0; g.len += st.len || 0; g.wide += st.wide || 0; }
     }
     return g;
@@ -1455,7 +1515,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function weaponPal() {
     var p = heroPal();
-    var g = state.equipment.arme ? DG_GEAR[state.equipment.arme] : null;
+    var eqW = runEquip().arme;
+    var g = eqW ? DG_GEAR[eqW] : null;
     if (g && g.col) p.W = PAL[g.col];
     return p;
   }
@@ -1813,14 +1874,15 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   /* --- Galerie des COMBOS debloques (remplace la boutique Magie : les sorts ne s'achetent plus un par un) --- */
   function magicView() {
-    var banner = '<div class="shop-banner"><p>\uD83C\uDCCF Tes COMBOS : un <b>actif sur Z</b>, un <b>passif sur E</b>, la roulade sur <b>Espace / A</b>. Tu choisis ta carte \u00e0 chaque partie \u2014 \u00e9cran « Choisis ton combo » du Ch\u00e2teau. <b>Nouveaux combos \u00e0 gagner en jouant : \u00e0 venir.</b></p>' +
+    var banner = '<div class="shop-banner"><p>\uD83C\uDCCF Tes COMBOS : un <b>actif sur Z</b>, un <b>passif sur E</b>, la roulade sur <b>Espace / A</b>. Tu choisis ta carte \u00e0 chaque partie \u2014 \u00e9cran « Choisis ton combo » du Ch\u00e2teau Prod. <b>Les combos verrouill\u00e9s se gagneront en jouant (\u00e0 venir) \u2014 le Ch\u00e2teau Test, lui, ouvre tout.</b></p>' +
       '<button class="btn" data-action="switch-tab" data-view="dungeon">\u2190 Retour au Ch\u00e2teau</button>' +
       '<button class="btn" data-action="switch-tab" data-view="stuff">\U0001F392 Le Stuff</button></div>';
     var cards = Object.keys(COMBOS).map(function (cid) {
       var combo3 = COMBOS[cid];
       var sz3 = MAGIC_SPELLS[combo3.z] || {}, se3 = MAGIC_SPELLS[combo3.e] || {};
-      return '<div class="panel shop-card' + (state.combo === cid ? " combo-active" : "") + '">' +
-        '<span class="rarity-tag rarity-commun">' + (state.combo === cid ? "\u00c9QUIP\u00c9" : "COMBO D\u00c9BLOQU\u00c9") + "</span>" +
+      var unlocked3 = (state.combosUnlocked || []).indexOf(cid) !== -1;
+      return '<div class="panel shop-card' + (state.combo === cid ? " combo-active" : "") + (unlocked3 ? "" : " dg-combo-locked") + '">' +
+        '<span class="rarity-tag rarity-commun">' + (state.combo === cid ? "\u00c9QUIP\u00c9" : unlocked3 ? "COMBO D\u00c9BLOQU\u00c9" : "\uD83D\uDD12 \u00c0 D\u00c9BLOQUER") + "</span>" +
         '<div class="shop-preview"><span style="font-size:38px">' + combo3.icon + "</span></div>" +
         '<div class="shop-item-name">' + esc(combo3.name) + "</div>" +
         '<div class="dg-stag">\u2694\uFE0F Z \u2014 ' + esc(sz3.name || "?") + " (" + (sz3.cd || 0) + " s) \u00b7 \u2728 E \u2014 " + esc(se3.name || "?") + " (" + (se3.cd || 0) + " s)</div>" +
@@ -1970,6 +2032,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function viewHTML() {
     if (state.view === "dungeon") return dungeonView();
+    if (state.view === "castletest") return castleTestView();
     if (state.view === "shop") return shopView();
     if (state.view === "stuff") return stuffView();
     if (state.view === "magic") return magicView();
@@ -2863,11 +2926,22 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function dungeonEnd(retreat) {
     if (!dg.active) return;
-    if (isCastleWin()) { /* onglet plein ecran : on repart du DERNIER save ecrit (l'onglet principal peut avoir bouge pendant la run) */ try { var rawCe = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (rawCe) state = migrate(rawCe); } catch (eCm) {} }
+    if (isCastleWin() && !isTestCastleWin()) { /* onglet plein ecran : on repart du DERNIER save ecrit (l'onglet principal peut avoir bouge pendant la run) */ try { var rawCe = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (rawCe) state = migrate(rawCe); } catch (eCm) {} }
     dg.active = false;
     if (dg.loop) { clearInterval(dg.loop); dg.loop = null; }
     var cleared = (dg.room - 1) + (dg.phase === "choose" ? 1 : 0);
     var run = { rooms: cleared, room: dg.room, gold: Math.round(dg.purse), kills: dg.kills, retreat: !!retreat };
+    if (isTestCastleWin()) { /* Chateau TEST : AUCUNE ecriture dans la sauvegarde (or, records, exploits, stats) — on referme juste l'onglet */
+      dg.lastResult = run;
+      showToast("\ud83e\uddea Partie TEST termin\u00e9e \u2014 salle " + dg.room + ", " + run.kills + " monstres. Aucune r\u00e9compense : les conditions r\u00e9elles, c'est le Ch\u00e2teau Prod.");
+      renderAll();
+      setTimeout(function () {
+        try { if (window.opener && window.opener.postMessage) window.opener.postMessage({ tq: "castle-end", test: true }, String(location.origin || "*")); } catch (eCpT) {}
+        try { window.close(); } catch (eCcT) {}
+        var cbtnT; setTimeout(function () { cbtnT = document.getElementById("castle-close-btn"); if (cbtnT && !window.closed) cbtnT.style.display = ""; }, 400);
+      }, 1500);
+      return;
+    }
     state.dungeon.runs += 1;
     state.dungeon.kills += dg.kills;
     state.dungeon.best = Math.max(state.dungeon.best, cleared);
@@ -3437,10 +3511,21 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     el = document.querySelector("[data-dg-atk]"); if (el) el.textContent = tot.atk + "";
     el = document.querySelector("[data-dg-as]"); if (el) el.textContent = tot.as ? "+" + tot.as + "%" : "1 coup/s";
   }
+  /* --- Onglet 🧪 Chateau TEST : bac a sable, tout debloque, zero recompense --- */
+  function castleTestView() {
+    return '<div class="panel dg-home">' +
+      '<h2 class="panel-title">🧪 Le Château — TEST</h2>' +
+      '<p class="dg-pitch">Le bac à sable du jeu : <b>tout est débloqué</b> — les 8 combos et <b>toutes les armes</b> de la boutique, à choisir à l’écran de lancement, sans limite d’or ni d’XP. <b>Aucune récompense</b> : une partie test ne rapporte rien et ne change aucun record — parfait pour essayer vite fait chaque nouveauté. Pour jouer en conditions réelles (déblocage, or pillé, vraie progression), passe par l’onglet <b>🏰 Château Prod</b>.</p>' +
+      '<div class="dg-hub-grid">' +
+      '<div class="panel dg-hub-tile" data-action="dg-test-enter"><span class="dg-hub-icon">🧪</span><span class="dg-hub-name">Lancer une partie test</span><span class="dg-hub-sub">Tout débloqué · zéro récompense</span></div>' +
+      '<div class="panel dg-hub-tile" data-action="switch-tab" data-view="dungeon"><span class="dg-hub-icon">🏰</span><span class="dg-hub-name">Château Prod</span><span class="dg-hub-sub">Le jeu en conditions réelles</span></div>' +
+      "</div></div>";
+  }
   function dungeonRunHTML() {
     var tot = dungeonTotals();
     return '<div class="dg-wrap">' +
       '<div class="dg-hud panel">' +
+      (isTestCastleWin() ? '<span class="dg-depth">🧪 TEST</span>' : "") +
       '<span class="dg-depth">🕳️ Salle <b data-dg-room>1</b></span>' +
       '<div class="dg-hpbar"><div class="dg-hpfill" data-dg-hpfill style="width:100%"></div></div>' +
       '<span>❤️ <b data-dg-hptext>' + tot.maxHp + "</b></span>" +
@@ -3476,7 +3561,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         (r.items ? " · Objets de run perdus : " + r.items : "") + "</div>";
     }
     return '<div class="panel dg-home">' +
-      '<h2 class="panel-title">🏰 Le Château</h2>' +
+      '<h2 class="panel-title">🏰 Le Château — PROD</h2>' +
       '<p class="dg-pitch">Un roguelite en salles, vu de côté — <b>il s’ouvre en PLEIN ÉCRAN dans un onglet dédié qui se referme à la fin de la partie</b>. Tu apparaîs au milieu de chaque salle, ton héros <b>frappe automatiquement toutes les 1 s (⚡ vitesse d’attaque = coups plus rapides), dans la direction où il se déplace</b>, <b>Espace (ou tap court) = roulade</b> — dash invincible 0,5 s (recharge 2,5 s) pour traverser les monstres, et ça purge la salle, le <b>pillage annoncé tombe</b> et on enchaîne la salle suivante. <b>💀 Boss toutes les 5 salles (5, 10, 15…)</b> — il CLIGNOTE 1 s avant de cracher ses boules de feu : <b>contrées d’un coup d’épée bien timé, elles lui retournent dessus (−20 % PV)</b>. Après chaque boss, un <b>sort spécial de run</b> t’est confié : lance-le sur <b>R</b>, mais il est perdu à la fin de la partie. Ton <b>combo</b> choisi \u00e0 l\u2019entr\u00e9e te donne un <b>actif sur Z</b> et un <b>passif sur E</b> — leurs cooldowns ne se remettent pas à zéro entre les salles.<br>' +
       '<span class="lootbox-hint">Ton stuff de la boutique fait toute la différence (attaque, longueur d\'arme, vitesse d\'attaque, PV, déf, vitesse, loot). Le pillage tombe au sol si tu meurs, mais ton or de quêtes reste en banque et la retraite 🏠 le récupère.</span></p>' +
       '<div class="dg-record">' +
@@ -3495,7 +3580,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<span class="hud-badge">🪙 Loot : +' + g.loot + "%</span>" +
       "</div>" +
       '<div class="dg-hub-grid">' +
-      '<div class="panel dg-hub-tile" data-action="dg-enter"><span class="dg-hub-icon">⚔️</span><span class="dg-hub-name">Le Château</span><span class="dg-hub-sub">Choisis ton combo</span></div>' +
+      '<div class="panel dg-hub-tile" data-action="dg-enter"><span class="dg-hub-icon">⚔️</span><span class="dg-hub-name">Château Prod</span><span class="dg-hub-sub">Choisis ton combo</span></div>' +
       '<div class="panel dg-hub-tile" data-action="switch-tab" data-view="shop"><span class="dg-hub-icon">🛒</span><span class="dg-hub-name">Boutique</span><span class="dg-hub-sub">Dépenser ton or</span></div>' +
       '<div class="panel dg-hub-tile" data-action="switch-tab" data-view="magic"><span class="dg-hub-icon">🃏</span><span class="dg-hub-name">Combos</span><span class="dg-hub-sub">Les combos débloqués</span></div>' +
       '<div class="panel dg-hub-tile" data-action="switch-tab" data-view="stuff"><span class="dg-hub-icon">🎒</span><span class="dg-hub-name">Le stuff</span><span class="dg-hub-sub">Équiper ton héros</span></div>' +
@@ -3626,7 +3711,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         saveState(); renderAll(); return;
       }
       if (act === "dg-enter") { dungeonOpen(); return; }
-      if (act === "dg-launch") { var cbL = COMBOS[el.getAttribute("data-combo")] || COMBOS.escargot; state.combo = cbL.id; dg.comboPick = false; saveState(); dungeonStart(); return; }
+      if (act === "dg-test-enter") { castleTestOpen(); return; }
+      if (act === "dg-test-weapon") { dgTestWeapon = el.getAttribute("data-weapon") || "baton"; renderAll(); return; }
+      if (act === "dg-launch") {
+        var cbL = COMBOS[el.getAttribute("data-combo")] || COMBOS.escargot;
+        if (!comboIsUnlocked(cbL.id)) { showToast("\ud83d\udd12 " + cbL.name + " est verrouill\u00e9 \u2014 les combos se d\u00e9bloqueront en jouant (\u00e0 venir). Le Ch\u00e2teau Test, lui, ouvre tout."); return; }
+        state.combo = cbL.id; dg.comboPick = false; if (!isTestCastleWin()) saveState(); dungeonStart(); return;
+      }
       if (act === "dg-roll") { dungeonRoll(); return; }
       if (act === "dg-cast") { dungeonCast(el.getAttribute("data-slot") || "z"); return; }
       if (act === "learn-spell") {

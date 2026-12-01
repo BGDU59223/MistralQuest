@@ -52,7 +52,8 @@ const PROBE = `
     dungeonTotals: dungeonTotals, dgMonBox: dgMonBox, dgPxm: dgPxm, dgHeroGrid: dgHeroGrid,
     dgAbilityUpdate: dgAbilityUpdate, dungeonRender: dungeonRender, dgIcareVolley: dgIcareVolley, gearStats: gearStats,
     fmtDuration: fmtDuration, fmtClock: fmtClock, timerElapsedSec: timerElapsedSec,
-    esc: esc, todayKey: todayKey, isCastleWin: isCastleWin
+    esc: esc, todayKey: todayKey, isCastleWin: isCastleWin, isTestCastleWin: isTestCastleWin,
+    runEquip: runEquip, comboIsUnlocked: comboIsUnlocked
   };
 `;
 
@@ -93,6 +94,7 @@ export function heroState() {
   return {
     hero: { name: "Testeur", cls: "guerrier", skin: "#f2c199", gender: "homme" },
     equipment: { arme: "baton" },
+    castleReset: 1, /* l'app pose ce drapeau au 1er chargement : on le pre-positionne pour que le save de test soit respecte tel quel */
   };
 }
 
