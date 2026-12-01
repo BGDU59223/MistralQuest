@@ -8,7 +8,7 @@
 1. **Task Quest** = suivi de tâches gamifié, livré en un **fichier unique** `mistral-quest.html` (4 570 lignes, 268 Ko, vanilla JS, zéro build), déployé automatiquement sur GitHub Pages depuis `main` (workflow `pages.yml`).
 2. **App principale complète et validée** : quêtes auto-niveau, filtres, récurrences, chrono avec fenêtre PiP, héros personnalisable, boutique (21 objets), Stuff, export/import, sons.
 3. **Le Château (roguelite) fonctionnel** : 8 combos animaux façon champion select (Z actif / E passif / roulade), lame en couche séparée + miroir exact, hitboxes généreuses, boss avec flash d'annonce et boule de feu renvoyable, onglet plein écran `?castle=1`.
-4. **Qualité** : 259 assertions vertes sur 5 suites jsdom (hors dépôt, dans `/tmp` — risque de perte), déploiement continu avec re-jeu manuel en cas d'incident API artefacts.
+4. **Qualité** : 178 assertions vertes sur 5 suites jsdom dans le dépôt (`tests/`, `npm test`), GitHub Action à chaque push (`tests.yml`) et déploiement Pages refusé si rouge (`pages.yml` dépend du job de test).
 5. **En attente** : « gagner des combos en jouant » (architecture prête), code mort React dans `src/` (~84 Ko), rangés à re-valider (mana, pouvoirs par classe, boss spéciaux, équilibrage, voix), puis le portage Godot.
 
 ## Les sessions
@@ -16,7 +16,7 @@
 | # | Session | Objectif précis & testable | Fichiers / zones | Dépendances | Taille | Statut |
 |---|---|---|---|---|---|---|
 | 1 | 🗳️ **Audit d'inventaire** | Checklist live de tout ce qui est demandé/implémenté/rangé (tri échéances, sons, mana, voix…) validée ; README à jour (usage, archi, déploiement) | `README.md`, `mistral-quest.html` (lecture seule) | aucune | S | à faire |
-| 2 | ✅ **Tests dans le dépôt + CI** | Les 5 suites déplacées dans le repo (`tests/`), `npm test` qui lance tout, GitHub Action à chaque push (déploiement refusé si rouge) | `tests/*.js` (depuis `/tmp/jsdomtest`), `package.json`, nouveau `.github/workflows/tests.yml` | 1 (pour figer la liste) | M | à faire |
+| 2 | ✅ **Tests dans le dépôt + CI** | Les 5 suites déplacées dans le repo (`tests/`), `npm test` qui lance tout, GitHub Action à chaque push (déploiement refusé si rouge) | `tests/*.js` (depuis `/tmp/jsdomtest`), `package.json`, nouveau `.github/workflows/tests.yml` | 1 (pour figer la liste) | M | fait |
 | 3 | 🧹 **Nettoyage du dépôt** | Suppression du React mort (`src/`, `tsconfig.json`, `vite.config.ts`, `index.html` racine si doublon) ; Pages toujours vertes après | `src/` (84 Ko), `tsconfig.json`, `vite.config.ts` | 2 (la CI protège la suppression) | S | à faire |
 | 4 | 🃏 **Gagner des combos en jouant** | Combos verrouillés/débloqués : seuils par profondeur de salles (ex. 3/6/10/15+), cartes grises + cadenas dans picker & galerie, déverrouillage persisté, toast de victoire | `MAGIC_SPELLS`/`COMBOS` (~l. 1332-1370), `dungeonComboPickerHTML`, `magicView`, `state.combosUnlocked`, `dungeonEnd` | 1 (seuils à valider ensemble) | M | à faire |
 | 5 | 💰 **Boucle économie Château ↔ quêtes** | L'or pillé + fin de run alimente clairement le compte principal ; écran de fin avec gains détaillés ; équilibrage loot or | `dungeonEnd`, `grantReward`, `dungeonRunHTML` (bloc résultats), boutique | 4 (le déverrouillage complète l'écran de fin) | S | à faire |

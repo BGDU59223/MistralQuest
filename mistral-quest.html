@@ -1323,7 +1323,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var m = 1;
     for (var slot in state.equipment) {
       var item = shopById(state.equipment[slot]);
-      if (item) m += item.bonus / 100;
+      if (item) m += (item.bonus || 0) / 100;
     }
     return m;
   }
