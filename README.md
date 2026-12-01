@@ -2,51 +2,57 @@
 
 *(anciennement Mistral Quest)*
 
-Un gestionnaire de tâches gamifié façon Microsoft Planner, dans une vibe rétro pixel art : chaque tâche accomplie fait gagner de l'XP et de l'or à ton héros, qui monte de niveau et s'achète du stuff.
+Un gestionnaire de tâches gamifié façon Microsoft Planner, dans une vibe rétro pixel art : chaque tâche accomplie fait gagner de l'XP et de l'or à ton héros, qui monte de niveau, s'achète du stuff… et part combattre dans **le Château**, un roguelite en 2D.
 
 ## Lancer l'app
 
 ### En ligne (GitHub Pages)
 
-L'app est déployée automatiquement à chaque push : **https://bgdu59223.github.io/MistralQuest/** — ouvre le lien, actualise après chaque modification poussée, c'est à jour.
+L'app est déployée automatiquement à chaque push sur `main` : **https://bgdu59223.github.io/MistralQuest/** — ouvre le lien, actualise après chaque push, c'est à jour.
+
+- Château en plein écran : `https://bgdu59223.github.io/MistralQuest/?castle=1` (onglet dédié qui se referme à la fin de la partie).
 
 ### Version un seul fichier (aucune installation)
 
-Ouvrir simplement `mistral-quest.html` dans un navigateur (double-clic). Tout est embarqué : styles, sprites, logique de jeu, sauvegarde localStorage.
+Ouvrir simplement `mistral-quest.html` dans un navigateur (double-clic). Tout est embarqué : styles, sprites, logique de jeu, sauvegarde localStorage. **Zéro build, zéro dépendance** — c'est la version de référence, celle qui est déployée.
 
-### Version React (développement)
+> ⚠️ Le dossier `src/` (Vite + React + TypeScript) est du **code mort** historique, plus maintenu : il sera supprimé (session 3 du découpage, voir `SESSIONS.md`). N'en tenez pas compte.
 
-```bash
-npm install
-npm run dev
-```
+## Architecture
 
-Puis ouvrir http://localhost:5173
-
-Build de production : `npm run build` · Aperçu : `npm run preview`
+- **`mistral-quest.html`** (≈ 4 570 lignes, ~268 Ko) : fichier unique autonome — HTML + CSS + vanilla JS, sprites pixel art générés en pur CSS, sons générés en WebAudio (aucun fichier média).
+- **Sauvegarde** : `localStorage` (clé `mistral-quest-save-v1`) + export/import JSON via les boutons 💾 Sauvegarde / ♻️ Restaurer ; les pièces jointes sont stockées à part sur l'appareil en IndexedDB (base `task-quest-files`).
+- **Déploiement** : workflow `.github/workflows/pages.yml` — à chaque push sur `main` (ou `vibe/**`), le fichier `mistral-quest.html` est copié en `site/index.html` et publié sur GitHub Pages. En cas d'incident API artefacts, relancer manuellement le workflow.
+- **Découpage du travail** : voir `SESSIONS.md` (14 sessions, de l'audit au portage Godot).
 
 ## Fonctionnalités
 
-- **Board Kanban** (À faire / En cours / Terminé) avec glisser-déposer, et fiche héros compacte sur la droite : le board profite de toute la largeur pour tes quêtes
-- **Filtres en menus déroulants** : un bouton 🏷️ Libellé et un bouton 📅 Échéance (☠️ En retard / 📆 Cette semaine / 🗓️ Semaine prochaine / 🔭 À venir / Sans échéance) — coche plusieurs options dans chaque liste, les tuiles se filtrent en direct et « ✨ Tout afficher » remet tout à plat
-- **Quêtes renommables** : le nom d'une quête se change à tout moment dans sa fenêtre (double-clic sur la tuile)
-- **Création de héros** : nom, genre (homme / femme), classes (magicien, guerrier, chasseur, assassin) et couleur de peau — modifiable à tout moment en double-cliquant sur le héros ; en sous-vêtements tant qu'il n'a rien équipé
-- **Niveau de quête automatique** : calculé d'après le nombre de points à cocher — 0 point → Libre (0 XP), 1 → Facile (+10 XP · 2 🪙), 2–3 → Moyenne (+25 · 5 🪙), 4–7 → Difficile (+50 · 8 🪙), 8 et plus → Boss (+120 · 12 🪙)
-- **Barre de progression verte** sur chaque quête : elle se remplit à chaque étape cochée (0 → N)
-- **Boss (8 étapes et plus)** : conservent leur barre de PV rouge qui tombe à chaque étape cochée ; la quête ne bascule jamais toute seule — tu cliques sur « Terminer » et tu racontes ta victoire
-- **Modale de quête en double écran** : à gauche la checklist (étapes renommables au double-clic, libellés, échéance) ; à droite le journal de combat — commentaires datés, liens nommés, pièces jointes (Excel, Word, PDF, 15 Mo max par fichier) — avec « Fermer la fenêtre » (gauche) et « Terminer » (droite)
-- **Échéances** : la tuile passe entièrement rouge avec texte blanc quand la date est dépassée
-- **Libellés personnalisés** : création libre, attribution aux quêtes, code couleur
-- **Progression** : barre d'XP, niveaux, titres (Novice → Légende du Mistral)
-- **Or & boutique** : armes, armures, casques, bottes, familiers et thèmes de couleurs, avec raretés commun / rare / épique / légendaire
-- **Retour en arrière** : petite flèche ↩️ en haut de la tuile (En cours → À faire), boutons d'action compactes, et annulation d'une quête terminée (l'XP est rendue, perte de niveau possible)
-- **Streak quotidien** : bonus d'XP croissant si tu complètes au moins une tâche par jour
-- **Loot boxes** : 1 offerte tous les 3 niveaux, ou achetable pour 60 pièces d'or
-- **10 succès** à débloquer
-- **Stats hebdo** : graphique des 7 derniers jours
-- **Archive** : les quêtes terminées peuvent être archivées par lot ou une à une, avec leur phrase RP
-- **Sauvegarde locale** (localStorage) + export/import JSON, aucun compte requis ; les pièces jointes sont stockées à part, sur ton appareil (IndexedDB)
+### Le suivi de tâches
 
-## Stack
+- **Board Kanban** (À faire / En cours / Terminé) avec glisser-déposer, fiche héros compacte à droite
+- **Filtres en menus déroulants** : 🏷️ Libellé et 📅 Échéance (☠️ En retard / 📆 Cette semaine / 🗓️ Semaine prochaine / 🔭 À venir / Sans échéance), multi-sélection, filtre en direct, « ✨ Tout afficher »
+- **Quêtes renommables**, **niveau automatique** d'après les points à cocher (Libre → Boss : 0 → +120 XP), **barre de progression verte**, **barre de PV rouge pour les Boss** (8 étapes +, jamais terminées automatiquement)
+- **Modale double écran** : checklist (étapes renommables, libellés, échéance) + 📓 journal de combat (commentaires datés, 🔗 liens, 📎 pièces jointes 15 Mo max)
+- **Quêtes secondaires récurrentes** : tableau-liège dédié (quotidiennes, hebdo, mensuelles…), création/duplication, bascule quête ↔ quête secondaire
+- **Chrono** avec fenêtre épinglée (📌 Épingler : vraie fenêtre toujours au-dessus des autres onglets)
+- **Échec d'échéance** : tuile rouge texte blanc ; **retour en arrière** (↩️) et annulation d'une quête terminée (XP rendue)
 
-Vite + React 18 + TypeScript, CSS artisanal, sprites pixel art générés en pur CSS (aucune image).
+### La progression
+
+- **Héros personnalisable** : nom, genre, classe (magicien, guerrier, chasseur, assassin), couleur de peau, modification à tout moment (double-clic sur le héros)
+- **XP / niveaux / titres** (Novice → Légende du Mistral), **streak quotidien** (bonus croissant), **loot boxes** (1 offerte tous les 3 niveaux, ou 60 or)
+- **Boutique** : 22 objets — armes, armures, casques, accessoires, bottes, familiers, thèmes de couleurs — avec raretés commun / rare / épique / légendaire ; 5 slots d'équipement
+- **13 exploits** à débloquer, **stats hebdo** (graphique des 7 derniers jours), **archive** des quêtes terminées, **apparence** (thèmes)
+- **Sons d'interface** générés (WebAudio, aucun fichier)
+
+### 🏰 Le Château (roguelite)
+
+- **8 combos animaux façon champion select** : écran « Choisis ton combo » au lancement — Escargot, Aigle, Girafe, Araignée, Rhinocéros, Mante religieuse, Chien de l'ombre, Pingouin ; chaque combo = 1 **actif sur Z** + 1 **passif sur E** + roulade sur **Espace/A**
+- **Lame en couche séparée** + miroir exact (dédoublement), **hitboxes généreuses** (le bout de lame qui effleure touche)
+- **Boss** : flash d'annonce, boule de feu renvoyable (esquive en roulade, renvoi = -20 % PV max du boss)
+- **Onglet plein écran** `?castle=1` : arène plafonnée à 676 px en grand écran pour garder les distances de combat validées
+- Nouveaux combos à gagner en jouant : à venir (sessions 4-5 de `SESSIONS.md`)
+
+## Tests
+
+Actuellement les 5 suites jsdom (~259 assertions) vivent **hors dépôt** (dans `/tmp`) : elles seront rapatriées dans `tests/` avec une CI (session 2). En attendant, aucune validation automatique au push.
