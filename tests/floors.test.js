@@ -546,6 +546,88 @@ describe("floors — retours de partie : salles purgées, PV en coups, contrôle
   });
 });
 
+describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves-souris radar, butin unique", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("chaîne de plateformes grimpable : la première part du sol, chaque marche est atteignable de la précédente", () => {
+    const T = app.T, d = T.dg();
+    for (const r of d.fl.rooms) {
+      const plats = T.floorRoomPlatforms(r);
+      const lowest = plats[plats.length - 1];
+      assert.ok(lowest.y <= 110, "la marche la plus basse est atteignable du sol (apex ~132, y=" + lowest.y + ")");
+      for (let i = 1; i < plats.length; i++) {
+        const rise = plats[i - 1].y - plats[i].y;
+        assert.ok(rise > 0, "hauteurs décroissantes");
+        assert.ok(rise <= 110, "marche verticale atteignable, apex ~132 (obtenu " + rise + ")");
+        assert.ok(Math.abs(plats[i].x - plats[i - 1].x) <= 4.3, "portée horizontale atteignable");
+      }
+    }
+  });
+
+  it("maintenir Espace ne fait pas sauter en boucle (auto-repeat ignoré)", () => {
+    const T = app.T, d = T.dg();
+    d.x = 1.5; d.onGround = true; d.vy = 0; d.crouch = false;
+    app.doc.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+    assert.equal(d.vy, 830, "un appui = un saut");
+    let steps = 0;
+    while (!d.onGround && steps++ < 60) T.dungeonFloorsTick(0.05);
+    assert.ok(d.onGround, "atterri");
+    d.vy = 0;
+    app.doc.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true, repeat: true }));
+    assert.equal(d.vy, 0, "keydown répété ignoré : pas de rebond");
+    d.jumpHeld = false;
+  });
+
+  it("chauves-souris radar : elles foncent vers le héros et descendent à sa hauteur", () => {
+    const T = app.T, d = T.dg();
+    const bat = { t: "bat", x: 20, hp: 1, maxHp: 1, dmg: 1, gold: 1, spd: 2, cd: 0, hurt: 0, flyY: 150 };
+    d.entities.push(bat);
+    d.x = 5; d.y = 0;
+    const dist0 = Math.abs(bat.x - d.x);
+    T.dungeonFloorsTick(0.05);
+    assert.ok(Math.abs(bat.x - d.x) < dist0, "elle se rapproche du héros");
+    assert.ok(bat.flyY < 150, "elle descend vers sa hauteur");
+  });
+
+  it("coup vers le haut : portée verticale limitée (rien n'est touché très haut)", () => {
+    const T = app.T, d = T.dg();
+    d.x = 13; d.y = 0; d.upHeld = true; d.strikeCd = 0;
+    const high = { t: "bat", x: 13, hp: 10, maxHp: 10, flyY: 250, dmg: 1, gold: 1, spd: 1, cd: 0, hurt: 0 };
+    d.entities.push(high);
+    T.dungeonStrike();
+    assert.equal(high.hp, 10, "trop haut : intouchable depuis le sol");
+    d.strikeCd = 0;
+    const low = { t: "bat", x: 13, hp: 10, maxHp: 10, flyY: 90, dmg: 1, gold: 1, spd: 1, cd: 0, hurt: 0 };
+    d.entities.push(low);
+    T.dungeonStrike();
+    assert.ok(low.hp < 10, "à portée de la lame verticale : touché");
+  });
+
+  it("butin unique : l'objet pris ne réapparaît pas en revisitant la salle (coffre et piédestaux)", () => {
+    const T = app.T, d = T.dg();
+    const chestRoom = d.fl.rooms.find((r) => r.type === "chest");
+    T.floorEnter(chestRoom.id, "R");
+    clearRoom(app);
+    assert.equal(d.fl.chest.open, true);
+    d.x = d.fl.chest.x; d.y = 0;
+    tick(app);
+    assert.equal(d.fl.chest, null, "coffre vidé");
+    T.floorEnter(chestRoom.id, "R");
+    assert.equal(d.fl.chest, null, "l'objet du coffre ne réapparaît pas");
+    const ped = d.fl.rooms.find((r) => r.type === "ped");
+    T.floorEnter(ped.id, "L");
+    clearRoom(app);
+    assert.ok(d.fl.loot && d.fl.loot.length === 2, "deux piédestaux");
+    d.x = d.fl.loot[0].x; d.y = 0;
+    tick(app);
+    assert.equal(d.fl.loot, null, "un objet pris");
+    T.floorEnter(ped.id, "L");
+    assert.equal(d.fl.loot, null, "les piédestaux ne se re-remplissent pas");
+  });
+});
+
 describe("floors — fenêtre plein écran (?castle=1)", () => {
   it("démarrer une run d'étages DANS la fenêtre castle : pas de crash, viewport rendu, sorts Z/E visibles", () => {
     const app = loadApp({ url: "http://localhost/?castle=1&floors=1", save: heroState() });
