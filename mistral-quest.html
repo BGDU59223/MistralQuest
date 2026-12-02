@@ -3199,6 +3199,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       /* boss et types attribués APRÈS les connexions bonus : les raccourcis ne doivent
          jamais rapprocher la chambre du boss des 4 salles minimales du départ */
       var dist = dgFloorDist(rooms, 0);
+      var rc2 = 0; while (rc2 < rooms.length && dist[rc2] !== undefined) rc2++;
+      if (rc2 < rooms.length) continue; /* filet : étage rejeté si une salle est inatteignable */
       var far = rooms.filter(function (r) { return (dist[r.id] || 0) >= DG_FLOOR_BOSS_DIST; });
       if (!far.length) continue;
       far.sort(function (x, y) { return dist[y.id] - dist[x.id]; });
@@ -3236,8 +3238,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var next = Math.max(66, py - Math.round(72 + rng() * 26)); /* marche verticale 72-98 px, toujours < apex */
       if (next >= py) break; /* déjà au ras du sol : la chaîne grimpable est complète */
       py = next;
-      px = Math.min(22.5, Math.max(2.5, px + (rng() * 2 - 1) * reach));
-      plats.push({ x: px, y: py, w: 4 + Math.round(rng() * 3), s: Math.floor(rng() * 3) });
+      var w = 4 + Math.round(rng() * 3);
+      px = Math.min(24.7 - w / 2, Math.max(1.3 + w / 2, px + (rng() * 2 - 1) * reach)); /* jamais en contact avec un mur */
+      plats.push({ x: px, y: py, w: w, s: Math.floor(rng() * 3) });
     }
     return plats;
   }
@@ -3261,8 +3264,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     return DG_RUN_ITEMS[keys[Math.floor(Math.random() * keys.length)]];
   }
   function dgFloorGrantItem(it) {
+    var oldMax = dungeonTotals().maxHp;
     dg.fl.items[it.stat] += it.val;
     dg.fl.itemCount += 1;
+    if (it.stat === "hp" && oldMax > 0) dg.hp = Math.min(dungeonTotals().maxHp, Math.round(dg.hp * dungeonTotals().maxHp / oldMax)); /* les PV suivent la barre : +80 % de PV max = +80 % des PV actuels */
     soundCoins();
     showToast(it.icon + " " + it.name + " : +" + it.val + " " + DG_ITEM_LABEL[it.stat] + " (perdu à la fin de la partie)");
   }
@@ -3325,7 +3330,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var m = DG_MONS[type];
     var tot = dungeonTotals();
     /* PV en COUPS de l'arme actuelle : chauve-souris 1 coup, slime 2 coups, squelette 3 coups */
-    var hits = type === "bat" ? 1 : type === "slime" ? 2 : 3;
+    var hits = type === "bat" ? 2 : type === "slime" ? 3 : 4; /* retour de partie : plus costaud (bat 2 coups, slime 3, squelette 4) */
     var hp = Math.max(1, tot.atk * (hits - 1) + 1);
     /* spawn dispersé : un monstre sur deux à gauche, l'autre à droite, jamais sur le héros */
     var x = (idx % 2 === 0 ? 2 + Math.random() * 7 : 16 + Math.random() * 7), tries = 0;
@@ -3350,13 +3355,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     if (r.type === "chest") {
       dg.fl.chest.open = true;
-      showToast("🗝️ Salle purgée — le coffre est ouvert, va chercher ton objet !");
+      showToast("🗝️ Salle purgée — le coffre est ouvert : accroupis-toi dessus !");
     } else if (r.type === "ped") {
       var a = dgFloorRandomItem("ped"), b = dgFloorRandomItem("ped"), tries = 0;
       while (b === a && tries++ < 20) b = dgFloorRandomItem("ped");
       dg.fl.loot = [{ item: a, x: dgFloorSafeX(r, 9.5) }, { item: b, x: dgFloorSafeX(r, 16.5) }];
       r.pedLoot = dg.fl.loot; /* mémorisé : ce qui reste attend au retour, mais jamais re-tiré */
-      showToast("🎁 Salle purgée — deux objets sur leurs piédestaux : choisis le tien !");
+      showToast("🎁 Salle purgée — deux objets sur leurs piédestaux : accroupis-toi sur celui que tu veux !");
     } else {
       var gf = 15 + dg.fl.floor * 5;
       dg.purse += gf;
@@ -3596,7 +3601,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var atkT = Math.max(1, Math.round(tot.atk * (th.pct || 0.6)));
       for (var te = dg.entities.length - 1; te >= 0; te--) {
         var te2 = dg.entities[te];
-        if (te2.hp > 0 && !te2.ally && th.hitmap.indexOf(te2) === -1 && Math.abs(th.x - te2.x) * dgPxm() < dgMonBox(te2) / 2 + 2) {
+        var thC = (th.y || 0) + 30, enC = te2.flyY != null ? te2.flyY + dgMonBox(te2) / 2 : dgMonBox(te2) / 2;
+        if (te2.hp > 0 && !te2.ally && th.hitmap.indexOf(te2) === -1 && Math.abs(th.x - te2.x) * dgPxm() < dgMonBox(te2) / 2 + 2 && Math.abs(thC - enC) < dgMonBox(te2) / 2 + 26) { /* la lame vole À LA HAUTEUR du héros */
           th.hitmap.push(te2);
           te2.hp -= atkT;
           te2.hurt = 0.18;
@@ -3609,14 +3615,14 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     if (dg.hp <= 0) { soundDeath(); dungeonEnd(false); return; }
     if (dg.phase === "fight" && dg.fl.locked && dg.entities.length === 0) dungeonFloorCleared();
-    /* butin : piédestaux (choix) et coffre */
+    /* butin : piédestaux (choix) et coffre — il faut s'ACCROUPIR dessus pour ramasser */
     if (dg.phase === "fight" && !dg.fl.locked) {
       if (dg.fl.loot) {
         for (var li = 0; li < dg.fl.loot.length; li++) {
           var lt = dg.fl.loot[li];
-          if (Math.abs(dg.x - lt.x) < 1.3 && dg.y < 40) { dgFloorGrantItem(lt.item); dg.fl.loot = null; r.pedLoot = null; break; }
+          if (dg.crouch && Math.abs(dg.x - lt.x) < 1.3 && dg.y < 40) { dgFloorGrantItem(lt.item); dg.fl.loot = null; r.pedLoot = null; break; }
         }
-      } else if (dg.fl.chest && dg.fl.chest.open && Math.abs(dg.x - dg.fl.chest.x) < 1.3 && dg.y < 40) {
+      } else if (dg.fl.chest && dg.fl.chest.open && dg.crouch && Math.abs(dg.x - dg.fl.chest.x) < 1.3 && dg.y < 40) {
         dgFloorGrantItem(dg.fl.chest.item);
         dg.fl.chest = null;
         r.chestTaken = true; /* l'objet du coffre ne réapparaît jamais */
@@ -3739,7 +3745,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     for (var f3 = 0; f3 < dg.projectiles.length; f3++) {
       html += '<div class="dg-fb' + (dg.projectiles[f3].hostile ? "" : " dg-fb-def") + '" style="left:' + (dg.projectiles[f3].x * pxm) + 'px;bottom:74px"></div>';
     }
-    if (dg.thrown) html += '<div class="dg-thrown" style="left:' + (dg.thrown.x * pxm) + 'px">⚔️</div>';
+    if (dg.thrown) html += '<div class="dg-thrown" style="left:' + (dg.thrown.x * pxm) + 'px;bottom:' + (64 + (dg.thrown.y || 0)) + 'px">⚔️</div>'; /* vole à la hauteur du héros */
     for (var ra2 = 0; ra2 < dg.rain.length; ra2++) {
       html += '<span class="dg-arrow" style="left:' + (dg.rain[ra2].x * pxm) + 'px;top:' + Math.round(dg.rain[ra2].y) + 'px">⬇</span>';
     }
@@ -3825,7 +3831,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     return '<div class="panel dg-home">' +
       '<h2 class="panel-title">🧭 Le Château — Étages</h2>' +
-      '<p class="dg-pitch">Exploration metroidvania : chaque étage est un <b>petit château de ' + DG_FLOOR_ROOMS + ' salles généré au hasard</b>, vu de côté, à explorer comme une mini-carte de Hollow Knight. Cours (◀ ▶), <b>saute (ESPACE — maintiens pour sauter plus haut)</b>, <b>attaque vers le haut (↑)</b> pour toucher les ennemis volants, <b>accroupis-toi (↓)</b> pour laisser passer les boules de feu, <b>roulade (A)</b>. Dès que tu entres dans une salle gardée, <b>les portes se referment et les monstres apparaissent</b> : purge tout pour rouvrir. Les <b>salles piédestaux 🎁</b> offrent 2 objets (choisis le tien en marchant dessus), les <b>salles coffre 🧰</b> un seul, plus puissant — objets <b>perdus à la fin de la partie</b>. Trouve la <b>chambre du boss 💀</b> (jamais à moins de ' + DG_FLOOR_BOSS_DIST + ' salles du départ) pour monter à l’étage suivant : le château se régénère, le boss, lui, revient toujours. <b>🗺️ Carte</b> (touche M ou bouton en jeu) : salles découvertes, issues non explorées (traits), ton point rouge.</p>' +
+      '<p class="dg-pitch">Exploration metroidvania : chaque étage est un <b>petit château de ' + DG_FLOOR_ROOMS + ' salles généré au hasard</b>, vu de côté, à explorer comme une mini-carte de Hollow Knight. Cours (◀ ▶), <b>saute (ESPACE — maintiens pour sauter plus haut)</b>, <b>attaque vers le haut (↑)</b> pour toucher les ennemis volants, <b>accroupis-toi (↓)</b> pour laisser passer les boules de feu, <b>roulade (A)</b>. Dès que tu entres dans une salle gardée, <b>les portes se referment et les monstres apparaissent</b> : purge tout pour rouvrir. Les <b>salles piédestaux 🎁</b> offrent 2 objets (accroupis-toi sur un piédestal pour choisir le tien), les <b>salles coffre 🧰</b> un seul (accroupis-toi sur le coffre), plus puissant — objets <b>perdus à la fin de la partie</b>. Trouve la <b>chambre du boss 💀</b> (jamais à moins de ' + DG_FLOOR_BOSS_DIST + ' salles du départ) pour monter à l’étage suivant : le château se régénère, le boss, lui, revient toujours. <b>🗺️ Carte</b> (touche M ou bouton en jeu) : salles découvertes, issues non explorées (traits), ton point rouge.</p>' +
       '<div class="dg-record">' +
       '<span class="hud-badge">⚔️ Attaque : ' + (3 + g.atk) + '</span>' +
       '<span class="hud-badge">❤️ PV : ' + (20 + g.hp) + "</span>" +
@@ -3953,7 +3959,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (sp.id === "fureur") {
       dg.hasteT = 5;
     } else if (sp.id === "jet") {
-      dg.thrown = { x: dg.x + (dg.facing || 1), dir: dg.facing || 1, spd: 16, hitmap: [] }; /* la lame vole : les auto-attaques continuent */
+      dg.thrown = { x: dg.x + (dg.facing || 1), dir: dg.facing || 1, spd: 16, hitmap: [], y: dg.y || 0 }; /* la lame vole à la hauteur du héros (étages) : les auto-attaques continuent */
     } else if (slot === "r" && sp.id === "nova") {
       for (var i = 0; i < dg.entities.length; i++) {
         var enN = dg.entities[i];
@@ -3981,7 +3987,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     } else if (sp.id === "glace") {
       dg.projectiles.push({ x: dg.x + (dg.facing || 1), dir: dg.facing || 1, spd: 14, hostile: false, ice: true }); /* le glaçon ne traverse pas : il s'arrete au premier ennemi */
     } else if (sp.id === "jet2") {
-      dg.thrown = { x: dg.x + (dg.facing || 1), dir: dg.facing || 1, spd: 16, hitmap: [], pct: 1 }; /* lame renforcee a 100 % */
+      dg.thrown = { x: dg.x + (dg.facing || 1), dir: dg.facing || 1, spd: 16, hitmap: [], pct: 1, y: dg.y || 0 }; /* lame renforcee a 100 %, à la hauteur du héros */
     } else if (sp.id === "volee") {
       dg.volleyT = 3;
     } else if (sp.id === "poison") {
@@ -4371,7 +4377,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<span class="dg-ab-wrap" style="display:none"><button class="btn dg-ability" data-action="dg-cast" data-slot="e" data-dg-ab="e" title="Sort"><span data-dg-ab-icon="e"></span><span class="dg-ab-cd" data-dg-ab-cd="e"></span></button><span class="dg-ab-key">E</span></span>' +
       '<span class="dg-ab-wrap" style="display:none"><button class="btn dg-ability" data-action="dg-cast" data-slot="r" data-dg-ab="r" title="Sort"><span data-dg-ab-icon="r"></span><span class="dg-ab-cd" data-dg-ab-cd="r"></span></button><span class="dg-ab-key">R</span></span>' +
       (dg.mode === "floors"
-        ? '<span class="dg-hint">Explore l\u2019\u00e9tage : portes gauche/droite, trous de plafond (saute depuis la plateforme du haut). Les portes se referment sur les monstres et rouvrent quand tout est nettoy\u00e9. Clavier : \u25c0 \u25b6 (ou Q / D) \u00b7 ESPACE = saut (maintenir = plus haut) \u00b7 \u2191 = coup vers le haut (touche les volants) \u00b7 \u2193 accroupi (esquive les boules de feu) \u00b7 A = roulade \u00b7 Z / E = sorts du combo \u00b7 R = sort de run \u00b7 M = carte \u00b7 \u00c9chap retraite. Tactile : moiti\u00e9 gauche / droite pour courir, boutons ESPACE / \u2b06 / \u2b63, tap court = roulade.</span>'
+        ? '<span class="dg-hint">Explore l\u2019\u00e9tage : portes gauche/droite, trous de plafond (saute depuis la plateforme du haut). Les portes se referment sur les monstres et rouvrent quand tout est nettoy\u00e9. Clavier : \u25c0 \u25b6 (ou Q / D) \u00b7 ESPACE = saut (maintenir = plus haut) \u00b7 \u2191 = coup vers le haut (touche les volants) \u00b7 \u2193 accroupi (esquive les boules de feu, ramasse les objets) \u00b7 A = roulade \u00b7 Z / E = sorts du combo \u00b7 R = sort de run \u00b7 M = carte \u00b7 \u00c9chap retraite. Tactile : moiti\u00e9 gauche / droite pour courir, boutons ESPACE / \u2b06 / \u2b63, tap court = roulade.</span>'
         : "") +
       '<span class="dg-hint' + (dg.mode === "floors" ? '" style="display:none' : '') + '">Ton héros frappe automatiquement toutes les 1 s (⚡ vitesse d’attaque = coups plus rapides), dans la direction où il se déplace. La lame touche dès qu’elle effleure le carré du monstre (marge de frappe généreuse — plus besoin d’être collé), — plus elle est longue, plus tu frappes loin. Le BOSS CLIGNOTE en orange pendant 1 s avant de cracher sa boule de feu (toutes les 5 s) : frappe-la quand elle entre dans ta lame pour la renvoyer (−20 % de ses PV) — ou esquive-la en roulade. Clavier : ◀ ▶ (ou Q / D) · Espace ou A = roulade · Z = actif / E = passif du combo (recharges en direct) · R = sort spécial de run · F = coup · Échap retraite. Tactile : maintiens la moitié gauche / droite pour courir, tap court = roulade.<br>Le pillage tombe au sol si tu meurs, sauf en retraite 🏠 : l’or de quêtes reste en banque.</span>' +
       "</div></div>";
