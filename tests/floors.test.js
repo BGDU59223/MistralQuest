@@ -416,6 +416,22 @@ describe("floors — accroupi : esquive des boules de feu", () => {
   });
 });
 
+describe("floors — apparition des monstres", () => {
+  it("aucun monstre ne spawn sur le héros : au moins 4 tuiles de distance", () => {
+    const app = loadApp({ save: heroState() });
+    try {
+      startFloors(app);
+      const d = app.T.dg();
+      d.x = 13;
+      for (let i = 0; i < 60; i++) app.T.dungeonFloorSpawnMonster(d.fl.floor);
+      for (const en of d.entities) {
+        assert.ok(Math.abs(en.x - 13) >= 4, "monstre à " + en.x.toFixed(1) + " : trop près du héros");
+        assert.ok(en.x >= 1 && en.x <= 25, "monstre dans la salle");
+      }
+    } finally { closeApp(app); }
+  });
+});
+
 describe("floors — fenêtre plein écran (?castle=1)", () => {
   it("démarrer une run d'étages DANS la fenêtre castle : pas de crash, viewport rendu, sorts Z/E visibles", () => {
     const app = loadApp({ url: "http://localhost/?castle=1&floors=1", save: heroState() });
