@@ -115,7 +115,12 @@ describe("floors — salle de départ et verrouillage des salles gardées", () =
   it("les portes fermées bloquent la sortie : impossible de changer de salle tant qu'il reste des monstres", () => {
     const T = app.T;
     const d = T.dg();
-    const fight = d.fl.rooms.find((r) => r.type === "fight" && r.conns.R);
+    let fight = d.fl.rooms.find((r) => r.type === "fight" && r.conns.R);
+    for (let g = 0; g < 30 && !fight; g++) { /* un étage avec une salle gardée à issue droite */
+      T.dungeonFloorsInit();
+      fight = d.fl.rooms.find((r) => r.type === "fight" && r.conns.R);
+    }
+    assert.ok(fight, "l'étage généré a une salle gardée avec issue à droite");
     T.floorEnter(fight.id, "L");
     d.x = 25.4; /* collé à la porte de droite, portes fermées */
     tick(app);
