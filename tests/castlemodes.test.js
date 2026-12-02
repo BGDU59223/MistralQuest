@@ -12,7 +12,7 @@ function click(app, el) {
 }
 
 describe("castlemodes — remise a zero one-shot du Chateau (PROD)", () => {
-  it("au 1er chargement : escargot seul debloque, baton en bois equipe, records a zero — quetes, or, XP et inventaire intacts", () => {
+  it("au 1er chargement : les 3 combos de depart debloques, baton en bois equipe, records a zero — quetes, or, XP et inventaire intacts", () => {
     const app = loadApp({
       save: {
         ...heroState(),
@@ -27,7 +27,7 @@ describe("castlemodes — remise a zero one-shot du Chateau (PROD)", () => {
     });
     try {
       const s = app.T.state();
-      assert.deepEqual(plain(s.combosUnlocked), ["escargot"]);
+      assert.deepEqual(plain(s.combosUnlocked), ["escargot", "rhino", "pingouin"]);
       assert.equal(s.combo, "escargot");
       assert.deepEqual(plain(s.equipment), { arme: "baton" });
       assert.deepEqual(plain(s.dungeon), { best: 0, kills: 0, runs: 0, lastResult: null });
@@ -43,14 +43,14 @@ describe("castlemodes — remise a zero one-shot du Chateau (PROD)", () => {
     } finally { closeApp(app); }
   });
 
-  it("une sauvegarde deja remise a zero (castleReset 1) n'est jamais re-touchée", () => {
+  it("une sauvegarde deja remise a zero (castleReset 1) n'est jamais re-touchée (les 3 combos de départ sont toujours ajoutés)", () => {
     const app = loadApp({
       save: { ...heroState(), castleReset: 1, equipment: { arme: "katana" }, combosUnlocked: ["escargot", "aigle"], dungeon: { best: 4, kills: 9, runs: 2, lastResult: null } },
     });
     try {
       const s = app.T.state();
       assert.equal(s.equipment.arme, "katana");
-      assert.deepEqual(plain(s.combosUnlocked), ["escargot", "aigle"]);
+      assert.deepEqual(plain(s.combosUnlocked), ["escargot", "aigle", "rhino", "pingouin"]);
       assert.equal(s.dungeon.best, 4);
     } finally { closeApp(app); }
   });
@@ -61,16 +61,18 @@ describe("castlemodes — l'ecran de choix en PROD verrouille les combos", () =>
   beforeEach(() => { app = loadApp({ url: "http://localhost/?castle=1", save: heroState() }); });
   afterEach(() => closeApp(app));
 
-  it("escargot jouable, les 7 autres marques d'un cadenas", () => {
-    assert.ok(!app.doc.querySelector('.dg-combo-card[data-combo="escargot"]').classList.contains("dg-combo-locked"));
+  it("les 3 combos de départ jouables (escargot, rhino, pingouin), les 5 autres marques d'un cadenas", () => {
+    for (const id of ["escargot", "rhino", "pingouin"]) {
+      assert.ok(!app.doc.querySelector('.dg-combo-card[data-combo="' + id + '"]').classList.contains("dg-combo-locked"), id + " jouable");
+    }
     const locked = [...app.doc.querySelectorAll(".dg-combo-card.dg-combo-locked")].map((c) => c.getAttribute("data-combo"));
-    assert.equal(locked.length, 7);
-    assert.ok(locked.includes("rhino") && locked.includes("pingouin"));
+    assert.equal(locked.length, 5);
+    assert.ok(locked.includes("aigle") && locked.includes("girafe"));
     assert.ok(app.doc.body.innerHTML.includes("À débloquer"));
   });
 
   it("cliquer un combo verrouillé ne lance PAS la partie", () => {
-    click(app, app.doc.querySelector('.dg-combo-card[data-combo="rhino"]'));
+    click(app, app.doc.querySelector('.dg-combo-card[data-combo="aigle"]'));
     assert.equal(app.T.dg().active, false);
     assert.equal(app.T.dg().comboPick, true);
     assert.ok(app.T.lastToast().includes("verrouill"));

@@ -33,6 +33,13 @@ function clearRoom(app) {
   tick(app);
 }
 
+/* La fiche est ouverte (accroupi dessus) : on clique le bouton Ramasser de la pop-up. */
+function takeHovered(app) {
+  const btn = app.doc.querySelector('[data-action="dg-item-take"]');
+  assert.ok(btn, "fiche ouverte avec bouton Ramasser");
+  btn.dispatchEvent(new app.win.MouseEvent("click", { bubbles: true, cancelable: true }));
+}
+
 const OPP = { L: "R", R: "L", U: "D", D: "U" };
 
 describe("floors — génération d'étage (20 tirages)", () => {
@@ -181,7 +188,7 @@ describe("floors — trous : plafond (monter) et sol (descendre)", () => {
   it("sauté dans le trou du plafond : on arrive DANS la salle du dessus, à CÔTÉ du trou (jamais au-dessus)", () => {
     const T = app.T, d = T.dg();
     const rooms = d.fl.rooms;
-    const lower = rooms.find((r) => r.conns.U);
+    const lower = rooms.find((r) => r.conns.U && r.type !== "start");
     assert.ok(lower, "l'étage généré a au moins une connexion verticale");
     enterCleared(lower.id, "L");
     const upper = rooms[lower.conns.U.to];
@@ -200,7 +207,7 @@ describe("floors — trous : plafond (monter) et sol (descendre)", () => {
   it("tombé dans le trou du sol : on arrive dans la salle du dessous, en hauteur, avec une garde anti re-chute", () => {
     const T = app.T, d = T.dg();
     const rooms = d.fl.rooms;
-    const upper = rooms.find((r) => r.conns.D);
+    const upper = rooms.find((r) => r.conns.D && r.type !== "start");
     assert.ok(upper, "au moins une connexion vers le bas");
     enterCleared(upper.id, "L");
     const lower = rooms[upper.conns.D.to];
@@ -216,7 +223,7 @@ describe("floors — trous : plafond (monter) et sol (descendre)", () => {
   it("la garde anti-chute empêche de retraverser immédiatement le trou", () => {
     const T = app.T, d = T.dg();
     const rooms = d.fl.rooms;
-    const upper = rooms.find((r) => r.conns.D);
+    const upper = rooms.find((r) => r.conns.D && r.type !== "start");
     T.floorEnter(upper.id, "L");
     clearRoom(app);
     const hx = upper.conns.D.hx;
@@ -243,8 +250,11 @@ describe("floors — butin : piédestaux (choix) et coffre (pas de choix)", () =
     const item = d.fl.loot[0].item;
     d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = true;
     tick(app);
+    assert.ok(d.fl.hover && d.fl.hover.kind === "ped", "accroupi dessus : la fiche s'ouvre");
+    assert.ok(d.fl.loot, "la fiche ouverte ne ramasse pas toute seule");
+    takeHovered(app);
     d.downHeld = false;
-    assert.equal(d.fl.loot, null, "butin récupéré");
+    assert.equal(d.fl.loot, null, "butin récupéré au clic Ramasser");
     assert.equal(d.fl.itemCount, 1, "un seul objet pris");
     assert.equal(d.fl.items[item.stat], item.val, "la stat de l'objet pris a augmenté");
     const other = Object.keys(d.fl.items).filter((k) => k !== item.stat);
@@ -273,8 +283,10 @@ describe("floors — butin : piédestaux (choix) et coffre (pas de choix)", () =
     assert.equal(d.fl.chest.open, true, "coffre ouvert après purge");
     d.x = d.fl.chest.x; d.y = 0; d.downHeld = true;
     tick(app);
+    assert.ok(d.fl.hover && d.fl.hover.kind === "chest", "accroupi dessus : la fiche du coffre s'ouvre");
+    takeHovered(app);
     d.downHeld = false;
-    assert.equal(d.fl.chest, null, "coffre vidé");
+    assert.equal(d.fl.chest, null, "coffre vidé au clic Ramasser");
     assert.equal(d.fl.itemCount, 1);
     assert.ok(Object.values(d.fl.items).some((v) => v > 0));
   });
@@ -659,10 +671,14 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
     d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = false;
     tick(app);
     assert.ok(d.fl.loot, "marcher dessus ne ramasse pas");
+    assert.equal(d.fl.hover, null, "marcher dessus n'ouvre pas la fiche");
     d.downHeld = true;
     tick(app);
-    assert.equal(d.fl.loot, null, "accroupi dessus : ramassé");
+    assert.ok(d.fl.hover && d.fl.hover.kind === "ped", "accroupi dessus : la fiche s'ouvre");
+    assert.ok(d.fl.loot, "la fiche ouverte ne ramasse pas toute seule");
+    takeHovered(app);
     d.downHeld = false;
+    assert.equal(d.fl.loot, null, "clic Ramasser : ramassé");
   });
 
   it("PV max : les PV actuels suivent la proportion de la barre (+16 sur 20 = +80 % des PV en cours)", () => {
@@ -696,6 +712,7 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
     assert.equal(d.fl.chest.open, true);
     d.x = d.fl.chest.x; d.y = 0; d.downHeld = true;
     tick(app);
+    takeHovered(app);
     d.downHeld = false;
     assert.equal(d.fl.chest, null, "coffre vidé");
     T.floorEnter(chestRoom.id, "R");
@@ -706,6 +723,7 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
     assert.ok(d.fl.loot && d.fl.loot.length === 2, "deux piédestaux");
     d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = true;
     tick(app);
+    takeHovered(app);
     d.downHeld = false;
     assert.equal(d.fl.loot, null, "un objet pris");
     T.floorEnter(ped.id, "L");
@@ -728,7 +746,13 @@ describe("floors — fenêtre plein écran (?castle=1)", () => {
       for (const slot of ["z", "e"]) {
         const el = app.doc.querySelector('[data-dg-ab="' + slot + '"]');
         assert.ok(el, "tuile " + slot + " présente");
-        assert.notEqual(el.parentNode.style.display, "none", "tuile " + slot + " visible");
+        assert.equal(el.parentNode.style.display, "none", "tuile " + slot + " masquée tant que le combo n'est pas choisi");
+      }
+      T.dgFloorChooseCombo(d.fl.comboSpots[0].id);
+      for (const slot of ["z", "e"]) {
+        const el = app.doc.querySelector('[data-dg-ab="' + slot + '"]');
+        assert.ok(el, "tuile " + slot + " présente");
+        assert.notEqual(el.parentNode.style.display, "none", "tuile " + slot + " visible après choix du combo");
       }
       T.dungeonEnd(true);
     } finally { closeApp(app); }
