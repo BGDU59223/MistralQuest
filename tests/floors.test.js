@@ -68,10 +68,10 @@ describe("floors — génération d'étage (20 tirages)", () => {
       for (const r of rooms) assert.notEqual(dist[r.id], undefined, "salle atteignable");
       /* boss écarté d'au moins 4 salles du départ */
       assert.ok(dist[bosses[0].id] >= T.DG_FLOOR_BOSS_DIST, "boss à distance >= 4");
-      /* 2 coffres + 3 piédestaux parmi les salles de butin */
+      /* au moins 2 coffres + 3 piédestaux (les culs-de-sac convertis en rajoutent) */
       const types = rooms.map((r) => r.type);
-      assert.equal(types.filter((t) => t === "chest").length, 2, "2 salles coffre");
-      assert.equal(types.filter((t) => t === "ped").length, 3, "3 salles piédestaux");
+      assert.ok(types.filter((t) => t === "chest").length >= 2, "au moins 2 salles coffre");
+      assert.ok(types.filter((t) => t === "ped").length >= 3, "au moins 3 salles piédestaux");
     }
   });
 });
@@ -295,12 +295,17 @@ describe("floors — boss et passage d'étage", () => {
     assert.equal(d.entities[0].maxHp, 60 + d.fl.floor * 40, "PV du boss d'étage 1");
     d.entities = [];
     tick(app);
-    assert.equal(d.phase, "floorclear", "écran de fin d'étage");
+    assert.equal(d.phase, "fight", "le boss vaincu, la salle reste ouverte : choix monter / explorer");
     assert.equal(d.fl.locked, false);
+    assert.ok(d.fl.stairs, "un escalier apparaît dans la chambre du boss");
     const purseAfterBoss = d.purse;
     assert.ok(purseAfterBoss > 0, "jackpot de boss");
+    d.x = d.fl.stairs.x; d.y = 0;
+    tick(app);
+    assert.equal(d.phase, "floorclear", "marcher sur l'escalier ouvre le choix");
     T.dungeonFloorNext();
     assert.equal(d.fl.floor, 2, "passé à l'étage 2");
+    assert.equal(d.fl.stairs, null, "l'escalier disparaît à l'étage suivant");
     assert.equal(d.phase, "fight");
     assert.equal(d.fl.cur, d.fl.start, "on recommence à la salle de départ");
     assert.equal(Object.keys(d.fl.visited).length, 1, "la carte de l'étage 2 repart de zéro");
@@ -315,6 +320,8 @@ describe("floors — boss et passage d'étage", () => {
     const bossRoom = d.fl.rooms.find((r) => r.type === "boss");
     T.floorEnter(bossRoom.id, "R");
     d.entities = [];
+    tick(app);
+    d.x = d.fl.stairs.x; d.y = 0;
     tick(app);
     T.dungeonFloorNext();
     assert.equal(d.fl.items.atk, 3, "objet conservé");
@@ -583,7 +590,7 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
     d.jumpHeld = false;
   });
 
-  it("chauves-souris radar : elles volent aussi vite que le héros court et descendent à sa hauteur", () => {
+  it("chauves-souris : elles foncent moins vite que la course du héros, et se retirent après un contact", () => {
     const T = app.T, d = T.dg();
     const bat = { t: "bat", x: 20, hp: 1, maxHp: 1, dmg: 1, gold: 1, spd: 2.6, cd: 0, hurt: 0, flyY: 150 };
     d.entities.push(bat);
@@ -591,8 +598,43 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
     T.dungeonFloorsTick(0.05);
     const gain = 20 - bat.x;
     const runSpd = T.dungeonTotals().spd;
-    assert.ok(gain >= runSpd * 1.05 * 0.05 - 0.01, "suivi à la trace : " + gain.toFixed(2) + " tuiles/tick (course " + runSpd.toFixed(2) + ")");
+    assert.ok(gain > 0, "elle fonce vers le héros");
+    assert.ok(gain < runSpd * 0.05, "moins vite que la course : " + gain.toFixed(2) + " tuiles/tick (course " + (runSpd * 0.05).toFixed(2) + ")");
     assert.ok(bat.flyY < 150, "elle descend vers sa hauteur");
+    const shy = { t: "bat", x: 5.5, hp: 5, maxHp: 5, dmg: 1, gold: 1, spd: 2.6, cd: 0, hurt: 0, flyY: 30 };
+    d.entities = [shy];
+    T.dungeonFloorsTick(0.05);
+    assert.ok(shy.retreatT > 0, "touché : elle pique puis se retire");
+    const after = shy.x;
+    T.dungeonFloorsTick(0.05);
+    assert.ok(shy.x > after, "en repli, elle s'éloigne du héros");
+  });
+
+  it("grâce à l'entrée de salle : les monstres attendent un instant avant de bouger ou d'attaquer", () => {
+    const T = app.T, d = T.dg();
+    const near = { t: "slime", x: 5.5, hp: 50, maxHp: 50, dmg: 3, gold: 1, spd: 2, cd: 0, hurt: 0, waitT: 0.7 };
+    d.entities.push(near);
+    d.x = 5; d.y = 0; d.hp = 20;
+    tick(app, 0.05);
+    assert.equal(d.hp, 20, "pas de dégât pendant la grâce");
+    assert.equal(near.x, 5.5, "il ne bouge pas pendant la grâce");
+    const far = { t: "slime", x: 20, hp: 50, maxHp: 50, dmg: 3, gold: 1, spd: 2, cd: 0, hurt: 0, waitT: 0.7 };
+    d.entities = [far];
+    tick(app, 0.05, 20);
+    assert.ok(far.x < 20, "une fois la grâce passée, il avance");
+  });
+
+  it("culs-de-sac : toute impasse (hors départ et boss) offre un objet (coffre ou piédestaux)", () => {
+    const T = app.T, d = T.dg();
+    for (let i = 0; i < 20; i++) {
+      T.floorGenerate(1 + (i % 3));
+      for (const r of d.fl.rooms) {
+        const deg = Object.keys(r.conns).length;
+        if (deg === 1 && r.type !== "start" && r.type !== "boss") {
+          assert.ok(r.type === "chest" || r.type === "ped", "impasse utile, pas une salle vide (étage " + (1 + (i % 3)) + ")");
+        }
+      }
+    }
   });
 
   it("coup vers le haut : portée verticale limitée (rien n'est touché très haut)", () => {
@@ -637,8 +679,8 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
   it("lancer d'armes : la lame vole à la hauteur du héros (pas au sol)", () => {
     const T = app.T, d = T.dg();
     d.x = 5; d.y = 150;
-    const ground = { t: "slime", x: 10, hp: 50, maxHp: 50, dmg: 1, gold: 1, spd: 1, cd: 0, hurt: 0 };
-    const air = { t: "bat", x: 15, hp: 50, maxHp: 50, dmg: 1, gold: 1, spd: 1, cd: 0, hurt: 0, flyY: 180 };
+    const ground = { t: "slime", x: 14, hp: 50, maxHp: 50, dmg: 1, gold: 1, spd: 1, cd: 0, hurt: 0 };
+    const air = { t: "bat", x: 8, hp: 50, maxHp: 50, dmg: 1, gold: 1, spd: 1, cd: 0, hurt: 0, flyY: 150 };
     d.entities.push(ground, air);
     d.thrown = { x: 6, dir: 1, spd: 16, hitmap: [], y: 150 };
     tick(app, 0.05, 20);
