@@ -78,28 +78,26 @@ describe("combopick — le combo se choisit dans la 1re salle", () => {
     assert.ok(T.lastToast().includes("Choisis ton combo"), "rappel affiché");
   });
 
-  it("accroupi sur une carte : la fiche combo s'ouvre ; en partant, elle se referme", () => {
+  it("marcher sur une carte ouvre la fiche combo ; en partant, elle se referme", () => {
     const T = app.T, d = T.dg();
     const spot = d.fl.comboSpots[0];
-    d.x = spot.x; d.y = 0; d.downHeld = true;
+    d.x = spot.x; d.y = 0; d.downHeld = false;
     tick(app);
-    assert.ok(d.fl.hover && d.fl.hover.kind === "combo", "fiche combo ouverte");
+    assert.ok(d.fl.hover && d.fl.hover.kind === "combo", "fiche combo ouverte en marchant dessus");
     const vp = app.doc.getElementById("dg-viewport");
-    assert.ok(vp.innerHTML.includes("Choisir ce combo"), "la fiche propose de choisir");
-    assert.ok(vp.innerHTML.includes('data-action="dg-combo-choose"'), "bouton branché");
-    d.downHeld = false; d.x = 3;
+    assert.ok(vp.innerHTML.includes("Accroupis-toi"), "la fiche dit comment choisir (accroupi, pas de clic)");
+    d.x = 3;
     tick(app);
     assert.equal(d.fl.hover, null, "fiche refermée en s'éloignant");
-    assert.ok(!app.doc.getElementById("dg-viewport").innerHTML.includes("Choisir ce combo"));
+    assert.ok(!app.doc.getElementById("dg-viewport").innerHTML.includes("Accroupis-toi"));
   });
 
-  it("cliquer « Choisir » équipe le combo et rouvre les portes", () => {
+  it("s'accroupir sur la carte équipe le combo et rouvre les portes (sans clic)", () => {
     const T = app.T, d = T.dg();
     const spot = d.fl.comboSpots[0];
     const cb = T.COMBOS[spot.id];
     d.x = spot.x; d.y = 0; d.downHeld = true;
     tick(app);
-    click(app, app.doc.querySelector('[data-action="dg-combo-choose"]'));
     assert.equal(d.fl.comboChosen, true, "choix acté");
     assert.equal(d.fl.comboSpots, null, "cartes retirées");
     assert.equal(T.state().combo, spot.id);
@@ -148,26 +146,25 @@ describe("combopick — pop-up des objets (piédestaux et coffre)", () => {
     return d;
   }
 
-  it("accroupi sur un piédestal : fiche de l'objet avec bouton Ramasser ; partir la referme sans ramasser", () => {
+  it("marcher sur un piédestal ouvre la fiche de l'objet ; partir la referme sans ramasser", () => {
     const d = pedRoom(app);
-    d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = true;
+    d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = false;
     tick(app);
     assert.ok(d.fl.hover && d.fl.hover.kind === "ped", "fiche ouverte");
     const vp = app.doc.getElementById("dg-viewport");
-    assert.ok(vp.innerHTML.includes("Ramasser"), "bouton Ramasser visible");
+    assert.ok(vp.innerHTML.includes("Accroupis-toi"), "la fiche dit comment ramasser (accroupi, pas de clic)");
     assert.ok(vp.innerHTML.includes(d.fl.loot[0].item.name), "le nom de l'objet est affiché");
-    d.downHeld = false; d.x = 3;
+    d.x = 3;
     tick(app);
     assert.equal(d.fl.hover, null, "fiche refermée");
     assert.ok(d.fl.loot, "rien n'a été ramassé");
   });
 
-  it("le bouton Ramasser donne l'objet (stats de run montent)", () => {
+  it("s'accroupir sur l'objet le prend (stats de run montent)", () => {
     const T = app.T, d = pedRoom(app);
     const item = d.fl.loot[0].item;
     d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = true;
     tick(app);
-    click(app, app.doc.querySelector('[data-action="dg-item-take"]'));
     assert.equal(d.fl.loot, null);
     assert.equal(d.fl.itemCount, 1);
     assert.equal(d.fl.items[item.stat], item.val);

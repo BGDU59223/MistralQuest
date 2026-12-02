@@ -551,7 +551,6 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-pop-name { font-weight: bold; color: var(--accent); font-size: 12px; margin: 2px 0 4px; }
   .dg-pop-line { font-size: 10px; color: var(--muted); }
   .dg-pop-desc { font-size: 10px; color: var(--text); margin: 4px 0 6px; }
-  .dg-pop .btn { font-size: 11px; padding: 4px 10px; }
   .dg-crouch .pixel-sprite { transform: scaleY(.55); transform-origin: bottom; }
   .dg-mapover { position: absolute; inset: 0; z-index: 12; background: rgba(5,4,8,.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
   .dgmap-title { font-size: 14px; color: var(--accent); }
@@ -3336,7 +3335,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function dgFloorComboNag() {
     if (!dg.fl || (dg.fl.nagT || 0) > 0) return;
     dg.fl.nagT = 2.5;
-    showToast("🃏 Choisis ton combo : accroupis-toi sur une carte, puis clique « Choisir ». Les portes sont scellées jusque-là !");
+    showToast("🃏 Choisis ton combo : marche sur une carte pour lire sa fiche, accroupis-toi pour la choisir. Les portes sont scellées jusque-là !");
   }
   function dgFloorChooseCombo(cid) {
     if (!dg.active || dg.mode !== "floors" || !dg.fl || !dg.fl.comboSpots || dg.fl.comboChosen) return;
@@ -3381,19 +3380,19 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         '<div class="dg-pop-line">⚔️ Z — ' + esc(sz.name) + " (" + sz.cd + " s)</div>" +
         '<div class="dg-pop-line">👻 E — ' + esc(se.name) + " (" + se.cd + " s)</div>" +
         '<p class="dg-pop-desc">' + esc(cb.pitch) + "</p>" +
-        '<button class="btn btn-accent" data-action="dg-combo-choose" data-combo="' + cb.id + '">🃏 Choisir ce combo</button>';
+        '<div class="dg-pop-line">⬇ Accroupis-toi ici pour choisir ce combo</div>';
     } else if (h.kind === "chest" && dg.fl.chest && dg.fl.chest.open) {
       x = dg.fl.chest.x;
       inner = '<div class="dg-pop-icon">' + dg.fl.chest.item.icon + "</div>" +
         '<div class="dg-pop-name">' + esc(dg.fl.chest.item.name) + "</div>" +
         '<p class="dg-pop-desc">' + esc(dgFloorItemDesc(dg.fl.chest.item)) + "</p>" +
-        '<button class="btn btn-accent" data-action="dg-item-take" data-kind="chest">✋ Ramasser</button>';
+        '<div class="dg-pop-line">⬇ Accroupis-toi pour ramasser</div>';
     } else if (h.kind === "ped" && dg.fl.loot && dg.fl.loot[h.idx]) {
       x = dg.fl.loot[h.idx].x;
       inner = '<div class="dg-pop-icon">' + dg.fl.loot[h.idx].item.icon + "</div>" +
         '<div class="dg-pop-name">' + esc(dg.fl.loot[h.idx].item.name) + "</div>" +
         '<p class="dg-pop-desc">' + esc(dgFloorItemDesc(dg.fl.loot[h.idx].item)) + "</p>" +
-        '<button class="btn btn-accent" data-action="dg-item-take" data-kind="ped" data-idx="' + h.idx + '">✋ Ramasser</button>';
+        '<div class="dg-pop-line">⬇ Accroupis-toi pour ramasser</div>';
     }
     if (!inner) return "";
     return '<div class="dg-pop" style="left:' + Math.max(9, Math.min(25.1, x)) * pxm + 'px">' + inner + "</div>";
@@ -3436,7 +3435,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       /* la paire de combos se tire UNE fois par partie : 2 cartes au hasard parmi les débloqués */
       var pair = dgFloorComboPair();
       dg.fl.comboSpots = [{ id: pair[0], x: dgFloorSafeX(r, 9.5) }, { id: pair[1], x: dgFloorSafeX(r, 16.5) }];
-      showToast("🃏 Première salle : accroupis-toi sur une carte pour choisir ton combo — les portes sont scellées jusque-là !");
+      showToast("🃏 Première salle : marche sur une carte pour lire sa fiche, accroupis-toi pour choisir ton combo — les portes sont scellées jusque-là !");
     }
     if (r.type === "start" || r.cleared) {
       /* salle de départ ou DÉJÀ PURGÉE : jamais de monstres, portes ouvertes */
@@ -3753,22 +3752,30 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     if (dg.hp <= 0) { soundDeath(); dungeonEnd(false); return; }
     if (dg.phase === "fight" && dg.fl.locked && dg.entities.length === 0) dungeonFloorCleared();
-    /* pop-up interactive : s'ACCROUPIR sur un objet / une carte combo ouvre sa fiche ; partir la referme.
-       Le ramassage / le choix se font au CLIC sur la fiche (bouton Ramasser / Choisir). */
+    /* fiche interactive : marcher sur un objet / une carte combo ouvre sa fiche ; partir la referme.
+       S'accroupir dessus selectionne (choisir le combo / ramasser l'objet) : pas de clic, le rendu
+       60 fps recree la pop-up en permanence et avale les clicks. */
     var hover = null;
     if (dg.phase === "fight" && !dg.fl.locked) {
       if (dgFloorComboWait()) {
         for (var ci = 0; ci < dg.fl.comboSpots.length; ci++) {
           var cs = dg.fl.comboSpots[ci];
-          if (dg.crouch && Math.abs(dg.x - cs.x) < 1.3 && dg.y < 40) { hover = { kind: "combo", idx: ci }; break; }
+          if (Math.abs(dg.x - cs.x) < 1.3 && dg.y < 40) {
+            if (dg.crouch) { dgFloorChooseCombo(cs.id); return; }
+            hover = { kind: "combo", idx: ci }; break;
+          }
         }
       }
       if (!hover && dg.fl.loot) {
         for (var li = 0; li < dg.fl.loot.length; li++) {
           var lt = dg.fl.loot[li];
-          if (dg.crouch && Math.abs(dg.x - lt.x) < 1.3 && dg.y < 40) { hover = { kind: "ped", idx: li }; break; }
+          if (Math.abs(dg.x - lt.x) < 1.3 && dg.y < 40) {
+            if (dg.crouch) { dgFloorTakeItem("ped", li); return; }
+            hover = { kind: "ped", idx: li }; break;
+          }
         }
-      } else if (!hover && dg.fl.chest && dg.fl.chest.open && dg.crouch && Math.abs(dg.x - dg.fl.chest.x) < 1.3 && dg.y < 40) {
+      } else if (!hover && dg.fl.chest && dg.fl.chest.open && Math.abs(dg.x - dg.fl.chest.x) < 1.3 && dg.y < 40) {
+        if (dg.crouch) { dgFloorTakeItem("chest", 0); return; }
         hover = { kind: "chest" };
       }
     }
@@ -3993,7 +4000,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     return '<div class="panel dg-home">' +
       '<h2 class="panel-title">🧭 Le Château — Étages</h2>' +
-      '<p class="dg-pitch">Exploration metroidvania : chaque étage est un <b>petit château de ' + DG_FLOOR_ROOMS + ' salles généré au hasard</b>, vu de côté, à explorer comme une mini-carte de Hollow Knight. Cours (◀ ▶), <b>saute (ESPACE — maintiens pour sauter plus haut)</b>, <b>attaque vers le haut (↑)</b> pour toucher les ennemis volants, <b>accroupis-toi (↓)</b> pour laisser passer les boules de feu, <b>roulade (A)</b>. Dès que tu entres dans une salle gardée, <b>les portes se referment et les monstres apparaissent</b> : purge tout pour rouvrir. Dans la <b>salle de départ 🚪</b>, <b>ton combo se choisit sur place</b> : deux cartes tirées au hasard parmi tes combos débloqués (accroupis-toi sur une carte pour ouvrir sa fiche, clique « Choisir » — les portes sont scellées jusque-là). Les <b>salles piédestaux 🎁</b> offrent 2 objets et la <b>salle coffre 🧰</b> un seul, plus puissant : <b>accroupis-toi dessus pour ouvrir sa fiche</b>, clique « Ramasser » — objets <b>perdus à la fin de la partie</b>. Vaincre des bosses peut <b>débloquer de nouveaux combos en secret</b> : la surprise est annoncée en fin de partie. Trouve la <b>chambre du boss 💀</b> (jamais à moins de ' + DG_FLOOR_BOSS_DIST + ' salles du départ) pour monter à l’étage suivant : le château se régénère, le boss, lui, revient toujours. <b>🗺️ Carte</b> (touche M ou bouton en jeu) : salles découvertes, issues non explorées (traits), ton point rouge.</p>' +
+      '<p class="dg-pitch">Exploration metroidvania : chaque étage est un <b>petit château de ' + DG_FLOOR_ROOMS + ' salles généré au hasard</b>, vu de côté, à explorer comme une mini-carte de Hollow Knight. Cours (◀ ▶), <b>saute (ESPACE — maintiens pour sauter plus haut)</b>, <b>attaque vers le haut (↑)</b> pour toucher les ennemis volants, <b>accroupis-toi (↓)</b> pour laisser passer les boules de feu, <b>roulade (A)</b>. Dès que tu entres dans une salle gardée, <b>les portes se referment et les monstres apparaissent</b> : purge tout pour rouvrir. Dans la <b>salle de départ 🚪</b>, <b>ton combo se choisit sur place</b> : deux cartes tirées au hasard parmi tes combos débloqués (marche sur une carte pour lire sa fiche, accroupis-toi dessus pour la choisir — les portes sont scellées jusque-là). Les <b>salles piédestaux 🎁</b> offrent 2 objets et la <b>salle coffre 🧰</b> un seul, plus puissant : <b>marche dessus pour ouvrir sa fiche</b>, accroupis-toi pour ramasser — objets <b>perdus à la fin de la partie</b>. Vaincre des bosses peut <b>débloquer de nouveaux combos en secret</b> : la surprise est annoncée en fin de partie. Trouve la <b>chambre du boss 💀</b> (jamais à moins de ' + DG_FLOOR_BOSS_DIST + ' salles du départ) pour monter à l’étage suivant : le château se régénère, le boss, lui, revient toujours. <b>🗺️ Carte</b> (touche M ou bouton en jeu) : salles découvertes, issues non explorées (traits), ton point rouge.</p>' +
       '<div class="dg-record">' +
       '<span class="hud-badge">⚔️ Attaque : ' + (3 + g.atk) + '</span>' +
       '<span class="hud-badge">❤️ PV : ' + (20 + g.hp) + "</span>" +
@@ -4539,7 +4546,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<span class="dg-ab-wrap" style="display:none"><button class="btn dg-ability" data-action="dg-cast" data-slot="e" data-dg-ab="e" title="Sort"><span data-dg-ab-icon="e"></span><span class="dg-ab-cd" data-dg-ab-cd="e"></span></button><span class="dg-ab-key">E</span></span>' +
       '<span class="dg-ab-wrap" style="display:none"><button class="btn dg-ability" data-action="dg-cast" data-slot="r" data-dg-ab="r" title="Sort"><span data-dg-ab-icon="r"></span><span class="dg-ab-cd" data-dg-ab-cd="r"></span></button><span class="dg-ab-key">R</span></span>' +
       (dg.mode === "floors"
-        ? '<span class="dg-hint">Explore l\u2019\u00e9tage : portes gauche/droite, trous de plafond (saute depuis la plateforme du haut). Les portes se referment sur les monstres et rouvrent quand tout est nettoy\u00e9. Clavier : \u25c0 \u25b6 (ou Q / D) \u00b7 ESPACE = saut (maintenir = plus haut) \u00b7 \u2191 = coup vers le haut (touche les volants) \u00b7 \u2193 accroupi (esquive les boules de feu, ouvre la fiche des objets et des cartes combo — clique Ramasser / Choisir) \u00b7 A = roulade \u00b7 Z / E = sorts du combo \u00b7 R = sort de run \u00b7 M = carte \u00b7 \u00c9chap retraite. Tactile : moiti\u00e9 gauche / droite pour courir, boutons ESPACE / \u2b06 / \u2b63, tap court = roulade.</span>'
+        ? '<span class="dg-hint">Explore l\u2019\u00e9tage : portes gauche/droite, trous de plafond (saute depuis la plateforme du haut). Les portes se referment sur les monstres et rouvrent quand tout est nettoy\u00e9. Clavier : \u25c0 \u25b6 (ou Q / D) \u00b7 ESPACE = saut (maintenir = plus haut) \u00b7 \u2191 = coup vers le haut (touche les volants) \u00b7 \u2193 accroupi (esquive les boules de feu, et sur une fiche ouverte : choisir le combo / ramasser) \u00b7 A = roulade \u00b7 Z / E = sorts du combo \u00b7 R = sort de run \u00b7 M = carte \u00b7 \u00c9chap retraite. Tactile : moiti\u00e9 gauche / droite pour courir, boutons ESPACE / \u2b06 / \u2b63, tap court = roulade.</span>'
         : "") +
       '<span class="dg-hint' + (dg.mode === "floors" ? '" style="display:none' : '') + '">Ton héros frappe automatiquement toutes les 1 s (⚡ vitesse d’attaque = coups plus rapides), dans la direction où il se déplace. La lame touche dès qu’elle effleure le carré du monstre (marge de frappe généreuse — plus besoin d’être collé), — plus elle est longue, plus tu frappes loin. Le BOSS CLIGNOTE en orange pendant 1 s avant de cracher sa boule de feu (toutes les 5 s) : frappe-la quand elle entre dans ta lame pour la renvoyer (−20 % de ses PV) — ou esquive-la en roulade. Clavier : ◀ ▶ (ou Q / D) · Espace ou A = roulade · Z = actif / E = passif du combo (recharges en direct) · R = sort spécial de run · F = coup · Échap retraite. Tactile : maintiens la moitié gauche / droite pour courir, tap court = roulade.<br>Le pillage tombe au sol si tu meurs, sauf en retraite 🏠 : l’or de quêtes reste en banque.</span>' +
       "</div></div>";
@@ -4739,8 +4746,6 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "dg-map") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.mapOpen = !dg.fl.mapOpen; dungeonFloorsRender(); } return; }
       if (act === "dg-floor-next") { dungeonFloorNext(); return; }
       if (act === "dg-floor-stay") { dg.phase = "fight"; dungeonFloorsRender(); return; }
-      if (act === "dg-item-take") { dgFloorTakeItem(el.getAttribute("data-kind") || "ped", parseInt(el.getAttribute("data-idx"), 10) || 0); return; }
-      if (act === "dg-combo-choose") { dgFloorChooseCombo(el.getAttribute("data-combo")); return; }
       if (act === "dg-test-enter") { castleTestOpen(); return; }
       if (act === "dg-test-weapon") { dgTestWeapon = el.getAttribute("data-weapon") || "baton"; renderAll(); return; }
       if (act === "dg-launch") {
