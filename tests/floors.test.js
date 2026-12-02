@@ -241,8 +241,9 @@ describe("floors — butin : piédestaux (choix) et coffre (pas de choix)", () =
     assert.equal(d.fl.loot.length, 2, "deux objets au choix");
     assert.notEqual(d.fl.loot[0].item, d.fl.loot[1].item, "deux objets différents");
     const item = d.fl.loot[0].item;
-    d.x = d.fl.loot[0].x; d.y = 0;
+    d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = true;
     tick(app);
+    d.downHeld = false;
     assert.equal(d.fl.loot, null, "butin récupéré");
     assert.equal(d.fl.itemCount, 1, "un seul objet pris");
     assert.equal(d.fl.items[item.stat], item.val, "la stat de l'objet pris a augmenté");
@@ -270,8 +271,9 @@ describe("floors — butin : piédestaux (choix) et coffre (pas de choix)", () =
     assert.ok(pool.includes(d.fl.chest.item), "objet tiré du pool coffre (plus fort)");
     clearRoom(app);
     assert.equal(d.fl.chest.open, true, "coffre ouvert après purge");
-    d.x = d.fl.chest.x; d.y = 0;
+    d.x = d.fl.chest.x; d.y = 0; d.downHeld = true;
     tick(app);
+    d.downHeld = false;
     assert.equal(d.fl.chest, null, "coffre vidé");
     assert.equal(d.fl.itemCount, 1);
     assert.ok(Object.values(d.fl.items).some((v) => v > 0));
@@ -482,16 +484,16 @@ describe("floors — retours de partie : salles purgées, PV en coups, contrôle
     assert.ok(!vp.querySelector(".dg-doorx-r"), "pas de porte droite fictive");
   });
 
-  it("PV en coups : chauve-souris 1 coup, slime 2 coups, squelette 3 coups (relatif à l'attaque)", () => {
+  it("PV en coups : chauve-souris 2 coups, slime 3 coups, squelette 4 coups (relatif à l'attaque)", () => {
     const T = app.T, d = T.dg();
     d.fl.floor = 2; /* le squelette n'apparaît qu'à partir de l'étage 2 */
     for (let i = 0; i < 60; i++) T.dungeonFloorSpawnMonster(d.fl.floor, i);
     const atk = T.dungeonTotals().atk;
     const seen = {};
     for (const en of d.entities) seen[en.t] = en.maxHp;
-    assert.equal(seen.bat, 1, "chauve-souris : meurt en 1 coup");
-    assert.equal(seen.slime, atk + 1, "slime : 2 coups");
-    assert.equal(seen.skeleton, 2 * atk + 1, "squelette : 3 coups");
+    assert.equal(seen.bat, atk + 1, "chauve-souris : meurt en 2 coups");
+    assert.equal(seen.slime, 2 * atk + 1, "slime : 3 coups");
+    assert.equal(seen.skeleton, 3 * atk + 1, "squelette : 4 coups");
   });
 
   it("clavier floors : Espace = saut (hauteur variable), A = roulade", () => {
@@ -557,6 +559,7 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
       const plats = T.floorRoomPlatforms(r);
       const lowest = plats[plats.length - 1];
       assert.ok(lowest.y <= 110, "la marche la plus basse est atteignable du sol (apex ~132, y=" + lowest.y + ")");
+      assert.ok(plats.every((p) => p.x - p.w / 2 >= 1.2 && p.x + p.w / 2 <= 24.8), "aucune plateforme ne touche un mur");
       for (let i = 1; i < plats.length; i++) {
         const rise = plats[i - 1].y - plats[i].y;
         assert.ok(rise > 0, "hauteurs décroissantes");
@@ -606,14 +609,52 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
     assert.ok(low.hp < 10, "à portée de la lame verticale : touché");
   });
 
+  it("ramassage : il faut s'accroupir sur l'objet (marcher dessus ne suffit plus)", () => {
+    const T = app.T, d = T.dg();
+    const ped = d.fl.rooms.find((r) => r.type === "ped");
+    T.floorEnter(ped.id, "L");
+    clearRoom(app);
+    d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = false;
+    tick(app);
+    assert.ok(d.fl.loot, "marcher dessus ne ramasse pas");
+    d.downHeld = true;
+    tick(app);
+    assert.equal(d.fl.loot, null, "accroupi dessus : ramassé");
+    d.downHeld = false;
+  });
+
+  it("PV max : les PV actuels suivent la proportion de la barre (+16 sur 20 = +80 % des PV en cours)", () => {
+    const T = app.T, d = T.dg();
+    d.hp = 11;
+    const before = T.dungeonTotals().maxHp;
+    const item = T.DG_RUN_ITEMS.c_hp; /* Cœur de pierre : +16 PV max */
+    T.dgFloorGrantItem(item);
+    const after = T.dungeonTotals().maxHp;
+    assert.equal(after, before + item.val);
+    assert.equal(d.hp, Math.round(11 * after / before), "PV actuels mis à l'échelle de la nouvelle barre");
+  });
+
+  it("lancer d'armes : la lame vole à la hauteur du héros (pas au sol)", () => {
+    const T = app.T, d = T.dg();
+    d.x = 5; d.y = 150;
+    const ground = { t: "slime", x: 10, hp: 50, maxHp: 50, dmg: 1, gold: 1, spd: 1, cd: 0, hurt: 0 };
+    const air = { t: "bat", x: 15, hp: 50, maxHp: 50, dmg: 1, gold: 1, spd: 1, cd: 0, hurt: 0, flyY: 180 };
+    d.entities.push(ground, air);
+    d.thrown = { x: 6, dir: 1, spd: 16, hitmap: [], y: 150 };
+    tick(app, 0.05, 20);
+    assert.equal(ground.hp, 50, "la lame vole en hauteur : le monstre au sol n'est pas touché");
+    assert.ok(air.hp < 50, "le volant à hauteur du héros est touché");
+  });
+
   it("butin unique : l'objet pris ne réapparaît pas en revisitant la salle (coffre et piédestaux)", () => {
     const T = app.T, d = T.dg();
     const chestRoom = d.fl.rooms.find((r) => r.type === "chest");
     T.floorEnter(chestRoom.id, "R");
     clearRoom(app);
     assert.equal(d.fl.chest.open, true);
-    d.x = d.fl.chest.x; d.y = 0;
+    d.x = d.fl.chest.x; d.y = 0; d.downHeld = true;
     tick(app);
+    d.downHeld = false;
     assert.equal(d.fl.chest, null, "coffre vidé");
     T.floorEnter(chestRoom.id, "R");
     assert.equal(d.fl.chest, null, "l'objet du coffre ne réapparaît pas");
@@ -621,8 +662,9 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
     T.floorEnter(ped.id, "L");
     clearRoom(app);
     assert.ok(d.fl.loot && d.fl.loot.length === 2, "deux piédestaux");
-    d.x = d.fl.loot[0].x; d.y = 0;
+    d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = true;
     tick(app);
+    d.downHeld = false;
     assert.equal(d.fl.loot, null, "un objet pris");
     T.floorEnter(ped.id, "L");
     assert.equal(d.fl.loot, null, "les piédestaux ne se re-remplissent pas");
