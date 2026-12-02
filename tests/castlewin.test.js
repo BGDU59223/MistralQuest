@@ -46,7 +46,7 @@ describe("castlewin — onglet plein ecran (?castle=1)", () => {
     } finally { closeApp(app); }
   });
 
-  it("8 cartes de combo proposees : escargot seul debloque en PROD, les 7 autres verrouillees", () => {
+  it("8 cartes de combo proposees : les 3 combos de depart debloques en PROD, les 5 autres verrouillees", () => {
     const app = loadApp({ url: "http://localhost/?castle=1", save: heroState() });
     try {
       const cards = app.doc.querySelectorAll(".dg-combo-card");
@@ -55,8 +55,10 @@ describe("castlewin — onglet plein ecran (?castle=1)", () => {
       assert.deepEqual(plain(combos), plain(Object.keys(app.T.COMBOS)));
       for (const c of cards) assert.equal(c.getAttribute("data-action"), "dg-launch");
       const locked = [...cards].filter((c) => c.classList.contains("dg-combo-locked"));
-      assert.equal(locked.length, 7);
-      assert.ok(app.doc.querySelector('.dg-combo-card[data-combo="escargot"]:not(.dg-combo-locked)'));
+      assert.equal(locked.length, 5);
+      for (const id of ["escargot", "rhino", "pingouin"]) {
+        assert.ok(app.doc.querySelector('.dg-combo-card[data-combo="' + id + '"]:not(.dg-combo-locked)'), id + " jouable");
+      }
     } finally { closeApp(app); }
   });
 

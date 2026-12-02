@@ -62,7 +62,11 @@ const PROBE = `
     dungeonFloorsRender: dungeonFloorsRender, dungeonFloorsHome: dungeonFloorsHome,
     DG_FLOOR_ROOMS: DG_FLOOR_ROOMS, DG_FLOOR_BOSS_DIST: DG_FLOOR_BOSS_DIST,
     DG_RUN_ITEMS: DG_RUN_ITEMS, dgFloorRandomItem: dgFloorRandomItem, dgFloorGrantItem: dgFloorGrantItem,
-    dgFloorMapHTML: dgFloorMapHTML, mulberry32: mulberry32
+    dgFloorMapHTML: dgFloorMapHTML, mulberry32: mulberry32,
+    /* Choix du combo dans la 1re salle (mode Étages) + déblocages */
+    COMBOS_BASE: COMBOS_BASE, dgFloorComboPair: dgFloorComboPair, dgFloorChooseCombo: dgFloorChooseCombo,
+    dgFloorTakeItem: dgFloorTakeItem, dgFloorUnlockCombo: dgFloorUnlockCombo, dgComboNames: dgComboNames,
+    dgFloorComboWait: dgFloorComboWait, dgFloorHoverHTML: dgFloorHoverHTML
   };
 `;
 
