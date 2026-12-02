@@ -558,6 +558,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dgmap-exit-v { width: 2px; height: 9px; }
   .dgmap-hint { font-size: 11px; color: var(--muted); max-width: 90%; text-align: center; }
   .dg-map-on { border-color: var(--accent) !important; color: var(--accent); }
+  .dg-plat-b { background: #3d4048; border-top-color: #6a6f7a; box-shadow: inset 0 3px 0 #555a64; }
+  .dg-plat-c { background: #2e3a2a; border-top-color: #55703f; box-shadow: inset 0 3px 0 #465c35; }
+  .dgmap-cell.dgmap-boss { border-color: #ff5a4a; background: #2d0f0b; }
   .dg-hint { color: var(--muted); font-size: 12px; line-height: 1.5; }
 </style>
 </head>
@@ -2934,7 +2937,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     ".kk....kk.....",
     ".............."
   ];
-  var dg = { active: false, loop: null, x: 3, y: 0, vy: 0, onGround: true, crouch: false, jumpHeld: false, downHeld: false, mode: "linear", pendingMode: null, fl: null, room: 1, phase: "fight", hp: 0, maxHp: 0, purse: 0, kills: 0,
+  var dg = { active: false, loop: null, x: 3, y: 0, vy: 0, onGround: true, crouch: false, jumpHeld: false, downHeld: false, upHeld: false, mode: "linear", pendingMode: null, fl: null, room: 1, phase: "fight", hp: 0, maxHp: 0, purse: 0, kills: 0,
     entities: [], projectiles: [], strikeCd: 0, strikeDur: 1, rollT: 0, rollCd: 0, rollDir: 0, keyMoving: 0, holdMoving: 0, hurtFlash: 0, walkT: 0, lastResult: null,
     spellCd: { z: 0, e: 0, r: 0 }, hasteT: 0, slowT: 0, twinT: 0, chargeNext: false, assassNext: false, raiseNext: false, thrown: null, runSpellId: null, pendingRunSpell: null, icareT: 0, icareAcc: 0, penitT: 0, penitVulnT: 0, rain: [], chanT: 0, longBlade: false, peauT: 0, aimantT: 0, patinoireT: 0, volleyT: 0, poisonT: 0, meuteT: 0, comboPick: false };
   function dungeonTotals() {
@@ -2968,7 +2971,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     state.spellSlots.z = comboNow.z; state.spellSlots.e = comboNow.e; /* le combo UNIQUEMENT : Z = actif, E = passif */
     dg.mode = dg.pendingMode === "floors" || isFloorsWin() ? "floors" : "linear";
     dg.pendingMode = null;
-    dg.x = 12.5; dg.y = 0; dg.vy = 0; dg.onGround = true; dg.crouch = false; dg.jumpHeld = false; dg.downHeld = false; dg.room = 1; dg.phase = "fight"; dg.reward = null;
+    dg.x = 12.5; dg.y = 0; dg.vy = 0; dg.onGround = true; dg.crouch = false; dg.jumpHeld = false; dg.downHeld = false; dg.upHeld = false; dg.room = 1; dg.phase = "fight"; dg.reward = null;
     dg.purse = 0; dg.kills = 0; dg.entities = []; dg.projectiles = [];
     dg.hp = dungeonTotals().maxHp;
     dg.rewardGold = 0;
@@ -3220,17 +3223,19 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     return fallback;
   }
   function floorRoomPlatforms(r) {
-    /* plateformes déterministes (même disposition à chaque retour dans la salle) ; la plateforme
-       du haut est TOUJOURS sous le trou de plafond : on saute dessus puis on saute dans le trou */
+    /* plateformes déterministes (même disposition à chaque retour dans la salle), disposition et
+       style variés ; la plateforme du haut (index 0) est TOUJOURS sous le trou de plafond */
     var rng = mulberry32(r.id * 7919 + dg.fl.floor * 104729 + 17);
     var topX = r.conns.U ? r.conns.U.hx : 7 + rng() * 12;
-    var midX = Math.min(20, Math.max(6, topX + (rng() * 8 - 4)));
-    var lowX = Math.min(21, Math.max(5, midX + (rng() * 8 - 4)));
-    return [
-      { x: topX, y: 240, w: 6 },
-      { x: midX, y: 160, w: 5 },
-      { x: lowX, y: 80, w: 5 }
-    ];
+    var topY = 233 + Math.round(rng() * 14);
+    var plats = [{ x: topX, y: topY, w: 5 + Math.round(rng() * 2), s: Math.floor(rng() * 3) }];
+    var n = 2 + Math.floor(rng() * 2);
+    for (var i = 0; i < n; i++) {
+      var y = 70 + i * 78 + Math.round(rng() * 26);
+      if (y > topY - 45) y = topY - 45 - Math.round(rng() * 25);
+      plats.push({ x: 4 + rng() * 17, y: y, w: 4 + Math.round(rng() * 3), s: Math.floor(rng() * 3) });
+    }
+    return plats;
   }
   function dungeonFloorsStart() {
     dg.pendingMode = "floors";
@@ -3271,10 +3276,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.projectiles = [];
     dg.thrown = null;
     dg.icareT = 0; dg.icareAcc = 0; dg.penitT = 0; dg.penitVulnT = 0; dg.rain = []; dg.slowT = 0; dg.twinT = 0; dg.chargeNext = false; dg.assassNext = false; dg.raiseNext = false; dg.chanT = 0; dg.longBlade = false; dg.peauT = 0; dg.aimantT = 0; dg.patinoireT = 0; dg.volleyT = 0; dg.poisonT = 0; dg.meuteT = 0;
-    dg.y = 0; dg.vy = 0; dg.onGround = true; dg.crouch = false; dg.rollT = 0;
+    dg.y = 0; dg.vy = 0; dg.onGround = true; dg.crouch = false; dg.rollT = 0; dg.upHeld = false;
     dg.fl.platforms = floorRoomPlatforms(r);
     dg.fl.loot = null;
-    dg.fl.chest = r.type === "chest" ? { item: dgFloorRandomItem("chest"), x: dgFloorSafeX(r, 13), open: false } : null;
+    if (r.type === "chest") { r.chestItem = r.chestItem || dgFloorRandomItem("chest"); dg.fl.chest = { item: r.chestItem, x: dgFloorSafeX(r, 13), open: !!r.cleared }; }
+    else dg.fl.chest = null;
     dg.fl.locked = false;
     dg.fl.spawnGuard = 0;
     if (side === "L") { dg.x = 1.8; dg.facing = 1; }
@@ -3289,8 +3295,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dg.fl.spawnGuard = 0.4; /* le sol reste solide une demi-seconde : jamais de chute en chaîne à travers un trou mal placé */
       dg.facing = dg.x < 13 ? 1 : -1;
     } else { dg.x = 13; dg.facing = 1; }
-    if (r.type === "start") {
-      showToast("🏰 Étage " + dg.fl.floor + " — trouve la chambre du boss 💀 (au moins " + DG_FLOOR_BOSS_DIST + " salles d'ici)");
+    if (r.type === "start" || r.cleared) {
+      /* salle de départ ou DÉJÀ PURGÉE : jamais de monstres, portes ouvertes */
+      if (r.type === "start") showToast("🏰 Étage " + dg.fl.floor + " — trouve la chambre du boss 💀 (au moins " + DG_FLOOR_BOSS_DIST + " salles d'ici)");
     } else {
       dg.fl.locked = true;
       if (r.type === "boss") {
@@ -3300,20 +3307,24 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         showToast("💀 CHAMBRE DU BOSS — les portes se referment !");
       } else {
         var count = Math.min(7, 2 + Math.round(dg.fl.floor * 0.7));
-        for (var i = 0; i < count; i++) dungeonFloorSpawnMonster(dg.fl.floor);
+        for (var i = 0; i < count; i++) dungeonFloorSpawnMonster(dg.fl.floor, i);
         showToast("⚔️ " + count + " monstre(s) — les portes se referment !");
       }
     }
     dungeonRender();
   }
-  function dungeonFloorSpawnMonster(fl) {
+  function dungeonFloorSpawnMonster(fl, idx) {
     var roll = Math.random(), type = "slime";
     if (roll < 0.35) type = "bat";
     else if (fl >= 2 && roll < 0.6) type = "skeleton";
     var m = DG_MONS[type];
-    var hp = m.hp(fl);
-    var x = 6 + Math.random() * 14, tries = 0;
-    while (Math.abs(x - dg.x) < 4 && tries++ < 20) x = 6 + Math.random() * 14; /* jamais un monstre spawn sur le heros : au moins 4 tuiles */
+    var tot = dungeonTotals();
+    /* PV en COUPS de l'arme actuelle : chauve-souris 1 coup, slime 2 coups, squelette 3 coups */
+    var hits = type === "bat" ? 1 : type === "slime" ? 2 : 3;
+    var hp = Math.max(1, tot.atk * (hits - 1) + 1);
+    /* spawn dispersé : un monstre sur deux à gauche, l'autre à droite, jamais sur le héros */
+    var x = (idx % 2 === 0 ? 2 + Math.random() * 7 : 16 + Math.random() * 7), tries = 0;
+    while (Math.abs(x - dg.x) < 4 && tries++ < 20) x = 2 + Math.random() * 21;
     var en = { t: type, x: x, hp: hp, maxHp: hp, dmg: m.dmg(fl), gold: m.gold(fl), spd: m.spd, cd: 0, hurt: 0 };
     if (m.fly) en.flyY = 90 + Math.random() * 70; /* hauteur de vol (px au-dessus du sol) : un saut pour l'atteindre */
     dg.entities.push(en);
@@ -3496,7 +3507,24 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           dg.projectiles.push({ x: en.x + fdir * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: fdir, spd: 6, hostile: true, dmg: en.dmg });
         }
       }
-      if (dg.patinoireT > 0) {
+      if (en.flyY != null) {
+        /* chauve-souris : vol propre (bob vertical), approche prudente et PIQUÉS vers le héros — jamais collée */
+        en.ph = (en.ph || Math.random() * 6.28) + dt * 2.6;
+        en.baseY = en.baseY || en.flyY;
+        var dirB = en.x > dg.x ? -1 : 1;
+        var distB = Math.abs(en.x - dg.x);
+        if (en.diveT > 0) {
+          en.diveT -= dt;
+          en.x = Math.min(24.5, Math.max(0.5, en.x + dirB * en.spd * 2 * dt));
+          en.flyY += (Math.max(10, dg.y + 20) - en.flyY) * Math.min(1, dt * 3.5);
+        } else {
+          en.diveCd = (en.diveCd == null ? 1.2 + Math.random() * 2 : en.diveCd) - dt;
+          if (en.diveCd <= 0 && distB < 9 && distB > 0.5) { en.diveT = 1.1; en.diveCd = 3 + Math.random() * 2.5; }
+          var stepB = distB > 5 ? en.spd * 0.5 : -en.spd * 0.45; /* s'approche doucement, recule s'il est collé */
+          en.x = Math.min(24.5, Math.max(0.5, en.x + dirB * stepB * dt));
+          en.flyY = Math.max(16, Math.min(250, en.baseY + Math.sin(en.ph) * 16 + (distB < 4 ? 12 : 0)));
+        }
+      } else if (dg.patinoireT > 0) {
         en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? -1 : 1) * 1.6 * dt));
       } else if (dg.aimantT > 0 && Math.abs(dist) * dgPxm() > dgMonBox(en) / 2 + DG_HERO_HALF + 4) {
         en.x = Math.min(23.8, Math.max(1, en.x + (dist > 0 ? -1 : 1) * 2.4 * (en.slowT > 0 ? 0.4 : 1) * dt));
@@ -3611,7 +3639,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       minGx = Math.min(minGx, r.gx); maxGx = Math.max(maxGx, r.gx);
       minGy = Math.min(minGy, r.gy); maxGy = Math.max(maxGy, r.gy);
     });
-    var html = '<div class="dg-mapover"><div class="dgmap-title">🗺️ Étage ' + dg.fl.floor + ' — ' + Object.keys(dg.fl.visited).length + "/" + DG_FLOOR_ROOMS + " salles</div><div class=\"dgmap-grid\" style=\"grid-template-columns:repeat(" + (maxGx - minGx + 1) + ",30px);\">";
+    var bossDisc = false;
+    rs.forEach(function (rx) { if (rx.type === "boss" && rx.disc) bossDisc = true; });
+    var html = '<div class="dg-mapover"><div class="dgmap-title">🗺️ Étage ' + dg.fl.floor + ' — ' + Object.keys(dg.fl.visited).length + "/" + DG_FLOOR_ROOMS + " salles" + (bossDisc ? ' · 💀 <b style="color:#ff5a4a">chambre du boss trouvée !</b>' : "") + "</div><div class=\"dgmap-grid\" style=\"grid-template-columns:repeat(" + (maxGx - minGx + 1) + ",30px);\">";
     for (var gy = maxGy; gy >= minGy; gy--) {
       for (var gx = minGx; gx <= maxGx; gx++) {
         var r = null;
@@ -3677,12 +3707,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     /* plateformes */
     for (var pi2 = 0; pi2 < dg.fl.platforms.length; pi2++) {
       var p2 = dg.fl.platforms[pi2];
-      html += '<div class="dg-plat" style="left:' + ((p2.x - p2.w / 2) * pxm) + 'px;bottom:' + (38 + p2.y) + 'px;width:' + (p2.w * pxm) + 'px"></div>';
+      html += '<div class="dg-plat' + (p2.s === 1 ? " dg-plat-b" : p2.s === 2 ? " dg-plat-c" : "") + '" style="left:' + ((p2.x - p2.w / 2) * pxm) + 'px;bottom:' + (38 + p2.y) + 'px;width:' + (p2.w * pxm) + 'px"></div>';
     }
     /* portes latérales */
     var lockCls = dg.fl.locked ? " dg-doorx-locked" : "";
-    html += '<div class="dg-doorx dg-doorx-l' + lockCls + '">' + (r.conns.L ? (dg.fl.locked ? "🔒" : "◀") : "") + '</div>';
-    html += '<div class="dg-doorx dg-doorx-r' + lockCls + '">' + (r.conns.R ? (dg.fl.locked ? "🔒" : "▶") : "") + '</div>';
+    if (r.conns.L) html += '<div class="dg-doorx dg-doorx-l' + lockCls + '">' + (dg.fl.locked ? "🔒" : "◀") + '</div>';
+    if (r.conns.R) html += '<div class="dg-doorx dg-doorx-r' + lockCls + '">' + (dg.fl.locked ? "🔒" : "▶") + '</div>';
     var tag = r.type === "boss" ? "💀 Chambre du boss" : r.type === "start" ? "🚪 Salle de départ" : r.type === "chest" ? "🧰 Salle au coffre" : r.type === "ped" ? "🎁 Salle aux piédestaux" : "";
     html += '<div class="dg-floortag">🏰 Étage ' + dg.fl.floor + (tag ? " · " + tag : "") + '</div>';
     /* entités */
@@ -3741,9 +3771,16 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var wg3 = wid3 ? DG_GEAR[wid3] : null;
     if (swinging && wg3) {
       var blen3 = tot.len || 4;
-      var blRow3 = ""; for (var bc3 = 0; bc3 < blen3; bc3++) blRow3 += "X";
-      var blLeft3 = (dg.facing || 1) > 0 ? hx3 + 15 : hx3 - 15 - blen3 * 5;
-      html += '<div class="dg-blade" style="left:' + blLeft3 + 'px;bottom:' + (46 + dg.y + (dg.onGround ? hbob * 2 : 0) + flyOff + 30) + 'px">' + spriteHTML([blRow3, blRow3], "5px", { X: dgpal[wg3.col || "M"] || PAL.M }) + "</div>";
+      if (dg.mode === "floors" && dg.upHeld) {
+        /* lame pointée vers le haut pendant le coup */
+        var blCol3 = [];
+        for (var bv3 = 0; bv3 < blen3; bv3++) blCol3.push("X");
+        html += '<div class="dg-blade" style="left:' + (hx3 - 2) + 'px;bottom:' + (46 + dg.y + (dg.onGround ? hbob * 2 : 0) + flyOff + 42) + 'px">' + spriteHTML(blCol3, "5px", { X: dgpal[wg3.col || "M"] || PAL.M }) + "</div>";
+      } else {
+        var blRow3 = ""; for (var bc3 = 0; bc3 < blen3; bc3++) blRow3 += "X";
+        var blLeft3 = (dg.facing || 1) > 0 ? hx3 + 15 : hx3 - 15 - blen3 * 5;
+        html += '<div class="dg-blade" style="left:' + blLeft3 + 'px;bottom:' + (46 + dg.y + (dg.onGround ? hbob * 2 : 0) + flyOff + 30) + 'px">' + spriteHTML([blRow3, blRow3], "5px", { X: dgpal[wg3.col || "M"] || PAL.M }) + "</div>";
+      }
     }
     if (dg.twinT > 0 && swinging) {
       var tl5 = ""; for (var tx5 = 0; tx5 < (tot.len || 4); tx5++) tl5 += "G";
@@ -3790,7 +3827,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     return '<div class="panel dg-home">' +
       '<h2 class="panel-title">🧭 Le Château — Étages</h2>' +
-      '<p class="dg-pitch">Exploration metroidvania : chaque étage est un <b>petit château de ' + DG_FLOOR_ROOMS + ' salles généré au hasard</b>, vu de côté, à explorer comme une mini-carte de Hollow Knight. Cours (◀ ▶), <b>saute (↑ — maintiens pour sauter plus haut)</b>, <b>accroupis-toi (↓)</b> pour laisser passer les boules de feu, <b>roulade (Espace)</b>. Dès que tu entres dans une salle gardée, <b>les portes se referment et les monstres apparaissent</b> : purge tout pour rouvrir. Les <b>salles piédestaux 🎁</b> offrent 2 objets (choisis le tien en marchant dessus), les <b>salles coffre 🧰</b> un seul, plus puissant — objets <b>perdus à la fin de la partie</b>. Trouve la <b>chambre du boss 💀</b> (jamais à moins de ' + DG_FLOOR_BOSS_DIST + ' salles du départ) pour monter à l’étage suivant : le château se régénère, le boss, lui, revient toujours. <b>🗺️ Carte</b> (touche M ou bouton en jeu) : salles découvertes, issues non explorées (traits), ton point rouge.</p>' +
+      '<p class="dg-pitch">Exploration metroidvania : chaque étage est un <b>petit château de ' + DG_FLOOR_ROOMS + ' salles généré au hasard</b>, vu de côté, à explorer comme une mini-carte de Hollow Knight. Cours (◀ ▶), <b>saute (ESPACE — maintiens pour sauter plus haut)</b>, <b>attaque vers le haut (↑)</b> pour toucher les ennemis volants, <b>accroupis-toi (↓)</b> pour laisser passer les boules de feu, <b>roulade (A)</b>. Dès que tu entres dans une salle gardée, <b>les portes se referment et les monstres apparaissent</b> : purge tout pour rouvrir. Les <b>salles piédestaux 🎁</b> offrent 2 objets (choisis le tien en marchant dessus), les <b>salles coffre 🧰</b> un seul, plus puissant — objets <b>perdus à la fin de la partie</b>. Trouve la <b>chambre du boss 💀</b> (jamais à moins de ' + DG_FLOOR_BOSS_DIST + ' salles du départ) pour monter à l’étage suivant : le château se régénère, le boss, lui, revient toujours. <b>🗺️ Carte</b> (touche M ou bouton en jeu) : salles découvertes, issues non explorées (traits), ton point rouge.</p>' +
       '<div class="dg-record">' +
       '<span class="hud-badge">⚔️ Attaque : ' + (3 + g.atk) + '</span>' +
       '<span class="hud-badge">❤️ PV : ' + (20 + g.hp) + "</span>" +
@@ -3851,7 +3888,15 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         var H = dgMonBox(en) / 2; /* carré englobant le monstre complet */
         var vOK = dg.mode !== "floors" || dgStrikeVert(en); /* étages : la lame ne frappe qu'à la bonne hauteur */
         var reach = DG_SWORD_BACK + (tot.len + (tot.wide || 0) * 0.5) * 5; /* la hache gagne une zone de frappe elargie */
-        if (en.hp > 0 && vOK && relF + H > DG_SWORD_BACK - DG_STRIKE_BACK && relF - H < reach + DG_STRIKE_GRACE) {
+        var hitOK;
+        if (dg.mode === "floors" && dg.upHeld) {
+          /* coup vers le HAUT (↑) : la lame pique au-dessus du héros pour attraper les volants */
+          var cyU = en.flyY != null ? en.flyY + H / 2 : H / 2;
+          hitOK = cyU > dg.y + 30 && Math.abs(en.x - dg.x) * pxm < H + 30;
+        } else {
+          hitOK = vOK && relF + H > DG_SWORD_BACK - DG_STRIKE_BACK && relF - H < reach + DG_STRIKE_GRACE;
+        }
+        if (en.hp > 0 && hitOK) {
           if (dg.assassNext && !hitEn) { /* une seule execution par balayage : le 2e ennemi touche par le meme coup prend des degats normaux */
             /* Assassinat : le prochain coup touche — 10 % des PV restants ou moins = mort sur le coup, sinon le coup manque (aucun degat) */
             if (en.hp <= Math.max(1, Math.round(en.maxHp * 0.1))) { en.hp = 0; showToast("\U0001F5E1\uFE0F Assassinat r\u00e9ussi !"); }
@@ -4318,16 +4363,17 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<button class="btn btn-big" data-dg-dir="-1" title="Aller à gauche">◀</button>' +
       '<button class="btn btn-big" data-dg-dir="1" title="Aller à droite">▶</button>' +
       (dg.mode === "floors"
-        ? '<span><button class="btn btn-big" data-dg-jump title="Saut — maintiens ↑ pour sauter plus haut">⭡</button><span class="dg-ab-key">↑</span></span>' +
+        ? '<span><button class="btn btn-big" data-dg-jump title="Saut — maintiens ESPACE pour sauter plus haut">⭡</button><span class="dg-ab-key">ESPACE</span></span>' +
+          '<span><button class="btn btn-big" data-dg-up title="Coup vers le haut : touche les ennemis volants">⬆</button><span class="dg-ab-key">↑</span></span>' +
           '<span><button class="btn btn-big" data-dg-down title="Accroupi : la boule de feu passe au-dessus de ta tête">⭣</button><span class="dg-ab-key">↓</span></span>'
         : "") +
-      '<span><button class="btn dg-ability" data-action="dg-roll" data-dg-roll title="Roulade — dash invincible 0,5 s, recharge 2,5 s (Espace ou A, ou tap court)">🌀<span class="dg-ab-cd" data-dg-roll-cd></span></button><span class="dg-ab-key">ESPACE</span></span>' +
+      '<span><button class="btn dg-ability" data-action="dg-roll" data-dg-roll title="' + (dg.mode === "floors" ? "Roulade — dash invincible 0,5 s, recharge 2,5 s (touche A, ou tap court)" : "Roulade — dash invincible 0,5 s, recharge 2,5 s (Espace ou A, ou tap court)") + '">🌀<span class="dg-ab-cd" data-dg-roll-cd></span></button><span class="dg-ab-key">' + (dg.mode === "floors" ? "A" : "ESPACE") + '</span></span>' +
       /* tuiles de sorts : Z = actif / E = passif du combo choisi a l'entree ; R = sort special gagne apres un boss, perdu en fin de run */
       '<span class="dg-ab-wrap" style="display:none"><button class="btn dg-ability" data-action="dg-cast" data-slot="z" data-dg-ab="z" title="Sort"><span data-dg-ab-icon="z"></span><span class="dg-ab-cd" data-dg-ab-cd="z"></span></button><span class="dg-ab-key">Z</span></span>' +
       '<span class="dg-ab-wrap" style="display:none"><button class="btn dg-ability" data-action="dg-cast" data-slot="e" data-dg-ab="e" title="Sort"><span data-dg-ab-icon="e"></span><span class="dg-ab-cd" data-dg-ab-cd="e"></span></button><span class="dg-ab-key">E</span></span>' +
       '<span class="dg-ab-wrap" style="display:none"><button class="btn dg-ability" data-action="dg-cast" data-slot="r" data-dg-ab="r" title="Sort"><span data-dg-ab-icon="r"></span><span class="dg-ab-cd" data-dg-ab-cd="r"></span></button><span class="dg-ab-key">R</span></span>' +
       (dg.mode === "floors"
-        ? '<span class="dg-hint">Explore l\u2019\u00e9tage : portes gauche/droite, trous de plafond (saute depuis la plateforme du haut). Les portes se referment sur les monstres et rouvrent quand tout est nettoy\u00e9. Clavier : \u25c0 \u25b6 (ou Q / D) \u00b7 \u2191 saut (maintenir = plus haut) \u00b7 \u2193 accroupi (esquive les boules de feu) \u00b7 Espace ou A = roulade \u00b7 Z / E = sorts du combo \u00b7 R = sort de run \u00b7 M = carte \u00b7 \u00c9chap retraite. Tactile : moiti\u00e9 gauche / droite pour courir, boutons \u2b61 / \u2b63, tap court = roulade.</span>'
+        ? '<span class="dg-hint">Explore l\u2019\u00e9tage : portes gauche/droite, trous de plafond (saute depuis la plateforme du haut). Les portes se referment sur les monstres et rouvrent quand tout est nettoy\u00e9. Clavier : \u25c0 \u25b6 (ou Q / D) \u00b7 ESPACE = saut (maintenir = plus haut) \u00b7 \u2191 = coup vers le haut (touche les volants) \u00b7 \u2193 accroupi (esquive les boules de feu) \u00b7 A = roulade \u00b7 Z / E = sorts du combo \u00b7 R = sort de run \u00b7 M = carte \u00b7 \u00c9chap retraite. Tactile : moiti\u00e9 gauche / droite pour courir, boutons ESPACE / \u2b06 / \u2b63, tap court = roulade.</span>'
         : "") +
       '<span class="dg-hint' + (dg.mode === "floors" ? '" style="display:none' : '') + '">Ton héros frappe automatiquement toutes les 1 s (⚡ vitesse d’attaque = coups plus rapides), dans la direction où il se déplace. La lame touche dès qu’elle effleure le carré du monstre (marge de frappe généreuse — plus besoin d’être collé), — plus elle est longue, plus tu frappes loin. Le BOSS CLIGNOTE en orange pendant 1 s avant de cracher sa boule de feu (toutes les 5 s) : frappe-la quand elle entre dans ta lame pour la renvoyer (−20 % de ses PV) — ou esquive-la en roulade. Clavier : ◀ ▶ (ou Q / D) · Espace ou A = roulade · Z = actif / E = passif du combo (recharges en direct) · R = sort spécial de run · F = coup · Échap retraite. Tactile : maintiens la moitié gauche / droite pour courir, tap court = roulade.<br>Le pillage tombe au sol si tu meurs, sauf en retraite 🏠 : l’or de quêtes reste en banque.</span>' +
       "</div></div>";
@@ -4379,19 +4425,21 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (tag === "input" || tag === "textarea") return;
     if (e.key === "ArrowRight" || e.key === "d") dg.keyMoving = 1;
     else if (e.key === "ArrowLeft" || e.key === "q") dg.keyMoving = -1; /* azerty : Q = gauche (A déclenche la roulade) */
-    else if (e.key === " " || e.key === "a") { e.preventDefault(); dungeonRoll(); } /* Espace ou A = roulade */
+    else if (e.key === " ") { e.preventDefault(); if (dg.mode === "floors") dungeonJumpStart(); else dungeonRoll(); } /* floors : Espace = saut ; linéaire : Espace = roulade (inchangé) */
+    else if (e.key === "a") { e.preventDefault(); dungeonRoll(); } /* A = roulade */
     else if (e.key === "z") { e.preventDefault(); dungeonCast("z"); }
     else if (e.key === "e") { e.preventDefault(); dungeonCast("e"); }
     else if (e.key === "r") { e.preventDefault(); dungeonCast("r"); }
     else if (e.key === "f") { e.preventDefault(); dungeonStrike(); }
-    else if (e.key === "ArrowUp" && dg.mode === "floors") { e.preventDefault(); dungeonJumpStart(); }
+    else if (e.key === "ArrowUp" && dg.mode === "floors") { e.preventDefault(); dg.upHeld = true; } /* ↑ = épée vers le haut (touche les volants) */
     else if (e.key === "ArrowDown" && dg.mode === "floors") { e.preventDefault(); dg.downHeld = true; }
     else if (e.key === "m" && dg.mode === "floors" && dg.fl) { dg.fl.mapOpen = !dg.fl.mapOpen; dungeonFloorsRender(); }
     else if (e.key === "Escape") dungeonEnd(true);
   });
   document.addEventListener("keyup", function (e) {
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "ArrowLeft" || e.key === "q") dg.keyMoving = 0;
-    else if (e.key === "ArrowUp") dg.jumpHeld = false; /* saut a hauteur variable : relacher coupe l'elan */
+    else if (e.key === " ") dg.jumpHeld = false;
+    else if (e.key === "ArrowUp") { dg.upHeld = false; dg.jumpHeld = false; } /* saut a hauteur variable : relacher coupe l'elan */
     else if (e.key === "ArrowDown") dg.downHeld = false;
   });
   document.addEventListener("mousedown", function (e) {
@@ -4399,9 +4447,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var b = e.target && e.target.closest ? e.target.closest("[data-dg-dir]") : null;
     dg.holdMoving = b ? Number(b.getAttribute("data-dg-dir")) : 0;
     if (e.target && e.target.closest && e.target.closest("[data-dg-jump]")) dungeonJumpStart(); /* maintenir : le mouseup coupe le saut */
+    if (e.target && e.target.closest && e.target.closest("[data-dg-up]")) dg.upHeld = true;
     if (e.target && e.target.closest && e.target.closest("[data-dg-down]")) dg.downHeld = true;
   });
-  document.addEventListener("mouseup", function () { dg.holdMoving = 0; dg.jumpHeld = false; dg.downHeld = false; });
+  document.addEventListener("mouseup", function () { dg.holdMoving = 0; dg.jumpHeld = false; dg.downHeld = false; dg.upHeld = false; });
   /* — Contrôles tactiles (mobile) : moitié gauche/droite de la salle = déplacement, bouton ⚔️ = coup */
   var dgMoveTouch = null;
   var dgTouchT0 = 0;
@@ -4412,7 +4461,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var r = vp.getBoundingClientRect();
     return (clientX - r.left) * 2 < r.width ? -1 : 1;
   }
-  var dgJumpTouch = null, dgDownTouch = null;
+  var dgJumpTouch = null, dgDownTouch = null, dgUpTouch = null;
   document.addEventListener("touchstart", function (e) {
     if (isTimerWin() || !dg.active) return;
     for (var i = 0; i < e.changedTouches.length; i++) {
@@ -4420,6 +4469,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var tgt = t.target || e.target;
       if (tgt && tgt.closest && tgt.closest("[data-dg-jump]")) {
         e.preventDefault(); dgJumpTouch = t.identifier; dungeonJumpStart(); continue;
+      }
+      if (tgt && tgt.closest && tgt.closest("[data-dg-up]")) {
+        e.preventDefault(); dgUpTouch = t.identifier; dg.upHeld = true; continue;
       }
       if (tgt && tgt.closest && tgt.closest("[data-dg-down]")) {
         e.preventDefault(); dgDownTouch = t.identifier; dg.downHeld = true; continue;
@@ -4452,6 +4504,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         dgMoveTouch = null; dg.holdMoving = 0;
       }
       if (id === dgJumpTouch) { dgJumpTouch = null; dg.jumpHeld = false; }
+      if (id === dgUpTouch) { dgUpTouch = null; dg.upHeld = false; }
       if (id === dgDownTouch) { dgDownTouch = null; dg.downHeld = false; }
     }
   }
