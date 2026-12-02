@@ -649,8 +649,6 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   };
   var SKINS = ["#f2c199", "#e0a97b", "#c9906b", "#9c6644", "#6f4626"];
   var SHOP_ITEMS = [
-    { id: "pomme",       name: "Pomme scintillante",  desc: "+8 XP immédiatement · 1x par semaine",  cost: 15,   rarity: "commun",  type: "consumable", xp: 8,  cooldown: "weekly" },
-    { id: "potion",      name: "Potion d'XP",         desc: "+15 XP immédiatement · 1x par mois",    cost: 25,   rarity: "commun",  type: "consumable", xp: 15, cooldown: "monthly" },
     { id: "baton",        name: "Bâton en bois",      desc: "Arme de base · +3 attaque · longueur 5",                cost: 25,  rarity: "commun",  type: "gear", slot: "arme" },
     { id: "epee-bois",    name: "Épée en bois",       desc: "Arme · +3 attaque · longueur 7 · lame marron",         cost: 200,  rarity: "commun",  type: "gear", slot: "arme" },
     { id: "epee-fer",     name: "Épée en fer",        desc: "Arme · +5 attaque · longueur 7 · lame grise",          cost: 500,  rarity: "commun",  type: "gear", slot: "arme" },
@@ -829,6 +827,54 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   ];
 
   var COMBOS_BASE = ["escargot", "rhino", "pingouin"]; /* les 3 combos débloqués d'office : le choix de départ, toujours disponible */
+  var HERO_SKILLS = { /* compétences permanentes : débloquées au nombre TOTAL de monstres tués (toutes parties), équipées dans des slots selon le niveau */
+    vitalite:  { id: "vitalite",  name: "Sève vitale",    icon: "❤️", need: 50,  desc: "Découvrir une nouvelle salle récupère 10 % de tes PV max." },
+    berserker: { id: "berserker", name: "Berserker",      icon: "⚔️", need: 100, desc: "Tu démarres avec la moitié de tes PV, mais ton attaque est DOUBLÉE." },
+    garde:     { id: "garde",     name: "Garde fantôme",  icon: "🛡️", need: 150, desc: "Après un dégât subi : invincible 5 s (une fois toutes les 25 s)." }
+  };
+  function skillSlotCount() { /* slots de compétences selon le niveau du héros */
+    return state.level >= 10 ? 3 : state.level >= 5 ? 2 : state.level >= 2 ? 1 : 0;
+  }
+  function skillIsUnlocked(id) {
+    var sk = HERO_SKILLS[id];
+    return !!sk && ((state.dungeon && state.dungeon.kills) || 0) >= sk.need;
+  }
+  function dgSkillOn(id) { return (state.skills || []).indexOf(id) !== -1; }
+  function skillToggle(id) {
+    if (!HERO_SKILLS[id]) return;
+    if (!skillIsUnlocked(id)) { showToast("🔒 " + HERO_SKILLS[id].name + " : débloquée à " + HERO_SKILLS[id].need + " monstres tués (toutes parties)."); return; }
+    var eq = (state.skills || []).slice();
+    var ix = eq.indexOf(id);
+    if (ix !== -1) { eq.splice(ix, 1); showToast("✖ " + HERO_SKILLS[id].name + " déséquipée."); }
+    else {
+      if (eq.length >= skillSlotCount()) { showToast("⚠️ Aucun slot libre : niveau " + state.level + " = " + skillSlotCount() + " slot(s). Déséquipe une compétence d'abord."); return; }
+      eq.push(id);
+      showToast("✅ " + HERO_SKILLS[id].name + " équipée !");
+    }
+    state.skills = eq;
+    saveState();
+    renderAll();
+  }
+  function skillsView() {
+    var slots = skillSlotCount(), eq = state.skills || [], kills = (state.dungeon && state.dungeon.kills) || 0;
+    var cards = "";
+    for (var id in HERO_SKILLS) {
+      var sk = HERO_SKILLS[id], un = skillIsUnlocked(id), on = eq.indexOf(id) !== -1;
+      cards += '<div class="panel skill-card' + (un ? "" : " skill-locked") + '">' +
+        '<div class="skill-head"><span class="skill-icon">' + sk.icon + '</span><b>' + esc(sk.name) + '</b>' +
+        (un ? (on ? '<span class="hud-badge skill-on">✅ Équipée</span>' : '') : '<span class="hud-badge">🔒 ' + Math.min(kills, sk.need) + " / " + sk.need + ' kills</span>') + "</div>" +
+        '<p class="skill-desc">' + esc(sk.desc) + "</p>" +
+        (un ? '<button class="btn" data-action="skill-toggle" data-id="' + id + '">' + (on ? "Déséquiper" : "Équiper") + '</button>' : "") +
+        "</div>";
+    }
+    return '<div class="panel dg-home"><h2 class="panel-title">🧠 Compétences</h2>' +
+      '<p class="dg-pitch">Des <b>compétences permanentes</b> pour toutes tes parties dans les étages : elles se <b>débloquent en tuant des monstres</b> (total de toutes tes parties) et s\u2019équipent dans des <b>slots qui s\u2019ouvrent avec ton niveau</b> (niveau 2 = 1 slot, niveau 5 = 2 slots, niveau 10 = 3 slots). L\u2019XP se gagne en <b>explorant les étages</b> : chaque nouvelle salle rapporte, finir un étage rapporte le maximum.</p>' +
+      '<div class="dg-record">' +
+      '<span class="hud-badge">🧠 Slots : ' + eq.length + " / " + slots + '</span>' +
+      '<span class="hud-badge">⭐ Niveau : ' + state.level + '</span>' +
+      '<span class="hud-badge">🗡️ Kills : ' + kills + "</span>" +
+      "</div>" + cards + "</div>";
+  }
 
   function initialState() {
     return {
@@ -845,6 +891,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       timerFloat: { hidden: false, minimized: false, x: null, y: null },
       dungeon: { best: 0, kills: 0, runs: 0 },
       spellSlots: { z: null, e: null },
+      skills: [],
       combo: "escargot",
       combosUnlocked: ["escargot", "rhino", "pingouin"],
       castleReset: 0,
@@ -878,7 +925,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     out.colSort = (s && s.colSort) ? { todo: s.colSort.todo || null, doing: s.colSort.doing || null, done: s.colSort.done || null } : { todo: null, doing: null, done: null };
     out.recFilter = out.recFilter || "all";
     out.boardMode = out.boardMode === "secondaire" ? "secondaire" : "main";
-    out.view = ["board", "dungeon", "floors", "castletest", "shop", "stuff", "magic"].indexOf(out.view) !== -1 ? out.view : "board";
+    out.view = ["board", "dungeon", "floors", "castletest", "shop", "stuff", "skills", "magic"].indexOf(out.view) !== -1 ? out.view : "board";
+    out.skills = Array.isArray(out.skills) ? out.skills.filter(function (id) { return !!HERO_SKILLS[id]; }) : [];
     out.spells = (out.spells || []).filter(function (id) { return /^(nova|soin|icare|penit)$/.test(id) === false; }); /* GARANTIE : seuls les sorts SPECIAUX de run (R) sont retires au rechargement — tout sort de Magie appris survit pour TOUJOURS (l'ancien filtre a 4 sorts effacait les nouveaux sorts) */
     out.spellSlots = (s && s.spellSlots) ? { z: s.spellSlots.z || null, e: s.spellSlots.e || null } : { z: null, e: null };
     out.combo = (s && typeof s.combo === "string") ? s.combo : "escargot"; /* combo selectionne (carte du Chateau) : valide au lancement */
@@ -2105,6 +2153,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function viewHTML() {
     if (state.view === "dungeon") return dungeonView();
     if (state.view === "floors") return dg.active ? dungeonRunHTML() : dungeonFloorsHome();
+    if (state.view === "skills") return skillsView();
     if (state.view === "castletest") return castleTestView();
     if (state.view === "shop") return shopView();
     if (state.view === "stuff") return stuffView();
@@ -2954,7 +3003,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   ];
   var dg = { active: false, loop: null, x: 3, y: 0, vy: 0, onGround: true, crouch: false, jumpHeld: false, downHeld: false, upHeld: false, mode: "linear", pendingMode: null, fl: null, room: 1, phase: "fight", hp: 0, maxHp: 0, purse: 0, kills: 0,
     entities: [], projectiles: [], strikeCd: 0, strikeDur: 1, rollT: 0, rollCd: 0, rollDir: 0, keyMoving: 0, holdMoving: 0, hurtFlash: 0, walkT: 0, lastResult: null,
-    spellCd: { z: 0, e: 0, r: 0 }, hasteT: 0, slowT: 0, twinT: 0, chargeNext: false, assassNext: false, raiseNext: false, thrown: null, runSpellId: null, pendingRunSpell: null, icareT: 0, icareAcc: 0, penitT: 0, penitVulnT: 0, rain: [], chanT: 0, longBlade: false, peauT: 0, aimantT: 0, patinoireT: 0, volleyT: 0, poisonT: 0, meuteT: 0, comboPick: false, prevSlots: null, newCombos: null };
+    spellCd: { z: 0, e: 0, r: 0 }, hasteT: 0, slowT: 0, twinT: 0, chargeNext: false, assassNext: false, raiseNext: false, thrown: null, runSpellId: null, pendingRunSpell: null, icareT: 0, icareAcc: 0, penitT: 0, penitVulnT: 0, rain: [], chanT: 0, longBlade: false, peauT: 0, aimantT: 0, patinoireT: 0, volleyT: 0, poisonT: 0, meuteT: 0, comboPick: false, prevSlots: null, newCombos: null, coins: [], bossKills: 0, gardeT: 0, gardeCd: 0 };
   function dungeonTotals() {
     var g = gearStats();
     var dgt = {
@@ -2975,6 +3024,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var ri = dg.fl.items;
       dgt.atk += ri.atk; dgt.def += ri.def; dgt.maxHp += ri.hp; dgt.spd += ri.spd * 0.4;
       dgt.as += ri.as; dgt.len = (dgt.len || 4) + ri.len; dgt.loot += ri.loot / 100;
+      if (dgSkillOn("berserker")) dgt.atk *= 2; /* Berserker : attaque DOUBLÉE (les PV des monstres sont calculés sur l'attaque de base, voir spawn) */
     }
     return dgt;
   }
@@ -2995,8 +3045,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     dg.newCombos = null; /* combos débloqués pendant la run (annoncés à la fin) */
     dg.x = 12.5; dg.y = 0; dg.vy = 0; dg.onGround = true; dg.crouch = false; dg.jumpHeld = false; dg.downHeld = false; dg.upHeld = false; dg.room = 1; dg.phase = "fight"; dg.reward = null;
-    dg.purse = 0; dg.kills = 0; dg.entities = []; dg.projectiles = [];
+    dg.purse = 0; dg.kills = 0; dg.entities = []; dg.projectiles = []; dg.coins = []; dg.bossKills = 0; dg.gardeT = 0; dg.gardeCd = 0;
     dg.hp = dungeonTotals().maxHp;
+    if (dg.mode === "floors" && dgSkillOn("berserker")) dg.hp = Math.max(1, Math.ceil(dg.hp / 2)); /* Berserker : moitié des PV au départ, attaque doublée */
     dg.rewardGold = 0;
     dg.facing = 1;
     dg.strikeCd = 0; dg.keyMoving = 0; dg.holdMoving = 0; dg.hurtFlash = 0; dg.walkT = 0; dg.rollT = 0; dg.rollCd = 0; dg.rollDir = 0;
@@ -3022,6 +3073,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.active = false;
     if (dg.loop) { clearInterval(dg.loop); dg.loop = null; }
     var isFl = dg.mode === "floors";
+    if (isFl && dg.coins && dg.coins.length) { for (var cb2 = 0; cb2 < dg.coins.length; cb2++) dg.purse += dg.coins[cb2].val; dg.coins = []; } /* pièces pas encore ramassées : en bourse, jamais perdues */
     var cleared = isFl ? Object.keys((dg.fl && dg.fl.visited) || {}).length : (dg.room - 1) + (dg.phase === "choose" ? 1 : 0);
     var run = { rooms: cleared, room: isFl ? (dg.fl ? dg.fl.floor : 1) : dg.room, gold: Math.round(dg.purse), kills: dg.kills, retreat: !!retreat };
     if (isFl && dg.fl) run.items = dg.fl.itemCount;
@@ -3045,15 +3097,25 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     state.dungeon.runs += 1;
     state.dungeon.kills += dg.kills;
     state.dungeon.best = Math.max(state.dungeon.best, cleared);
-    if (retreat) state.gold += run.gold;
+    if (isFl) { /* étages : les pièces récoltées vont TOUJOURS en banque (mort ou retraite) : elles payent la boutique */
+      state.gold += run.gold;
+      var flr = dg.fl ? dg.fl.floor : 1;
+      var tri = cleared * (cleared + 1) / 2; /* 1 salle = 1 XP, 2 = 3, 3 = 6... ; tuer le boss de l'étage ajoute l'équivalent de 12 salles */
+      run.xp = Math.round(flr * tri + (dg.bossKills || 0) * flr * DG_FLOOR_ROOMS);
+      var beforeLvl = state;
+      state = grantReward(state, run.xp, 0);
+      if (state.level > beforeLvl.level) setTimeout(function () { showToast("⭐ Niveau " + state.level + " ! Un slot de compétence en plus à l'écran Compétences."); }, 4100);
+    } else if (retreat) state.gold += run.gold;
     dg.lastResult = run;
     state.dungeon.lastResult = run; /* persiste : l'onglet principal l'affichera quand l'onglet plein ecran se refermera */
     dg.rewardGold = 0;
     checkAchievements();
     saveState();
-    showToast(retreat
-      ? "🏠 Retraite : " + run.gold + " 🪙 pillés en banque"
-      : "☠️ Le Château t'a englouti salle " + dg.room + "… " + run.gold + " 🪙 perdus");
+    showToast(isFl
+      ? (retreat ? "🏠 Retraite : " + run.gold + " 🪙 en banque · +" + run.xp + " XP"
+                 : "☠️ Le Château t'a englouti… " + run.gold + " 🪙 en banque · +" + run.xp + " XP")
+      : (retreat ? "🏠 Retraite : " + run.gold + " 🪙 pillés en banque"
+                 : "☠️ Le Château t'a englouti salle " + dg.room + "… " + run.gold + " 🪙 perdus"));
     if (run.newCombos) setTimeout(function () { showToast("🎉 NOUVEAU COMBO débloqué : " + dgComboNames(run.newCombos) + " — il rejoint le choix de ta prochaine partie !"); }, 2700);
     renderAll();
     if (isCastleWin()) { /* fin de partie dans l'onglet plein ecran : on previent l'onglet principal, puis on referme l'onglet */
@@ -3318,6 +3380,22 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (pair.length < 2) { for (var pb = 0; pb < pool.length && pair.length < 2; pb++) { if (pair.indexOf(pool[pb]) === -1) pair.push(pool[pb]); } }
     return pair;
   }
+  function dgFloorDropCoins(en, n, tier) { /* pièces lachées à la mort d'un monstre : bronze = 1, argent = 2, or = 3 */
+    var val = tier === "gold" ? 3 : tier === "silver" ? 2 : 1;
+    for (var ci = 0; ci < n; ci++) {
+      dg.coins.push({ x: Math.max(0.8, Math.min(25.2, en.x + (Math.random() - 0.5) * 1.2)), y: en.flyY != null ? Math.max(20, en.flyY) : 20, vy: 150 + Math.random() * 90, vx: (Math.random() - 0.5) * 5, tier: tier, val: val, age: 0 });
+    }
+  }
+  function dgFloorUnlockBossCombos() { /* surprises : boss de l'étage 1 = Girafe placide, boss de l'étage 2 = Aigle tempête */
+    var flr = dg.fl ? dg.fl.floor : 1;
+    if (flr === 1) dgFloorUnlockCombo("girafe");
+    else if (flr === 2) dgFloorUnlockCombo("aigle");
+  }
+  function dgFloorCheckChien() { /* Chien de l'ombre : un étage ENTIÈREMENT exploré + son boss vaincu (peu importe l'ordre) */
+    if (!dg.fl || !dg.fl.bossDown) return;
+    for (var i = 0; i < dg.fl.rooms.length; i++) { if (!dg.fl.rooms[i].disc) return; }
+    dgFloorUnlockCombo("chien");
+  }
   function dgFloorUnlockCombo(cid) {
     if (isTestCastleWin() || !COMBOS[cid]) return false;
     if ((state.combosUnlocked || []).indexOf(cid) !== -1) return false;
@@ -3404,9 +3482,17 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function floorEnter(id, side) {
     var r = dg.fl.rooms[id];
+    var isNew = !r.disc; /* première découverte : Sève vitale + Chien de l'ombre regardent là */
+    for (var bc = 0; bc < dg.coins.length; bc++) dg.purse += dg.coins[bc].val; /* pièces restées derrière : en bourse, jamais perdues */
+    dg.coins = [];
     dg.fl.cur = id;
     dg.fl.visited[id] = true;
     r.disc = true;
+    if (isNew && dgSkillOn("vitalite")) {
+      var heal = Math.max(1, Math.round(dungeonTotals().maxHp * 0.1));
+      if (dg.hp < dungeonTotals().maxHp) { dg.hp = Math.min(dungeonTotals().maxHp, dg.hp + heal); showToast("❤️ Sève vitale : +" + heal + " PV (nouvelle salle découverte)"); }
+    }
+    if (dg.fl.bossDown) dgFloorCheckChien(); /* le boss est tombé plus tôt : explorer la dernière salle peut compléter le déblocage */
     dg.entities = [];
     dg.projectiles = [];
     dg.thrown = null;
@@ -3463,7 +3549,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var tot = dungeonTotals();
     /* PV en COUPS de l'arme actuelle : chauve-souris 1 coup, slime 2 coups, squelette 3 coups */
     var hits = type === "bat" ? 2 : type === "slime" ? 3 : 4; /* retour de partie : plus costaud (bat 2 coups, slime 3, squelette 4) */
-    var hp = Math.max(1, tot.atk * (hits - 1) + 1);
+    var atkBase = dgSkillOn("berserker") ? Math.round(tot.atk / 2) : tot.atk; /* Berserker ne doit pas gonfler les PV des monstres */
+    var hp = Math.max(1, atkBase * (hits - 1) + 1);
     /* spawn dispersé : un monstre sur deux à gauche, l'autre à droite, jamais sur le héros */
     var x = (idx % 2 === 0 ? 2 + Math.random() * 7 : 16 + Math.random() * 7), tries = 0;
     if (m.fly) x = (idx % 2 === 0 ? 2 + Math.random() * 3.5 : 19.5 + Math.random() * 3.5); /* volants : ils partent des coins */
@@ -3504,6 +3591,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (!dg.active || dg.mode !== "floors" || dg.phase !== "floorclear") return;
     dg.fl.floor += 1;
     dg.fl.stairs = null;
+    dg.fl.bossDown = false; /* nouvel étage : son boss est vivant */
     var tot = dungeonTotals();
     dg.hp = Math.min(tot.maxHp, dg.hp + Math.round(tot.maxHp * 0.4)); /* on repart avec 40 % de PV récupérés */
     dg.phase = "fight";
@@ -3523,6 +3611,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (en.flyY != null) return Math.abs((en.flyY + box / 2) - (dg.y + 35)) < box / 2 + 50; /* volant : il faut monter le chercher */
     return dg.y < box + 10; /* au sol : sauter PAR-DESSUS fait rater la frappe */
   }
+  function dgGardeTrigger() { /* Garde fantôme : après un dégât subi, invincibilité 5 s (une fois toutes les 25 s) */
+    if (!dgSkillOn("garde") || dg.gardeCd > 0 || dg.gardeT > 0) return;
+    dg.gardeT = 5; dg.gardeCd = 25;
+    showToast("🛡️ Garde fantôme : invincible 5 s !");
+  }
   function dungeonFloorsTick(dt) {
     if (!dg.active) return;
     if (dg.fl.mapOpen || dg.phase === "floorclear") { if (dg.phase === "floorclear") dungeonRender(); return; } /* carte ouverte / écran d'étage : le temps est en pause */
@@ -3531,9 +3624,15 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     for (var j = dg.entities.length - 1; j >= 0; j--) {
       var dd = dg.entities[j];
       if (dd.hp <= 0) {
-        dg.purse += Math.max(1, Math.round(dd.gold * tot.loot));
         dg.kills += 1;
-        if (dd.boss) { state.stats.bossKills = (state.stats.bossKills || 0) + 1; soundBoss(); dgFloorUnlockCombo("girafe"); } /* surprise gardée pour la fin de partie */
+        if (dd.boss) {
+          state.stats.bossKills = (state.stats.bossKills || 0) + 1; soundBoss();
+          dg.bossKills += 1; dg.fl.bossDown = true;
+          dgFloorDropCoins(dd, 3, "gold"); /* le boss lache 3 pièces d'or */
+          dgFloorUnlockBossCombos(); dgFloorCheckChien(); /* surprises gardées pour la fin de partie */
+        } else {
+          dgFloorDropCoins(dd, 1, dd.t === "skeleton" ? "silver" : "bronze"); /* slime / chauve-souris : bronze, squelette : argent */
+        }
         if (dg.raiseNext && !dd.boss && !dd.summoned) {
           dg.raiseNext = false;
           dd.ally = true; dd.summoned = true; dd.allyT = 5; dd.hp = dd.maxHp; dd.cd = 0.8;
@@ -3673,12 +3772,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var vOverlap = en.flyY != null
         ? Math.abs((en.flyY + dgMonBox(en) / 2) - (dg.y + 35)) < dgMonBox(en) / 2 + 30
         : dg.y < dgMonBox(en) - 6;
-      if (dg.rollT <= 0 && dg.icareT <= 0 && dg.penitT <= 0 && dg.aimantT <= 0 && vOverlap && Math.abs(dist) * dgPxm() < dgMonBox(en) / 2 + DG_HERO_HALF + 1 && en.cd <= 0) {
+      if (dg.rollT <= 0 && dg.icareT <= 0 && dg.penitT <= 0 && dg.aimantT <= 0 && dg.gardeT <= 0 && vOverlap && Math.abs(dist) * dgPxm() < dgMonBox(en) / 2 + DG_HERO_HALF + 1 && en.cd <= 0) {
         var hitD = Math.max(1, en.dmg - tot.def); if (dg.peauT > 0) hitD = Math.max(1, Math.ceil(hitD / 2));
         if (dg.penitVulnT > 0) hitD *= 2;
         en.cd = 1.15;
         dg.hp -= hitD;
         dg.hurtFlash = 0.25;
+        dgGardeTrigger();
         if (en.flyY != null) en.retreatT = 0.9; /* touché = elle pique puis se retire */
       }
     }
@@ -3690,11 +3790,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         /* la boule vole à 28-41 px au-dessus du sol : accroupi passe DESSOUS, saut par-DESSUS */
         var hgt = dg.crouch ? 22 : 70;
         var vPj = dg.y < 41 && dg.y + hgt > 28;
-        if (vPj && dg.rollT <= 0 && dg.icareT <= 0 && dg.penitT <= 0 && Math.abs(pj.x - dg.x) * dgPxm() < DG_HERO_HALF + 4) {
+        if (vPj && dg.rollT <= 0 && dg.icareT <= 0 && dg.penitT <= 0 && dg.gardeT <= 0 && Math.abs(pj.x - dg.x) * dgPxm() < DG_HERO_HALF + 4) {
           var fbD = Math.max(1, pj.dmg - tot.def); if (dg.peauT > 0) fbD = Math.max(1, Math.ceil(fbD / 2));
           if (dg.penitVulnT > 0) fbD *= 2;
           dg.hp -= fbD;
           dg.hurtFlash = 0.25;
+          dgGardeTrigger();
           dg.projectiles.splice(f, 1);
           soundHit();
         }
@@ -3781,6 +3882,25 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     dg.fl.hover = hover;
     if (dg.fl.nagT > 0) dg.fl.nagT = Math.max(0, dg.fl.nagT - dt);
+    /* pièces lâchées par les monstres : petite physique, puis aimant vers le héros */
+    var pxmc = dgPxm();
+    for (var cn2 = dg.coins.length - 1; cn2 >= 0; cn2--) {
+      var cn = dg.coins[cn2];
+      cn.age += dt;
+      var cdx = dg.x - cn.x, cdy = (dg.y + 20) - cn.y;
+      if (cn.age > 0.8) {
+        var cd2 = Math.sqrt(cdx * cdx + cdy * cdy) || 1, csp = 9 + cn.age * 7;
+        cn.x += cdx / cd2 * csp * dt; cn.y += cdy / cd2 * csp * dt;
+      } else {
+        cn.vy -= 1300 * dt; cn.x += cn.vx * dt; cn.y += cn.vy * dt;
+        if (cn.y <= 0) { cn.y = 0; cn.vy = Math.abs(cn.vy) * 0.45; cn.vx *= 0.7; if (cn.vy < 30) cn.vy = 0; }
+      }
+      if (cn.x < 0.5) cn.x = 0.5; if (cn.x > 25.5) cn.x = 25.5;
+      if (Math.abs(cdx) * pxmc < 18 && Math.abs(cdy) * pxmc < 30) { dg.purse += cn.val; dg.coins.splice(cn2, 1); soundCoins(); }
+      else if (cn.age > 12) dg.coins.splice(cn2, 1);
+    }
+    if (dg.gardeT > 0) { dg.gardeT -= dt; if (dg.gardeT <= 0.02) dg.gardeT = 0; } /* Garde fantôme : invincibilité 5 s */
+    if (dg.gardeCd > 0) dg.gardeCd = Math.max(0, dg.gardeCd - dt); /* ...recharge 25 s */
     /* escalier du boss : marcher dessus ouvre le choix (monter / continuer) */
     if (dg.fl.stairs && dg.phase === "fight" && Math.abs(dg.x - dg.fl.stairs.x) < 1.3 && dg.y < 40) {
       dg.phase = "floorclear";
@@ -3994,7 +4114,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       res = '<div class="panel dg-result' + (r.retreat ? "" : " dg-result-dead") + '">' +
         (r.retreat ? "🏠 Retraite réussie" : "☠️ Le Château t'a englouti…") +
         "<br>Étage atteint : " + (r.room || 1) + " · Salles explorées : " + r.rooms + " · Monstres tués : " + r.kills +
-        " · Pillage : " + (r.retreat ? "+" + r.gold + " 🪙 en banque" : r.gold + " 🪙 perdus") +
+        " · Pillage : +" + r.gold + " 🪙 en banque" + (r.xp ? " · +" + r.xp + " XP" : "") +
         (r.items ? " · Objets de run perdus : " + r.items : "") +
         (r.newCombos ? '<br>🎉 <b>Nouveau combo débloqué : ' + esc(dgComboNames(r.newCombos)) + '</b> — il rejoint le choix de ta prochaine partie !' : "") + "</div>";
     }
@@ -4006,10 +4126,15 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<span class="hud-badge">❤️ PV : ' + (20 + g.hp) + "</span>" +
       '<span class="hud-badge">🛡️ Défense : ' + g.def + "</span>" +
       '<span class="hud-badge">🏃 Vitesse : ' + (5 + g.spd * 1.5) + "</span>" +
+      '<span class="hud-badge">🪙 Or : ' + state.gold + '</span>' +
+      '<span class="hud-badge">⭐ Niveau : ' + state.level + '</span>' +
+      '<span class="hud-badge">🗡️ Kills : ' + ((state.dungeon && state.dungeon.kills) || 0) + "</span>" +
       "</div>" +
       '<div class="dg-hub-grid">' +
       '<div class="panel dg-hub-tile" data-action="dg-floor-enter"><span class="dg-hub-icon">🧭</span><span class="dg-hub-name">Explorer l’étage 1</span><span class="dg-hub-sub">Combo à choisir dans la 1re salle</span></div>' +
-      '<div class="panel dg-hub-tile" data-action="switch-tab" data-view="dungeon"><span class="dg-hub-icon">🏰</span><span class="dg-hub-name">Château Prod</span><span class="dg-hub-sub">Le mode salles linéaires</span></div>' +
+      '<div class="panel dg-hub-tile" data-action="switch-tab" data-view="shop"><span class="dg-hub-icon">🛒</span><span class="dg-hub-name">Boutique</span><span class="dg-hub-sub">Acheter armes et équipement</span></div>' +
+      '<div class="panel dg-hub-tile" data-action="switch-tab" data-view="stuff"><span class="dg-hub-icon">🎒</span><span class="dg-hub-name">Stuff</span><span class="dg-hub-sub">Équiper ton héros</span></div>' +
+      '<div class="panel dg-hub-tile" data-action="switch-tab" data-view="skills"><span class="dg-hub-icon">🧠</span><span class="dg-hub-name">Compétences</span><span class="dg-hub-sub">Débloquer et équiper</span></div>' +
       "</div>" +
       res +
       "</div>";
@@ -4456,6 +4581,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var heroBadge = rolling ? '<div class="dg-roll-badge">💨</div>'
       : dg.icareT > 0 ? '<div class="dg-roll-badge">🕊️</div>'
       : dg.penitT > 0 ? '<div class="dg-roll-badge">🕯️</div>'
+      : dg.gardeT > 0 ? '<div class="dg-roll-badge">🛡️</div>'
       : dg.penitVulnT > 0 ? '<div class="dg-roll-badge">💢</div>'
       : dg.twinT > 0 ? '<div class="dg-roll-badge">🪞</div>'
       : dg.chargeNext ? '<div class="dg-roll-badge">💥</div>'
@@ -4746,6 +4872,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "dg-map") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.mapOpen = !dg.fl.mapOpen; dungeonFloorsRender(); } return; }
       if (act === "dg-floor-next") { dungeonFloorNext(); return; }
       if (act === "dg-floor-stay") { dg.phase = "fight"; dungeonFloorsRender(); return; }
+      if (act === "skill-toggle") { skillToggle(el.getAttribute("data-id")); return; }
       if (act === "dg-test-enter") { castleTestOpen(); return; }
       if (act === "dg-test-weapon") { dgTestWeapon = el.getAttribute("data-weapon") || "baton"; renderAll(); return; }
       if (act === "dg-launch") {
