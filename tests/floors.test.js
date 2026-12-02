@@ -33,13 +33,6 @@ function clearRoom(app) {
   tick(app);
 }
 
-/* La fiche est ouverte (accroupi dessus) : on clique le bouton Ramasser de la pop-up. */
-function takeHovered(app) {
-  const btn = app.doc.querySelector('[data-action="dg-item-take"]');
-  assert.ok(btn, "fiche ouverte avec bouton Ramasser");
-  btn.dispatchEvent(new app.win.MouseEvent("click", { bubbles: true, cancelable: true }));
-}
-
 const OPP = { L: "R", R: "L", U: "D", D: "U" };
 
 describe("floors — génération d'étage (20 tirages)", () => {
@@ -253,13 +246,14 @@ describe("floors — butin : piédestaux (choix) et coffre (pas de choix)", () =
     assert.equal(d.fl.loot.length, 2, "deux objets au choix");
     assert.notEqual(d.fl.loot[0].item, d.fl.loot[1].item, "deux objets différents");
     const item = d.fl.loot[0].item;
-    d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = true;
+    d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = false;
     tick(app);
-    assert.ok(d.fl.hover && d.fl.hover.kind === "ped", "accroupi dessus : la fiche s'ouvre");
+    assert.ok(d.fl.hover && d.fl.hover.kind === "ped", "marcher dessus : la fiche s'ouvre");
     assert.ok(d.fl.loot, "la fiche ouverte ne ramasse pas toute seule");
-    takeHovered(app);
+    d.downHeld = true;
+    tick(app);
     d.downHeld = false;
-    assert.equal(d.fl.loot, null, "butin récupéré au clic Ramasser");
+    assert.equal(d.fl.loot, null, "butin récupéré en s'accroupissant");
     assert.equal(d.fl.itemCount, 1, "un seul objet pris");
     assert.equal(d.fl.items[item.stat], item.val, "la stat de l'objet pris a augmenté");
     const other = Object.keys(d.fl.items).filter((k) => k !== item.stat);
@@ -288,10 +282,7 @@ describe("floors — butin : piédestaux (choix) et coffre (pas de choix)", () =
     assert.equal(d.fl.chest.open, true, "coffre ouvert après purge");
     d.x = d.fl.chest.x; d.y = 0; d.downHeld = true;
     tick(app);
-    assert.ok(d.fl.hover && d.fl.hover.kind === "chest", "accroupi dessus : la fiche du coffre s'ouvre");
-    takeHovered(app);
-    d.downHeld = false;
-    assert.equal(d.fl.chest, null, "coffre vidé au clic Ramasser");
+    assert.equal(d.fl.chest, null, "coffre vidé en s'accroupissant dessus");
     assert.equal(d.fl.itemCount, 1);
     assert.ok(Object.values(d.fl.items).some((v) => v > 0));
   });
@@ -668,22 +659,19 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
     assert.ok(low.hp < 10, "à portée de la lame verticale : touché");
   });
 
-  it("ramassage : il faut s'accroupir sur l'objet (marcher dessus ne suffit plus)", () => {
+  it("ramassage : marcher dessus ouvre la fiche, s'accroupir prend l'objet (pas de clic)", () => {
     const T = app.T, d = T.dg();
     const ped = d.fl.rooms.find((r) => r.type === "ped");
     T.floorEnter(ped.id, "L");
     clearRoom(app);
     d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = false;
     tick(app);
-    assert.ok(d.fl.loot, "marcher dessus ne ramasse pas");
-    assert.equal(d.fl.hover, null, "marcher dessus n'ouvre pas la fiche");
+    assert.ok(d.fl.hover && d.fl.hover.kind === "ped", "marcher dessus ouvre la fiche");
+    assert.ok(d.fl.loot, "la fiche ouverte ne ramasse pas toute seule");
     d.downHeld = true;
     tick(app);
-    assert.ok(d.fl.hover && d.fl.hover.kind === "ped", "accroupi dessus : la fiche s'ouvre");
-    assert.ok(d.fl.loot, "la fiche ouverte ne ramasse pas toute seule");
-    takeHovered(app);
     d.downHeld = false;
-    assert.equal(d.fl.loot, null, "clic Ramasser : ramassé");
+    assert.equal(d.fl.loot, null, "accroupi dessus : ramassé");
   });
 
   it("PV max : les PV actuels suivent la proportion de la barre (+16 sur 20 = +80 % des PV en cours)", () => {
@@ -717,8 +705,6 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
     assert.equal(d.fl.chest.open, true);
     d.x = d.fl.chest.x; d.y = 0; d.downHeld = true;
     tick(app);
-    takeHovered(app);
-    d.downHeld = false;
     assert.equal(d.fl.chest, null, "coffre vidé");
     T.floorEnter(chestRoom.id, "R");
     assert.equal(d.fl.chest, null, "l'objet du coffre ne réapparaît pas");
@@ -728,8 +714,6 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
     assert.ok(d.fl.loot && d.fl.loot.length === 2, "deux piédestaux");
     d.x = d.fl.loot[0].x; d.y = 0; d.downHeld = true;
     tick(app);
-    takeHovered(app);
-    d.downHeld = false;
     assert.equal(d.fl.loot, null, "un objet pris");
     T.floorEnter(ped.id, "L");
     assert.equal(d.fl.loot, null, "les piédestaux ne se re-remplissent pas");
