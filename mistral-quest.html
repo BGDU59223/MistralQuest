@@ -525,6 +525,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-ally .pixel-sprite { filter: hue-rotate(110deg) brightness(1.15); } /* serviteur : teinte spectrale verte */
   .dg-frozen .pixel-sprite { filter: brightness(1.3) saturate(.4) hue-rotate(180deg); } /* gelee par la Prison de glace */
   .dg-thrown { position: absolute; bottom: 64px; font-size: 20px; transform: translateX(-50%); z-index: 3; filter: drop-shadow(0 0 4px rgba(255,214,74,.7)); pointer-events: none; }
+  .dg-stairs { position: absolute; bottom: 56px; font-size: 24px; transform: translateX(-50%); z-index: 2; filter: drop-shadow(0 0 6px rgba(255,214,74,.8)); pointer-events: none; }
+  .dg-bossbanner { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5; color: #ff5a4a; font-weight: 700; font-size: 13px; letter-spacing: 2px; text-shadow: 0 0 8px rgba(255,90,74,.6); pointer-events: none; }
   /* ---- 🧭 Étages (metroidvania) ---- */
   .dg-viewport.dg-vp-floors { height: 430px; }
   .castle-win .dg-viewport.dg-vp-floors { height: 430px; max-height: 100%; margin: auto; }
@@ -3208,6 +3210,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var rest = rooms.filter(function (r) { return r.type === "fight"; });
       for (var sh = rest.length - 1; sh > 0; sh--) { var si2 = Math.floor(Math.random() * (sh + 1)); var tmp = rest[si2]; rest[si2] = rest[sh]; rest[sh] = tmp; }
       for (var ri = 0; ri < rest.length; ri++) rest[ri].type = ri < 2 ? "chest" : ri < 5 ? "ped" : "fight";
+      /* culs-de-sac : toujours un objet a gagner (une impasse n’est jamais inutile) */
+      var deads = rooms.filter(function (r) { return r.type === "fight" && Object.keys(r.conns).length === 1; });
+      for (var dk = 0; dk < deads.length; dk++) deads[dk].type = dk % 2 === 0 ? "chest" : "ped";
       dg.fl.rooms = rooms;
       dg.fl.start = 0;
       return rooms;
@@ -3253,7 +3258,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       floor: 1, rooms: null, start: 0, cur: 0,
       items: { atk: 0, def: 0, hp: 0, as: 0, len: 0, loot: 0, spd: 0 },
       itemCount: 0, mapOpen: false, locked: false,
-      platforms: [], loot: null, chest: null, visited: {}, spawnGuard: 0
+      platforms: [], loot: null, chest: null, stairs: null, visited: {}, spawnGuard: 0
     };
     floorGenerate(1);
     dg.phase = "fight";
@@ -3312,7 +3317,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dg.fl.locked = true;
       if (r.type === "boss") {
         var hp = 60 + dg.fl.floor * 40, dd = 10 + dg.fl.floor * 3;
-        dg.entities.push({ t: "boss", boss: true, x: 13, hp: hp, maxHp: hp, dmg: dd, gold: 80 + dg.fl.floor * 30, spd: 1.9, cd: 0, hurt: 0, spellCd: 5 });
+        dg.entities.push({ t: "boss", boss: true, x: 13, hp: hp, maxHp: hp, dmg: dd, gold: 80 + dg.fl.floor * 30, spd: 1.9, cd: 0, hurt: 0, spellCd: 5, waitT: 0.7 });
         soundBoss();
         showToast("💀 CHAMBRE DU BOSS — les portes se referment !");
       } else {
@@ -3336,7 +3341,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var x = (idx % 2 === 0 ? 2 + Math.random() * 7 : 16 + Math.random() * 7), tries = 0;
     if (m.fly) x = (idx % 2 === 0 ? 2 + Math.random() * 3.5 : 19.5 + Math.random() * 3.5); /* volants : ils partent des coins */
     while (Math.abs(x - dg.x) < 4 && tries++ < 20) x = 2 + Math.random() * 21;
-    var en = { t: type, x: x, hp: hp, maxHp: hp, dmg: m.dmg(fl), gold: m.gold(fl), spd: m.spd, cd: 0, hurt: 0 };
+    var en = { t: type, x: x, hp: hp, maxHp: hp, dmg: m.dmg(fl), gold: m.gold(fl), spd: m.spd, cd: 0, hurt: 0, waitT: 0.7 };
     if (m.fly) en.flyY = 90 + Math.random() * 70; /* hauteur de vol (px au-dessus du sol) : un saut pour l'atteindre */
     dg.entities.push(en);
   }
@@ -3347,9 +3352,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (r.type === "boss") {
       var g = 100 + dg.fl.floor * 40;
       dg.purse += g;
-      dg.phase = "floorclear";
+      dg.fl.stairs = { x: dgFloorSafeX(r, 13) }; /* l’escalier apparait : monter, ou finir d’explorer */
       soundBoss();
-      showToast("💀 Boss vaincu · 🪙 +" + g + " — le château se reforme !");
+      showToast("💀 Boss vaincu · 🪙 +" + g + " — un escalier apparaît : monte, ou finis d’explorer l’étage !");
       dungeonRender();
       return;
     }
@@ -3371,6 +3376,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function dungeonFloorNext() {
     if (!dg.active || dg.mode !== "floors" || dg.phase !== "floorclear") return;
     dg.fl.floor += 1;
+    dg.fl.stairs = null;
     var tot = dungeonTotals();
     dg.hp = Math.min(tot.maxHp, dg.hp + Math.round(tot.maxHp * 0.4)); /* on repart avec 40 % de PV récupérés */
     dg.phase = "fight";
@@ -3509,6 +3515,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         while (en.poisonAcc >= 1) { en.poisonAcc -= 1; en.hp -= Math.max(1, Math.round(en.maxHp * 0.01)); en.hurt = 0.15; }
       }
       if (en.stunT > 0) { en.stunT = Math.max(0, en.stunT - dt); continue; }
+      if (en.waitT > 0) { en.waitT -= dt; continue; } /* grace a l’entree de salle : les monstres attendent un instant avant de bouger/attaquer */
       var dist = en.x - dg.x;
       var stopGap = (dgMonBox(en) / 2 + DG_HERO_HALF + 0.5) / dgPxm();
       if (en.boss && dg.phase === "fight") {
@@ -3520,18 +3527,20 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         }
       }
       if (en.flyY != null) {
-        /* chauve-souris radar : part d'un coin, fonce vers le héros et le SUIT partout (vol pourchasseur) */
+        /* chauve-souris radar : part d'un coin, fonce vers le héros et le suit — plus lentement que sa course, et SE RETIRE après un contact (esquive possible) */
         en.ph = (en.ph || Math.random() * 6.28) + dt * 3;
         var dirB = en.x > dg.x ? -1 : 1;
-        en.x = Math.min(24.5, Math.max(0.5, en.x + dirB * Math.max(en.spd, tot.spd * 1.05) * dt)); /* au moins la vitesse de course du héros : suivi à la trace */
-        var tgtY = Math.max(14, Math.min(252, dg.y + 38 + Math.sin(en.ph) * 5));
+        var shy = en.retreatT > 0;
+        if (shy) en.retreatT -= dt;
+        en.x = Math.min(24.5, Math.max(0.5, en.x + dirB * (shy ? -1 : 1) * tot.spd * (shy ? 0.8 : 0.55) * dt));
+        var tgtY = Math.max(14, Math.min(252, dg.y + (shy ? 96 : 38) + Math.sin(en.ph) * 5));
         en.flyY += (tgtY - en.flyY) * Math.min(1, dt * 3);
       } else if (dg.patinoireT > 0) {
         en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? -1 : 1) * 1.6 * dt));
       } else if (dg.aimantT > 0 && Math.abs(dist) * dgPxm() > dgMonBox(en) / 2 + DG_HERO_HALF + 4) {
         en.x = Math.min(23.8, Math.max(1, en.x + (dist > 0 ? -1 : 1) * 2.4 * (en.slowT > 0 ? 0.4 : 1) * dt));
-      } else if (Math.abs(dist) <= 14 && Math.abs(dist) > stopGap) {
-        en.x = Math.min(23.8, Math.max(1, en.x - (dist > 0 ? 1 : -1) * en.spd * (en.slowT > 0 ? 0.4 : 1) * dt));
+      } else if (Math.abs(dist) > stopGap) {
+        en.x = Math.min(23.8, Math.max(1, en.x - (dist > 0 ? 1 : -1) * en.spd * (en.slowT > 0 ? 0.4 : 1) * dt)); /* les monstres traversent TOUTE la salle : plus de sentinelle figée au fond */
       }
       /* attaque au contact : horizontal ET vertical (on peut sauter par-dessus un monstre) */
       var vOverlap = en.flyY != null
@@ -3543,6 +3552,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         en.cd = 1.15;
         dg.hp -= hitD;
         dg.hurtFlash = 0.25;
+        if (en.flyY != null) en.retreatT = 0.9; /* touché = elle pique puis se retire */
       }
     }
     for (var f = dg.projectiles.length - 1; f >= 0; f--) {
@@ -3627,6 +3637,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         dg.fl.chest = null;
         r.chestTaken = true; /* l'objet du coffre ne réapparaît jamais */
       }
+    }
+    /* escalier du boss : marcher dessus ouvre le choix (monter / continuer) */
+    if (dg.fl.stairs && dg.phase === "fight" && Math.abs(dg.x - dg.fl.stairs.x) < 1.3 && dg.y < 40) {
+      dg.phase = "floorclear";
+      dungeonRender();
     }
     /* portes : sortie de salle (portes ouvertes uniquement) */
     if (dg.phase === "fight" && !dg.fl.locked) {
@@ -3717,6 +3732,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var lockCls = dg.fl.locked ? " dg-doorx-locked" : "";
     if (r.conns.L) html += '<div class="dg-doorx dg-doorx-l' + lockCls + '">' + (dg.fl.locked ? "🔒" : "◀") + '</div>';
     if (r.conns.R) html += '<div class="dg-doorx dg-doorx-r' + lockCls + '">' + (dg.fl.locked ? "🔒" : "▶") + '</div>';
+    if (r.type === "boss" && !r.cleared) html += '<div class="dg-bossbanner">💀 CHAMBRE DU BOSS</div>';
+    if (dg.fl.stairs) html += '<div class="dg-stairs" style="left:' + (dg.fl.stairs.x * pxm) + 'px">🪜</div>';
     var tag = r.type === "boss" ? "💀 Chambre du boss" : r.type === "start" ? "🚪 Salle de départ" : r.type === "chest" ? "🧰 Salle au coffre" : r.type === "ped" ? "🎁 Salle aux piédestaux" : "";
     html += '<div class="dg-floortag">🏰 Étage ' + dg.fl.floor + (tag ? " · " + tag : "") + '</div>';
     /* entités */
@@ -3794,7 +3811,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.fl.mapOpen) html += dgFloorMapHTML();
     if (dg.phase === "floorclear") {
       html += '<div class="dg-choose"><div class="dg-choose-panel">💀 Étage ' + dg.fl.floor + ' nettoyé — boss vaincu !<br>Le château se reforme, plus haut…' +
-        '<br><button class="btn btn-big btn-accent" data-action="dg-floor-next">⬆ Monter à l’étage ' + (dg.fl.floor + 1) + '</button></div></div>';
+        '<br><button class="btn btn-big btn-accent" data-action="dg-floor-next">⬆ Monter à l’étage ' + (dg.fl.floor + 1) + '</button><br><button class="btn btn-big" data-action="dg-floor-stay">🧭 Continuer à explorer l’étage</button></div></div>';
     }
     vp.innerHTML = html;
     /* tuile roulade + sorts */
@@ -4575,6 +4592,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "dg-floor-enter") { dungeonFloorsOpen(); return; }
       if (act === "dg-map") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.mapOpen = !dg.fl.mapOpen; dungeonFloorsRender(); } return; }
       if (act === "dg-floor-next") { dungeonFloorNext(); return; }
+      if (act === "dg-floor-stay") { dg.phase = "fight"; dungeonFloorsRender(); return; }
       if (act === "dg-test-enter") { castleTestOpen(); return; }
       if (act === "dg-test-weapon") { dgTestWeapon = el.getAttribute("data-weapon") || "baton"; renderAll(); return; }
       if (act === "dg-launch") {
