@@ -580,14 +580,15 @@ describe("floors — retours de partie 2 : plateformes grimpables, saut, chauves
     d.jumpHeld = false;
   });
 
-  it("chauves-souris radar : elles foncent vers le héros et descendent à sa hauteur", () => {
+  it("chauves-souris radar : elles volent aussi vite que le héros court et descendent à sa hauteur", () => {
     const T = app.T, d = T.dg();
-    const bat = { t: "bat", x: 20, hp: 1, maxHp: 1, dmg: 1, gold: 1, spd: 2, cd: 0, hurt: 0, flyY: 150 };
+    const bat = { t: "bat", x: 20, hp: 1, maxHp: 1, dmg: 1, gold: 1, spd: 2.6, cd: 0, hurt: 0, flyY: 150 };
     d.entities.push(bat);
     d.x = 5; d.y = 0;
-    const dist0 = Math.abs(bat.x - d.x);
     T.dungeonFloorsTick(0.05);
-    assert.ok(Math.abs(bat.x - d.x) < dist0, "elle se rapproche du héros");
+    const gain = 20 - bat.x;
+    const runSpd = T.dungeonTotals().spd;
+    assert.ok(gain >= runSpd * 1.05 * 0.05 - 0.01, "suivi à la trace : " + gain.toFixed(2) + " tuiles/tick (course " + runSpd.toFixed(2) + ")");
     assert.ok(bat.flyY < 150, "elle descend vers sa hauteur");
   });
 
