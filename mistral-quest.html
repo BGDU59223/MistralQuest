@@ -3257,6 +3257,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     soundCoins();
     showToast(it.icon + " " + it.name + " : +" + it.val + " " + DG_ITEM_LABEL[it.stat] + " (perdu à la fin de la partie)");
   }
+  function dgFloorSafeX(r, x) { /* butin jamais au-dessus du trou du sol : sinon impossible a ramasser sans tomber dedans */
+    var d = r.conns.D;
+    if (!d || Math.abs(x - d.hx) >= 1.6) return x;
+    return d.hx < 13 ? Math.min(24.2, d.hx + 1.8) : Math.max(1.2, d.hx - 1.8);
+  }
   function floorEnter(id, side) {
     var r = dg.fl.rooms[id];
     dg.fl.cur = id;
@@ -3269,7 +3274,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.y = 0; dg.vy = 0; dg.onGround = true; dg.crouch = false; dg.rollT = 0;
     dg.fl.platforms = floorRoomPlatforms(r);
     dg.fl.loot = null;
-    dg.fl.chest = r.type === "chest" ? { item: dgFloorRandomItem("chest"), x: 13, open: false } : null;
+    dg.fl.chest = r.type === "chest" ? { item: dgFloorRandomItem("chest"), x: dgFloorSafeX(r, 13), open: false } : null;
     dg.fl.locked = false;
     dg.fl.spawnGuard = 0;
     if (side === "L") { dg.x = 1.8; dg.facing = 1; }
@@ -3330,7 +3335,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     } else if (r.type === "ped") {
       var a = dgFloorRandomItem("ped"), b = dgFloorRandomItem("ped"), tries = 0;
       while (b === a && tries++ < 20) b = dgFloorRandomItem("ped");
-      dg.fl.loot = [{ item: a, x: 9.5 }, { item: b, x: 16.5 }];
+      dg.fl.loot = [{ item: a, x: dgFloorSafeX(r, 9.5) }, { item: b, x: dgFloorSafeX(r, 16.5) }];
       showToast("🎁 Salle purgée — deux objets sur leurs piédestaux : choisis le tien !");
     } else {
       var gf = 15 + dg.fl.floor * 5;
