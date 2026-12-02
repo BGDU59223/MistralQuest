@@ -149,15 +149,20 @@ describe("floors — physique : saut à hauteur variable et plateformes", () => 
     assert.ok(apex < 90, "apex coupé bas, obtenu " + Math.round(apex));
   });
 
-  it("la plateforme du haut est toujours centrée sous le trou de plafond (et il y a 3 plateformes)", () => {
-    const d = app.T.dg();
-    const plats = d.fl.platforms;
-    assert.equal(plats.length, 3);
-    const r = d.fl.rooms[d.fl.cur];
-    if (r.conns.U) {
-      const top = plats.find((p) => p.y === 240);
-      assert.equal(top.x, r.conns.U.hx, "plateforme du haut sous le trou");
+  it("plateformes : 3 à 4 par salle, styles variés, celle du haut toujours centrée sous le trou de plafond", () => {
+    const T = app.T, d = T.dg();
+    for (const r of d.fl.rooms) {
+      const plats = T.floorRoomPlatforms(r);
+      assert.ok(plats.length >= 3 && plats.length <= 4, "3 ou 4 plateformes");
+      assert.ok(plats.every((p) => p.s === 0 || p.s === 1 || p.s === 2), "chaque plateforme a un style");
+      if (r.conns.U) {
+        assert.equal(plats[0].x, r.conns.U.hx, "plateforme du haut sous le trou");
+        assert.ok(plats.slice(1).every((p) => p.y < plats[0].y - 40), "les autres plateformes sont en dessous");
+      }
     }
+    const styles = new Set();
+    for (const r of d.fl.rooms) for (const p of T.floorRoomPlatforms(r)) styles.add(p.s);
+    assert.ok(styles.size >= 2, "plusieurs styles de plateformes dans l'étage (" + styles.size + ")");
   });
 });
 
@@ -423,12 +428,121 @@ describe("floors — apparition des monstres", () => {
       startFloors(app);
       const d = app.T.dg();
       d.x = 13;
-      for (let i = 0; i < 60; i++) app.T.dungeonFloorSpawnMonster(d.fl.floor);
+      for (let i = 0; i < 60; i++) app.T.dungeonFloorSpawnMonster(d.fl.floor, i);
       for (const en of d.entities) {
         assert.ok(Math.abs(en.x - 13) >= 4, "monstre à " + en.x.toFixed(1) + " : trop près du héros");
         assert.ok(en.x >= 1 && en.x <= 25, "monstre dans la salle");
       }
     } finally { closeApp(app); }
+  });
+});
+
+describe("floors — retours de partie : salles purgées, PV en coups, contrôles, carte", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("salle purgée : la revisiter ne re-verrouille pas et ne fait pas réapparaître de monstres", () => {
+    const T = app.T, d = T.dg();
+    const room = d.fl.rooms.find((r) => r.type === "fight");
+    T.floorEnter(room.id, "L");
+    assert.equal(d.fl.locked, true);
+    assert.ok(d.entities.length > 0, "monstres à la première entrée");
+    clearRoom(app);
+    assert.equal(room.cleared, true);
+    T.floorEnter(room.id, "R");
+    assert.equal(d.fl.locked, false, "portes rouvertes définitivement");
+    assert.equal(d.entities.length, 0, "aucun monstre en revisitant");
+  });
+
+  it("coffre persistant : revisiter la salle garde le même objet (jamais re-tiré)", () => {
+    const T = app.T, d = T.dg();
+    const chestRoom = d.fl.rooms.find((r) => r.type === "chest");
+    T.floorEnter(chestRoom.id, "R");
+    assert.ok(d.fl.chest, "coffre présent");
+    const item1 = d.fl.chest.item;
+    T.floorEnter(chestRoom.id, "R");
+    assert.ok(d.fl.chest, "coffre toujours présent");
+    assert.equal(d.fl.chest.item, item1, "même objet qu'à la première entrée");
+  });
+
+  it("pas de connexion L ou R : aucun cadre de porte fantôme (mur nu)", () => {
+    const T = app.T, d = T.dg();
+    const noL = d.fl.rooms.find((r) => !r.conns.L);
+    assert.ok(noL, "au moins une salle sans porte à gauche");
+    T.floorEnter(noL.id, null);
+    T.dungeonFloorsRender();
+    const vp = app.doc.getElementById("dg-viewport");
+    assert.ok(vp, "viewport rendu");
+    assert.ok(!vp.querySelector(".dg-doorx-l"), "pas de porte gauche fictive");
+    const noR = d.fl.rooms.find((r) => !r.conns.R);
+    assert.ok(noR, "au moins une salle sans porte à droite");
+    T.floorEnter(noR.id, null);
+    T.dungeonFloorsRender();
+    assert.ok(!vp.querySelector(".dg-doorx-r"), "pas de porte droite fictive");
+  });
+
+  it("PV en coups : chauve-souris 1 coup, slime 2 coups, squelette 3 coups (relatif à l'attaque)", () => {
+    const T = app.T, d = T.dg();
+    d.fl.floor = 2; /* le squelette n'apparaît qu'à partir de l'étage 2 */
+    for (let i = 0; i < 60; i++) T.dungeonFloorSpawnMonster(d.fl.floor, i);
+    const atk = T.dungeonTotals().atk;
+    const seen = {};
+    for (const en of d.entities) seen[en.t] = en.maxHp;
+    assert.equal(seen.bat, 1, "chauve-souris : meurt en 1 coup");
+    assert.equal(seen.slime, atk + 1, "slime : 2 coups");
+    assert.equal(seen.skeleton, 2 * atk + 1, "squelette : 3 coups");
+  });
+
+  it("clavier floors : Espace = saut (hauteur variable), A = roulade", () => {
+    const T = app.T, d = T.dg();
+    d.x = 1.5; d.onGround = true; d.crouch = false;
+    app.doc.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+    assert.equal(d.vy, 830, "Espace fait sauter");
+    assert.equal(d.jumpHeld, true, "saut maintenu : hauteur variable");
+    app.doc.dispatchEvent(new app.win.KeyboardEvent("keyup", { key: " ", bubbles: true }));
+    assert.equal(d.jumpHeld, false, "relâcher Espace coupe l'élan");
+    app.doc.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true }));
+    assert.equal(d.rollT, 0.5, "A fait la roulade");
+  });
+
+  it("coup vers le haut (↑) : la lame pique au-dessus du héros et touche les volants", () => {
+    const T = app.T, d = T.dg();
+    d.x = 13; d.y = 0; d.upHeld = true; d.strikeCd = 0;
+    const bat = { t: "bat", x: 13, hp: 10, maxHp: 10, flyY: 110, dmg: 1, gold: 1, spd: 1, cd: 0, hurt: 0 };
+    d.entities.push(bat);
+    T.dungeonStrike();
+    assert.ok(bat.hp < 10, "volant touché vers le haut");
+    d.strikeCd = 0; d.upHeld = false;
+    const bat2 = { t: "bat", x: 13, hp: 10, maxHp: 10, flyY: 110, dmg: 1, gold: 1, spd: 1, cd: 0, hurt: 0 };
+    d.entities.push(bat2);
+    T.dungeonStrike();
+    assert.equal(bat2.hp, 10, "sans ↑, la lame au sol n'atteint pas un volant en hauteur");
+  });
+
+  it("carte : la chambre du boss découverte est signalée dans le titre", () => {
+    const T = app.T, d = T.dg();
+    d.fl.mapOpen = true;
+    T.dungeonFloorsRender();
+    assert.ok(!app.doc.querySelector(".dgmap-boss"), "pas révélé avant découverte");
+    const bossRoom = d.fl.rooms.find((r) => r.type === "boss");
+    T.floorEnter(bossRoom.id, "R");
+    d.fl.mapOpen = true;
+    T.dungeonFloorsRender();
+    const title = app.doc.querySelector(".dgmap-title");
+    assert.ok(title && title.textContent.includes("chambre du boss trouvée"), "indication dans le titre");
+    assert.ok(app.doc.querySelector(".dgmap-cell.dgmap-boss"), "case du boss marquée");
+  });
+
+  it("mode linéaire intact : Espace = roulade, aucun saut", () => {
+    const app2 = loadApp({ save: heroState() });
+    try {
+      startRun(app2, "escargot");
+      const d = app2.T.dg();
+      app2.doc.dispatchEvent(new app2.win.KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+      assert.equal(d.rollT, 0.5, "Espace = roulade en linéaire");
+      assert.equal(d.vy, 0, "pas de saut en linéaire");
+    } finally { closeApp(app2); }
   });
 });
 
