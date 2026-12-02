@@ -3312,7 +3312,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     else if (fl >= 2 && roll < 0.6) type = "skeleton";
     var m = DG_MONS[type];
     var hp = m.hp(fl);
-    var en = { t: type, x: 6 + Math.random() * 14, hp: hp, maxHp: hp, dmg: m.dmg(fl), gold: m.gold(fl), spd: m.spd, cd: 0, hurt: 0 };
+    var x = 6 + Math.random() * 14, tries = 0;
+    while (Math.abs(x - dg.x) < 4 && tries++ < 20) x = 6 + Math.random() * 14; /* jamais un monstre spawn sur le heros : au moins 4 tuiles */
+    var en = { t: type, x: x, hp: hp, maxHp: hp, dmg: m.dmg(fl), gold: m.gold(fl), spd: m.spd, cd: 0, hurt: 0 };
     if (m.fly) en.flyY = 90 + Math.random() * 70; /* hauteur de vol (px au-dessus du sol) : un saut pour l'atteindre */
     dg.entities.push(en);
   }

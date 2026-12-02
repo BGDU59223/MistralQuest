@@ -57,7 +57,7 @@ const PROBE = `
     /* Mode Étages (metroidvania) */
     dungeonFloorsStart: dungeonFloorsStart, dungeonFloorsInit: dungeonFloorsInit, floorEnter: floorEnter,
     dgFloorDist: dgFloorDist, floorGenerate: floorGenerate, floorRoomPlatforms: floorRoomPlatforms,
-    dungeonFloorNext: dungeonFloorNext, dungeonFloorCleared: dungeonFloorCleared,
+    dungeonFloorNext: dungeonFloorNext, dungeonFloorCleared: dungeonFloorCleared, dungeonFloorSpawnMonster: dungeonFloorSpawnMonster,
     dungeonJumpStart: dungeonJumpStart, dungeonFloorsTick: dungeonFloorsTick,
     dungeonFloorsRender: dungeonFloorsRender, dungeonFloorsHome: dungeonFloorsHome,
     DG_FLOOR_ROOMS: DG_FLOOR_ROOMS, DG_FLOOR_BOSS_DIST: DG_FLOOR_BOSS_DIST,
