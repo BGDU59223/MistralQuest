@@ -3223,17 +3223,21 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     return fallback;
   }
   function floorRoomPlatforms(r) {
-    /* plateformes déterministes (même disposition à chaque retour dans la salle), disposition et
-       style variés ; la plateforme du haut (index 0) est TOUJOURS sous le trou de plafond */
+    /* plateformes déterministes (même disposition à chaque retour dans la salle) ; la plateforme
+       du haut (index 0) est TOUJOURS sous le trou de plafond, et la chaîne est GRIMPABLE :
+       chaque marche est atteignable depuis la précédente et la première depuis le sol */
     var rng = mulberry32(r.id * 7919 + dg.fl.floor * 104729 + 17);
     var topX = r.conns.U ? r.conns.U.hx : 7 + rng() * 12;
     var topY = 233 + Math.round(rng() * 14);
     var plats = [{ x: topX, y: topY, w: 5 + Math.round(rng() * 2), s: Math.floor(rng() * 3) }];
-    var n = 2 + Math.floor(rng() * 2);
+    var reach = 4.2, n = 2 + Math.floor(rng() * 2); /* plein saut : apex ~132 px, ~3 tuiles de portée */
+    var px = topX, py = topY;
     for (var i = 0; i < n; i++) {
-      var y = 70 + i * 78 + Math.round(rng() * 26);
-      if (y > topY - 45) y = topY - 45 - Math.round(rng() * 25);
-      plats.push({ x: 4 + rng() * 17, y: y, w: 4 + Math.round(rng() * 3), s: Math.floor(rng() * 3) });
+      var next = Math.max(66, py - Math.round(72 + rng() * 26)); /* marche verticale 72-98 px, toujours < apex */
+      if (next >= py) break; /* déjà au ras du sol : la chaîne grimpable est complète */
+      py = next;
+      px = Math.min(22.5, Math.max(2.5, px + (rng() * 2 - 1) * reach));
+      plats.push({ x: px, y: py, w: 4 + Math.round(rng() * 3), s: Math.floor(rng() * 3) });
     }
     return plats;
   }
@@ -3279,8 +3283,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.y = 0; dg.vy = 0; dg.onGround = true; dg.crouch = false; dg.rollT = 0; dg.upHeld = false;
     dg.fl.platforms = floorRoomPlatforms(r);
     dg.fl.loot = null;
-    if (r.type === "chest") { r.chestItem = r.chestItem || dgFloorRandomItem("chest"); dg.fl.chest = { item: r.chestItem, x: dgFloorSafeX(r, 13), open: !!r.cleared }; }
+    if (r.type === "chest" && !r.chestTaken) { r.chestItem = r.chestItem || dgFloorRandomItem("chest"); dg.fl.chest = { item: r.chestItem, x: dgFloorSafeX(r, 13), open: !!r.cleared }; }
     else dg.fl.chest = null;
+    if (r.type === "ped" && r.cleared && r.pedLoot) dg.fl.loot = r.pedLoot; /* piédestaux pas encore servis : le reste attend */
     dg.fl.locked = false;
     dg.fl.spawnGuard = 0;
     if (side === "L") { dg.x = 1.8; dg.facing = 1; }
@@ -3324,6 +3329,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var hp = Math.max(1, tot.atk * (hits - 1) + 1);
     /* spawn dispersé : un monstre sur deux à gauche, l'autre à droite, jamais sur le héros */
     var x = (idx % 2 === 0 ? 2 + Math.random() * 7 : 16 + Math.random() * 7), tries = 0;
+    if (m.fly) x = (idx % 2 === 0 ? 2 + Math.random() * 3.5 : 19.5 + Math.random() * 3.5); /* volants : ils partent des coins */
     while (Math.abs(x - dg.x) < 4 && tries++ < 20) x = 2 + Math.random() * 21;
     var en = { t: type, x: x, hp: hp, maxHp: hp, dmg: m.dmg(fl), gold: m.gold(fl), spd: m.spd, cd: 0, hurt: 0 };
     if (m.fly) en.flyY = 90 + Math.random() * 70; /* hauteur de vol (px au-dessus du sol) : un saut pour l'atteindre */
@@ -3349,6 +3355,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var a = dgFloorRandomItem("ped"), b = dgFloorRandomItem("ped"), tries = 0;
       while (b === a && tries++ < 20) b = dgFloorRandomItem("ped");
       dg.fl.loot = [{ item: a, x: dgFloorSafeX(r, 9.5) }, { item: b, x: dgFloorSafeX(r, 16.5) }];
+      r.pedLoot = dg.fl.loot; /* mémorisé : ce qui reste attend au retour, mais jamais re-tiré */
       showToast("🎁 Salle purgée — deux objets sur leurs piédestaux : choisis le tien !");
     } else {
       var gf = 15 + dg.fl.floor * 5;
@@ -3508,22 +3515,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         }
       }
       if (en.flyY != null) {
-        /* chauve-souris : vol propre (bob vertical), approche prudente et PIQUÉS vers le héros — jamais collée */
-        en.ph = (en.ph || Math.random() * 6.28) + dt * 2.6;
-        en.baseY = en.baseY || en.flyY;
+        /* chauve-souris radar : part d'un coin, fonce vers le héros et le SUIT partout (vol pourchasseur) */
+        en.ph = (en.ph || Math.random() * 6.28) + dt * 5;
         var dirB = en.x > dg.x ? -1 : 1;
-        var distB = Math.abs(en.x - dg.x);
-        if (en.diveT > 0) {
-          en.diveT -= dt;
-          en.x = Math.min(24.5, Math.max(0.5, en.x + dirB * en.spd * 2 * dt));
-          en.flyY += (Math.max(10, dg.y + 20) - en.flyY) * Math.min(1, dt * 3.5);
-        } else {
-          en.diveCd = (en.diveCd == null ? 1.2 + Math.random() * 2 : en.diveCd) - dt;
-          if (en.diveCd <= 0 && distB < 9 && distB > 0.5) { en.diveT = 1.1; en.diveCd = 3 + Math.random() * 2.5; }
-          var stepB = distB > 5 ? en.spd * 0.5 : -en.spd * 0.45; /* s'approche doucement, recule s'il est collé */
-          en.x = Math.min(24.5, Math.max(0.5, en.x + dirB * stepB * dt));
-          en.flyY = Math.max(16, Math.min(250, en.baseY + Math.sin(en.ph) * 16 + (distB < 4 ? 12 : 0)));
-        }
+        en.x = Math.min(24.5, Math.max(0.5, en.x + dirB * en.spd * 1.15 * dt));
+        var tgtY = Math.max(14, Math.min(252, dg.y + 38 + Math.sin(en.ph) * 7));
+        en.flyY += (tgtY - en.flyY) * Math.min(1, dt * 2.2);
       } else if (dg.patinoireT > 0) {
         en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? -1 : 1) * 1.6 * dt));
       } else if (dg.aimantT > 0 && Math.abs(dist) * dgPxm() > dgMonBox(en) / 2 + DG_HERO_HALF + 4) {
@@ -3617,11 +3614,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (dg.fl.loot) {
         for (var li = 0; li < dg.fl.loot.length; li++) {
           var lt = dg.fl.loot[li];
-          if (Math.abs(dg.x - lt.x) < 1.3 && dg.y < 40) { dgFloorGrantItem(lt.item); dg.fl.loot = null; break; }
+          if (Math.abs(dg.x - lt.x) < 1.3 && dg.y < 40) { dgFloorGrantItem(lt.item); dg.fl.loot = null; r.pedLoot = null; break; }
         }
       } else if (dg.fl.chest && dg.fl.chest.open && Math.abs(dg.x - dg.fl.chest.x) < 1.3 && dg.y < 40) {
         dgFloorGrantItem(dg.fl.chest.item);
         dg.fl.chest = null;
+        r.chestTaken = true; /* l'objet du coffre ne réapparaît jamais */
       }
     }
     /* portes : sortie de salle (portes ouvertes uniquement) */
@@ -3892,7 +3890,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         if (dg.mode === "floors" && dg.upHeld) {
           /* coup vers le HAUT (↑) : la lame pique au-dessus du héros pour attraper les volants */
           var cyU = en.flyY != null ? en.flyY + H / 2 : H / 2;
-          hitOK = cyU > dg.y + 30 && Math.abs(en.x - dg.x) * pxm < H + 30;
+          hitOK = cyU > dg.y + 30 && cyU < dg.y + 150 && Math.abs(en.x - dg.x) * pxm < H + 30; /* portée verticale limitée : pas de frappe à très haute altitude */
         } else {
           hitOK = vOK && relF + H > DG_SWORD_BACK - DG_STRIKE_BACK && relF - H < reach + DG_STRIKE_GRACE;
         }
@@ -4422,7 +4420,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   document.addEventListener("keydown", function (e) {
     if (isTimerWin() || !dg.active) return;
     var tag = ((e.target && e.target.tagName) || "").toLowerCase();
-    if (tag === "input" || tag === "textarea") return;
+    if (tag === "input" || tag === "textarea" || e.repeat) return; /* auto-repeat ignoré : maintenir Espace ne re-saute pas */
     if (e.key === "ArrowRight" || e.key === "d") dg.keyMoving = 1;
     else if (e.key === "ArrowLeft" || e.key === "q") dg.keyMoving = -1; /* azerty : Q = gauche (A déclenche la roulade) */
     else if (e.key === " ") { e.preventDefault(); if (dg.mode === "floors") dungeonJumpStart(); else dungeonRoll(); } /* floors : Espace = saut ; linéaire : Espace = roulade (inchangé) */
