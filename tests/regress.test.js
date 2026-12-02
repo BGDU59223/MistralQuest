@@ -74,10 +74,11 @@ describe("regress — constantes & regles de jeu", () => {
     assert.equal(T.xpNeeded(3), 260);
   });
 
-  it("boutique : 22 objets aux identifiants uniques", () => {
+  it("boutique : 20 objets aux identifiants uniques (pommes et potions XP retirées : inutiles)", () => {
     const ids = T.SHOP_ITEMS.map((i) => i.id);
-    assert.equal(T.SHOP_ITEMS.length, 22);
+    assert.equal(T.SHOP_ITEMS.length, 20);
     assert.equal(new Set(ids).size, ids.length);
+    assert.ok(!ids.includes("pomme") && !ids.includes("potion"), "plus de consommables XP");
   });
 
   it("boutique : chaque objet a nom, prix positif, rarete et description", () => {
@@ -89,13 +90,11 @@ describe("regress — constantes & regles de jeu", () => {
     }
   });
 
-  it("boutique : consommables avec XP et cooldown hebdo/mensuel", () => {
+  it("boutique : plus aucun consommable (que du gear : armes, boucliers, casques, bagues, bottes)", () => {
     const cons = T.SHOP_ITEMS.filter((i) => i.type === "consumable");
-    assert.equal(cons.length, 2);
-    for (const c of cons) {
-      assert.ok(c.xp > 0);
-      assert.ok(["weekly", "monthly"].includes(c.cooldown));
-    }
+    assert.equal(cons.length, 0);
+    const slots = new Set(T.SHOP_ITEMS.map((i) => i.slot));
+    for (const s of ["arme", "armure", "tete", "accessoire", "pieds"]) assert.ok(slots.has(s), "slot " + s + " représenté");
   });
 
   it("boutique : chaque piece d'equipement a un slot valide et des stats de combat", () => {
