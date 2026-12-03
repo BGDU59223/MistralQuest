@@ -450,6 +450,19 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-record { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
   .dg-result { margin-top: 14px; border: 2px solid #2f7a4d; }
   .dg-result-dead { border-color: var(--danger); }
+  .dg-res-grid { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+  .dg-res-stat { background: var(--card); border: 1px solid #000; border-radius: 6px; padding: 5px 9px; font-size: 12px; }
+  .dg-xpwrap { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+  .dg-xp-hero { animation: dg-xp-hero-bob .7s steps(2, end) infinite; }
+  .dg-xp-main { flex: 1; min-width: 0; }
+  .dg-xp-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; }
+  .dg-xp-gain { color: var(--accent); font-weight: 700; animation: dg-xp-pop .6s ease-out .2s both; }
+  .dg-xp-bar { margin: 6px 0 2px; max-width: none; }
+  .dg-xp-label { margin: 0; }
+  @keyframes dg-xp-fill { from { width: 0%; } }
+  .dg-xp-anim { animation: dg-xp-fill 1.8s cubic-bezier(.25,.7,.3,1) both; }
+  @keyframes dg-xp-pop { from { transform: scale(.4); opacity: 0; } }
+  @keyframes dg-xp-hero-bob { 50% { transform: translateY(-3px); } }
   .dg-stag { font-size: 12px; color: var(--accent); margin: 2px 0; }
   .dg-wrap { max-width: 900px; margin: 0 auto; }
   .dg-hud { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 12px; }
@@ -526,6 +539,16 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-frozen .pixel-sprite { filter: brightness(1.3) saturate(.4) hue-rotate(180deg); } /* gelee par la Prison de glace */
   .dg-thrown { position: absolute; bottom: 64px; font-size: 20px; transform: translateX(-50%); z-index: 3; filter: drop-shadow(0 0 4px rgba(255,214,74,.7)); pointer-events: none; }
   .dg-stairs { position: absolute; bottom: 56px; font-size: 24px; transform: translateX(-50%); z-index: 2; filter: drop-shadow(0 0 6px rgba(255,214,74,.8)); pointer-events: none; }
+  .dg-coin { position: absolute; width: 10px; height: 10px; border-radius: 50%; transform: translateX(-50%); z-index: 3; box-shadow: 0 0 6px rgba(255,214,74,.55); pointer-events: none; }
+  .dg-coin-bronze { background: #b46b3c; border: 1px solid #7a4423; }
+  .dg-coin-silver { background: #c9d2dd; border: 1px solid #8a97a8; }
+  .dg-coin-gold { background: #ffd24a; border: 1px solid #a97d14; width: 12px; height: 12px; }
+  .skill-card { margin: 8px 0; }
+  .skill-locked { opacity: .55; }
+  .skill-head { display: flex; align-items: center; gap: 8px; }
+  .skill-icon { font-size: 22px; }
+  .skill-desc { font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
+  .skill-on { border-color: var(--accent); }
   .dg-bossbanner { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5; color: #ff5a4a; font-weight: 700; font-size: 13px; letter-spacing: 2px; text-shadow: 0 0 8px rgba(255,90,74,.6); pointer-events: none; }
   /* ---- 🧭 Étages (metroidvania) ---- */
   .dg-viewport.dg-vp-floors { height: 430px; }
@@ -3077,6 +3100,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var cleared = isFl ? Object.keys((dg.fl && dg.fl.visited) || {}).length : (dg.room - 1) + (dg.phase === "choose" ? 1 : 0);
     var run = { rooms: cleared, room: isFl ? (dg.fl ? dg.fl.floor : 1) : dg.room, gold: Math.round(dg.purse), kills: dg.kills, retreat: !!retreat };
     if (isFl && dg.fl) run.items = dg.fl.itemCount;
+    if (isFl) run.floors = dg.bossKills || 0; /* étages terminés = bosses vaincus */
     if (dg.prevSlots) { state.spellSlots.z = dg.prevSlots.z; state.spellSlots.e = dg.prevSlots.e; dg.prevSlots = null; } /* run finie sans choix de combo : on rend les slots d'avant */
     if (dg.newCombos && dg.newCombos.length) { /* les déblocages de la run sont REJOUÉS ici : en fenêtre castle, l'état vient d'être rechargé du save de l'onglet principal */
       for (var nc = 0; nc < dg.newCombos.length; nc++) { if ((state.combosUnlocked || []).indexOf(dg.newCombos[nc]) === -1) state.combosUnlocked.push(dg.newCombos[nc]); }
@@ -4029,6 +4053,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       }
     }
     if (dg.fl.hover) html += dgFloorHoverHTML(pxm);
+    /* pièces lâchées par les monstres : bronze / argent / or */
+    for (var co2 = 0; co2 < dg.coins.length; co2++) {
+      var cn3 = dg.coins[co2];
+      html += '<div class="dg-coin dg-coin-' + cn3.tier + '" style="left:' + (cn3.x * pxm) + 'px;bottom:' + (44 + Math.round(cn3.y)) + 'px"></div>';
+    }
     /* projectiles et pluie */
     for (var f3 = 0; f3 < dg.projectiles.length; f3++) {
       html += '<div class="dg-fb' + (dg.projectiles[f3].hostile ? "" : " dg-fb-def") + '" style="left:' + (dg.projectiles[f3].x * pxm) + 'px;bottom:74px"></div>';
@@ -4106,6 +4135,20 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var mapBtn = document.querySelector('[data-action="dg-map"]');
     if (mapBtn) mapBtn.className = "btn" + (dg.fl.mapOpen ? " dg-map-on" : "");
   }
+  function dgXpRunHTML(xp) { /* résumé de fin de run : le héros et sa barre d'XP qui se remplit avec le gain de la partie */
+    var pal = heroPal();
+    var fem = state.hero && state.hero.gender === "femme";
+    var need = xpNeeded(state.level);
+    var pct = Math.min(100, Math.round((state.xp / need) * 100));
+    var cl = CLASSES[(state.hero && state.hero.cls) || "guerrier"];
+    return '<div class="dg-xpwrap">' +
+      '<div class="dg-xp-hero">' + spriteHTML(fem ? BODY_F : BODY_M, "4px", pal) + "</div>" +
+      '<div class="dg-xp-main">' +
+      '<div class="dg-xp-meta"><b>' + (state.hero ? esc(state.hero.name) : "Héros anonyme") + '</b><span class="hud-badge">' + cl.icon + " Niveau " + state.level + '</span><span class="dg-xp-gain">+' + xp + " XP</span></div>" +
+      '<div class="xp-bar dg-xp-bar"><div class="xp-fill dg-xp-anim" style="width:' + pct + '%"></div></div>' +
+      '<div class="xp-label dg-xp-label">XP ' + state.xp + " / " + need + "</div>" +
+      "</div></div>";
+  }
   function dungeonFloorsHome() {
     var g = gearStats();
     var res = "";
@@ -4113,9 +4156,14 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var r = dg.lastResult || (state.dungeon && state.dungeon.lastResult);
       res = '<div class="panel dg-result' + (r.retreat ? "" : " dg-result-dead") + '">' +
         (r.retreat ? "🏠 Retraite réussie" : "☠️ Le Château t'a englouti…") +
-        "<br>Étage atteint : " + (r.room || 1) + " · Salles explorées : " + r.rooms + " · Monstres tués : " + r.kills +
-        " · Pillage : +" + r.gold + " 🪙 en banque" + (r.xp ? " · +" + r.xp + " XP" : "") +
-        (r.items ? " · Objets de run perdus : " + r.items : "") +
+        '<div class="dg-res-grid">' +
+        '<span class="dg-res-stat">🚪 Salles découvertes : <b>' + r.rooms + "</b></span>" +
+        '<span class="dg-res-stat">🏰 Étages terminés : <b>' + (r.floors || 0) + "</b></span>" +
+        '<span class="dg-res-stat">🪙 Pièces gagnées : <b>+' + r.gold + "</b></span>" +
+        (r.xp ? '<span class="dg-res-stat">✨ XP gagnée : <b>+' + r.xp + "</b></span>" : "") +
+        (r.items ? '<span class="dg-res-stat">🎁 Objets de run perdus : <b>' + r.items + "</b></span>" : "") +
+        "</div>" +
+        (r.xp ? dgXpRunHTML(r.xp) : "") +
         (r.newCombos ? '<br>🎉 <b>Nouveau combo débloqué : ' + esc(dgComboNames(r.newCombos)) + '</b> — il rejoint le choix de ta prochaine partie !' : "") + "</div>";
     }
     return '<div class="panel dg-home">' +
