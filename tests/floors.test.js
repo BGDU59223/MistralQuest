@@ -454,7 +454,7 @@ describe("floors — apparition des monstres", () => {
       for (let i = 0; i < 60; i++) app.T.dungeonFloorSpawnMonster(d.fl.floor, i);
       for (const en of d.entities) {
         assert.ok(Math.abs(en.x - 13) >= 4, "monstre à " + en.x.toFixed(1) + " : trop près du héros");
-        assert.ok(en.x >= 1 && en.x <= 25, "monstre dans la salle");
+        assert.ok(en.x >= 0.8 && en.x <= 24.4, "monstre dans la salle (bornes de clamp du jeu)");
       }
     } finally { closeApp(app); }
   });
