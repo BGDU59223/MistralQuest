@@ -231,6 +231,21 @@ describe("skills — pièces (bronze/argent/or) et XP de fin de run", () => {
     assert.ok(html.includes("dg-xp-anim"), "barre d'XP qui se remplit");
   });
 
+  it("écran de fin IN-GAME : grand résumé + barre d'XP + bouton Terminer (l'onglet ne se ferme plus tout seul)", () => {
+    const T = app.T, d = startFloors(app);
+    const boss = d.fl.rooms.find((r) => r.type === "boss");
+    T.floorEnter(boss.id, "L");
+    d.entities.find((e) => e.boss).hp = 0;
+    tick(app);
+    T.dungeonEnd(false);
+    const html = T.dgEndScreenHTML();
+    assert.ok(html.includes("Terminer"), "bouton Terminer");
+    assert.ok(html.includes("dg-xp-anim"), "barre d'XP animée");
+    assert.ok(html.includes("Pièces gagnées"), "pièces gagnées");
+    assert.ok(html.includes("Étages terminés"), "étages terminés");
+    assert.ok(html.includes("dg-result-dead"), "écran de mort");
+  });
+
   it("fin de run : pièces TOUJOURS en banque (mort comprise) + XP = somme triangulaire × étage (+ boss)", () => {
     const T = app.T, d = startFloors(app);
     d.purse = 40;
