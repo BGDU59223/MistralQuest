@@ -97,7 +97,11 @@ describe("floors — salle de départ et verrouillage des salles gardées", () =
   it("entrer dans une salle gardée ferme les portes et fait apparaître les monstres ; purge = portes rouvertes", () => {
     const T = app.T;
     const d = T.dg();
-    const fight = d.fl.rooms.find((r) => r.type === "fight");
+    let fight = d.fl.rooms.find((r) => r.type === "fight");
+    for (let g = 0; g < 30 && !fight; g++) { /* un étage peut n'avoir aucune salle gardée (culs-de-sac reconvertis) */
+      T.dungeonFloorsInit();
+      fight = d.fl.rooms.find((r) => r.type === "fight");
+    }
     T.floorEnter(fight.id, "L");
     assert.equal(d.fl.cur, fight.id);
     assert.equal(d.fl.locked, true, "portes fermées");
@@ -463,7 +467,11 @@ describe("floors — retours de partie : salles purgées, PV en coups, contrôle
 
   it("salle purgée : la revisiter ne re-verrouille pas et ne fait pas réapparaître de monstres", () => {
     const T = app.T, d = T.dg();
-    const room = d.fl.rooms.find((r) => r.type === "fight");
+    let room = d.fl.rooms.find((r) => r.type === "fight");
+    for (let g = 0; g < 30 && !room; g++) { /* un étage peut n'avoir aucune salle gardée (culs-de-sac reconvertis) */
+      T.dungeonFloorsInit();
+      room = d.fl.rooms.find((r) => r.type === "fight");
+    }
     T.floorEnter(room.id, "L");
     assert.equal(d.fl.locked, true);
     assert.ok(d.entities.length > 0, "monstres à la première entrée");
