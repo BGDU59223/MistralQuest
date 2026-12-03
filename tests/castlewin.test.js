@@ -79,7 +79,7 @@ describe("castlewin — onglet plein ecran (?castle=1)", () => {
       assert.ok(card.innerHTML.includes("Lancer d’arme renforcé"));
       assert.ok(card.innerHTML.includes("(4 s)"));
       assert.ok(card.innerHTML.includes("Lame visqueuse"));
-      assert.ok(card.innerHTML.includes("(10 s)"));
+      assert.ok(card.innerHTML.includes("(30 s)"));
     } finally { closeApp(app); }
   });
 

@@ -46,9 +46,9 @@ describe("combos — catalogue des 8 combos", () => {
       cds[T.COMBOS[id].e] = T.MAGIC_SPELLS[T.COMBOS[id].e].cd;
     }
     assert.deepEqual(plain(cds), {
-      jet2: 4, visqueuse: 10, volee: 12, fureur: 20, intimidation: 10, devlame: 15,
+      jet2: 4, visqueuse: 30, volee: 12, fureur: 20, intimidation: 20, devlame: 25,
       assass: 2, poison: 10, charge: 3, peau: 10, double: 7, aimant: 15,
-      serviteur: 20, meute: 20, glace: 10, patinoire: 20,
+      serviteur: 20, meute: 20, glace: 15, patinoire: 15,
     });
   });
 
@@ -77,7 +77,7 @@ describe("combos — l'ecran de choix (champion select)", () => {
 
   it("chaque carte affiche ses etiquettes Z et E avec nom et recharge", () => {
     assert.ok(html.includes("Z \u2014") && html.includes("Lancer d\u2019arme renforc\u00e9") && html.includes("(4 s)"));
-    assert.ok(html.includes("E \u2014") && html.includes("Lame visqueuse") && html.includes("(10 s)"));
+    assert.ok(html.includes("E \u2014") && html.includes("Lame visqueuse") && html.includes("(30 s)"));
     assert.ok(html.includes("Vol\u00e9e de lames") && html.includes("(12 s)"));
     assert.ok(html.includes("Fureur") && html.includes("(20 s)"));
   });
