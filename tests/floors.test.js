@@ -29,7 +29,9 @@ function tick(app, dt = 0.05, n = 1) {
 
 /* Purge la salle courante : les monstres disparaissent, le tick constate et rouvre. */
 function clearRoom(app) {
-  app.T.dg().entities = [];
+  const d = app.T.dg();
+  d.fl.waves = []; /* purge TOUTES les vagues (les salles a objet en ont deux) */
+  d.entities = [];
   tick(app);
 }
 

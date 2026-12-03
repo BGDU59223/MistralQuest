@@ -502,6 +502,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-fb-def { background: radial-gradient(circle at 40% 40%, #e6ffff 0 25%, #58d4ff 25% 55%, #1f7fd9 55%); box-shadow: 0 0 9px 3px rgba(63,167,255,.5); }
   .dg-entity.dg-hurt { filter: brightness(2.2); }
   @keyframes dg-hop { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-4px); } }
+  .dg-spawn { transform-origin: 50% 100%; } /* apparition des monstres : grossit depuis le sol pendant la grace d'entree */
   .dg-ename { font-size: 11px; color: var(--muted); white-space: nowrap; }
   .dg-ebar { position: relative; width: 36px; height: 6px; background: #220a08; border: 1px solid #000; margin: 0 auto 3px; border-radius: 3px; overflow: hidden; }
   .dg-ebar i { display: block; height: 100%; background: #d43d2a; }
@@ -1554,21 +1555,21 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   var MAGIC_SPELLS = {
     fureur: { id: "fureur", name: "Fureur", icon: "\u26A1", desc: "+50 % vitesse d\u2019attaque pendant 5 s", cd: 20, cost: 0 },
     jet:    { id: "jet",    name: "Lancer d\u2019arme", icon: "\u2694\uFE0F", desc: "Ta lame file et transperce chaque ennemi (60 % de tes d\u00e9g\u00e2ts chacun) \u2014 tes coups automatiques continuent", cd: 4, cost: 0 },
-    intimidation: { id: "intimidation", name: "Intimidation", icon: "\uD83D\uDC41\uFE0F", desc: "Immobilise TOUS les ennemis de la salle pendant 3 s (un boss fig\u00e9 ne tire plus)", cd: 20, cost: 0 },
-    visqueuse: { id: "visqueuse", name: "Lame visqueuse", icon: "\uD83D\uDC0C", desc: "Pendant 5 s, chaque ennemi touch\u00e9 par la lame est ralenti pendant 3 s (vitesse et coups \u00e0 40 %)", cd: 30, cost: 0 },
+    intimidation: { id: "intimidation", name: "Intimidation", icon: "\uD83D\uDC41\uFE0F", desc: "Immobilise TOUS les ennemis de la salle pendant 3 s (un boss fig\u00e9 ne tire plus)", cd: 10, cost: 0 },
+    visqueuse: { id: "visqueuse", name: "Lame visqueuse", icon: "\uD83D\uDC0C", desc: "Pendant 5 s, chaque ennemi touch\u00e9 par la lame est ralenti pendant 3 s (vitesse et coups \u00e0 40 %)", cd: 10, cost: 0 },
     double: { id: "double", name: "D\u00e9doublement de l\u2019\u00e2me", icon: "\uD83E\uDE9E", desc: "Pendant 5 s, ta lame est doubl\u00e9e par magie : tu frappes des deux c\u00f4t\u00e9s \u00e0 la fois", cd: 7, cost: 0 },
     charge: { id: "charge", name: "Coup charg\u00e9", icon: "\uD83D\uDCA5", desc: "Le prochain coup port\u00e9 \u00e0 un ennemi inflige le DOUBLE de d\u00e9g\u00e2ts", cd: 3, cost: 0 },
     assass: { id: "assass", name: "Assassinat", icon: "\uD83D\uDDE1\uFE0F", desc: "La prochaine lame qui touche : ennemi \u00e0 10 % de ses PV ou moins = mort sur le coup, sinon le coup manque (aucun d\u00e9g\u00e2t)", cd: 2, cost: 0 },
     serviteur: { id: "serviteur", name: "Serviteur de l\u2019ombre", icon: "\uD83D\uDC7B", desc: "Le prochain monstre que tu tues RENA\u00ceT \u00e0 ton service : il ne t\u2019attaque plus et frappe les autres ennemis pendant 5 s", cd: 20, cost: 0 },
-    glace: { id: "glace", name: "Prison de glace", icon: "\u2744\uFE0F", desc: "Un gla\u00e7on file : 20 % de tes d\u00e9g\u00e2ts au PREMIER ennemi touch\u00e9, gel\u00e9 5 s (immobilis\u00e9) et perd 10 % de ton attaque par seconde", cd: 15, cost: 0 },
+    glace: { id: "glace", name: "Prison de glace", icon: "\u2744\uFE0F", desc: "Un gla\u00e7on file : 20 % de tes d\u00e9g\u00e2ts au PREMIER ennemi touch\u00e9, gel\u00e9 5 s (immobilis\u00e9) et perd 10 % de ton attaque par seconde", cd: 10, cost: 0 },
     jet2: { id: "jet2", name: "Lancer d\u2019arme renforc\u00e9", icon: "\u2694\uFE0F", desc: "Ta lame file et transperce chaque ennemi \u00e0 100 % de tes d\u00e9g\u00e2ts (l\u2019arme classique fait 60 %) \u2014 tes coups automatiques continuent", cd: 4, cost: 0 },
     volee: { id: "volee", name: "Vol\u00e9e de lames", icon: "\uD83C\uDF00", desc: "Pendant 3 s, chaque frappe \u00e9jecte une lame magique qui file et traverse TOUT le champ : 50 % de tes d\u00e9g\u00e2ts par ennemi travers\u00e9", cd: 12, cost: 0 },
     poison: { id: "poison", name: "Poison", icon: "\uD83E\uDDEA", desc: "Pendant 5 s, tes coups de lame empoisonnent : le monstre touch\u00e9 perd 5 % de sa vie max, r\u00e9partis sur 5 s", cd: 10, cost: 0 },
-    devlame: { id: "devlame", name: "D\u00e9veloppement de la lame", icon: "\uD83C\uDF31", desc: "Tu canalises 4 s (immobile) : jusqu\u2019\u00e0 la fin de la salle, ta lame DOUBLE de longueur et inflige +10 % de d\u00e9g\u00e2ts", cd: 25, cost: 0 },
+    devlame: { id: "devlame", name: "D\u00e9veloppement de la lame", icon: "\uD83C\uDF31", desc: "Tu canalises 4 s (immobile) : jusqu\u2019\u00e0 la fin de la salle, ta lame DOUBLE de longueur et inflige +10 % de d\u00e9g\u00e2ts", cd: 15, cost: 0 },
     peau: { id: "peau", name: "Peau de pierre", icon: "\uD83E\uDEA8", desc: "Tu subis moiti\u00e9 moins de d\u00e9g\u00e2ts pendant 5 s", cd: 10, cost: 0 },
     aimant: { id: "aimant", name: "Effet aimant", icon: "\uD83E\uDDF2", desc: "Pendant 4 s, tous les ennemis sont attir\u00e9s contre toi (ils s\u2019entassent sur ta lame) mais ils ne peuvent PAS te toucher", cd: 15, cost: 0 },
     meute: { id: "meute", name: "Meute de l\u2019ombre", icon: "\uD83D\uDC15", desc: "Pendant 30 s, chaque ennemi tu\u00e9 par ton serviteur lui rend +5 s de pr\u00e9sence : il fonce aussit\u00f4t sur le suivant, jamais immobile", cd: 20, cost: 0 },
-    patinoire: { id: "patinoire", name: "Patinoire", icon: "\u26F8\uFE0F", desc: "Le sol g\u00e8le 5 s : les ennemis glissent \u00e0 l\u2019oppos\u00e9 du joueur (ceux de gauche partent \u00e0 gauche, ceux de droite \u00e0 droite)", cd: 15, cost: 0 }
+    patinoire: { id: "patinoire", name: "Patinoire", icon: "\u26F8\uFE0F", desc: "Le sol g\u00e8le 5 s : les ennemis glissent \u00e0 l\u2019oppos\u00e9 du joueur (ceux de gauche partent \u00e0 gauche, ceux de droite \u00e0 droite)", cd: 20, cost: 0 }
   };
   /* Sorts SPECIAUX de run : gagnes uniquement apres avoir vaincu un boss, perdus a la fin de la partie (touche R). */
   var RUN_SPELLS = {
@@ -2933,6 +2934,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   /* ==================== 🏰 Le Château (roguelite en salles) ==================== */
   var DG_MONS = {
     slime:    { name: "Slime",         hp: function (r) { return 4 + r * 2; },  spd: 1.1, dmg: function (r) { return 3 + r; }, gold: function (r) { return 2 + r; }, cell: "5px" },
+    hop:      { name: "Slime sauteur", hp: function (r) { return 4 + r * 2; },  spd: 1.0, dmg: function (r) { return 3 + r; }, gold: function (r) { return 3 + r; }, cell: "5px" },
+    miniboss: { name: "Slime géant",   hp: function (r) { return 12 + r * 4; }, spd: 1.2, dmg: function (r) { return 8 + r * 2; }, gold: function (r) { return 10 + r * 2; }, cell: "15px" },
     bat:      { name: "Chauve-souris", hp: function (r) { return 3 + r * 2; },  spd: 2.6, dmg: function (r) { return 2 + r; }, gold: function (r) { return 3 + r; }, cell: "4px", fly: true },
     skeleton: { name: "Squelette",     hp: function (r) { return 10 + r * 3; }, spd: 1.3, dmg: function (r) { return 4 + r; }, gold: function (r) { return 6 + r; }, cell: "5px" }
   };
@@ -2945,6 +2948,27 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       "GGGGGGGGGG",
       "GGGGGGGGGG",
       ".GGGGGGGG.",
+      ".kk.kk.kk."
+    ],
+    hop: [
+      "....LL....",
+      "..LLLLLL..",
+      ".LLLLLLLL.",
+      ".LLkLLkLL.",
+      "LLLLLLLLLL",
+      "LLLLLLLLLL",
+      ".LLLLLLLL.",
+      ".kk.kk.kk."
+    ],
+    miniboss: [
+      "....LL....",
+      "..LLLLLL..",
+      ".LLLLLLLL.",
+      ".LkLLLLkL.",
+      "LLLLLLLLLL",
+      "LLLLLLLLLL",
+      "LLLLLLLLLL",
+      ".LLLLLLLL.",
       ".kk.kk.kk."
     ],
     bat: [
@@ -3039,7 +3063,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   ];
   var dg = { active: false, loop: null, x: 3, y: 0, vy: 0, onGround: true, crouch: false, jumpHeld: false, downHeld: false, upHeld: false, mode: "linear", pendingMode: null, fl: null, room: 1, phase: "fight", hp: 0, maxHp: 0, purse: 0, kills: 0,
     entities: [], projectiles: [], strikeCd: 0, strikeDur: 1, rollT: 0, rollCd: 0, rollDir: 0, keyMoving: 0, holdMoving: 0, hurtFlash: 0, walkT: 0, lastResult: null,
-    spellCd: { z: 0, e: 0, r: 0 }, hasteT: 0, slowT: 0, twinT: 0, chargeNext: false, assassNext: false, raiseNext: false, thrown: null, runSpellId: null, pendingRunSpell: null, icareT: 0, icareAcc: 0, penitT: 0, penitVulnT: 0, rain: [], chanT: 0, longBlade: false, peauT: 0, aimantT: 0, patinoireT: 0, volleyT: 0, poisonT: 0, meuteT: 0, comboPick: false, prevSlots: null, newCombos: null, coins: [], bossKills: 0, gardeT: 0, gardeCd: 0, endScreen: false };
+    spellCd: { z: 0, e: 0, r: 0 }, hasteT: 0, slowT: 0, twinT: 0, chargeNext: false, assassNext: false, raiseNext: false, thrown: null, runSpellId: null, pendingRunSpell: null, icareT: 0, icareAcc: 0, penitT: 0, penitVulnT: 0, rain: [], chanT: 0, longBlade: false, peauT: 0, aimantT: 0, patinoireT: 0, volleyT: 0, poisonT: 0, meuteT: 0, comboPick: false, prevSlots: null, newCombos: null, coins: [], bossKills: 0, miniBossKills: 0, gardeT: 0, gardeCd: 0, endScreen: false };
   function dungeonTotals() {
     var g = gearStats();
     var dgt = {
@@ -3081,7 +3105,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     dg.newCombos = null; /* combos débloqués pendant la run (annoncés à la fin) */
     dg.x = 12.5; dg.y = 0; dg.vy = 0; dg.onGround = true; dg.crouch = false; dg.jumpHeld = false; dg.downHeld = false; dg.upHeld = false; dg.room = 1; dg.phase = "fight"; dg.reward = null;
-    dg.purse = 0; dg.kills = 0; dg.entities = []; dg.projectiles = []; dg.coins = []; dg.bossKills = 0; dg.gardeT = 0; dg.gardeCd = 0;
+    dg.purse = 0; dg.kills = 0; dg.entities = []; dg.projectiles = []; dg.coins = []; dg.bossKills = 0; dg.miniBossKills = 0; dg.gardeT = 0; dg.gardeCd = 0;
     dg.hp = dungeonTotals().maxHp;
     if (dg.mode === "floors" && dgSkillOn("berserker")) dg.hp = Math.max(1, Math.ceil(dg.hp / 2)); /* Berserker : moitié des PV au départ, attaque doublée */
     dg.rewardGold = 0;
@@ -3138,7 +3162,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       state.gold += run.gold;
       var flr = dg.fl ? dg.fl.floor : 1;
       var tri = cleared * (cleared + 1) / 2; /* 1 salle = 1 XP, 2 = 3, 3 = 6... ; tuer le boss de l'étage ajoute l'équivalent de 12 salles */
-      run.xp = Math.round(flr * tri + (dg.bossKills || 0) * flr * DG_FLOOR_ROOMS);
+      run.xp = Math.round(flr * tri + (dg.bossKills || 0) * flr * DG_FLOOR_ROOMS + (dg.miniBossKills || 0) * flr * 3); /* mini-boss = 3 salles d'XP chacun */
       var beforeLvl = state;
       state = grantReward(state, run.xp, 0);
       if (state.level > beforeLvl.level) setTimeout(function () { showToast("⭐ Niveau " + state.level + " ! Un slot de compétence en plus à l'écran Compétences."); }, 4100);
@@ -3382,7 +3406,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       floor: 1, rooms: null, start: 0, cur: 0,
       items: { atk: 0, def: 0, hp: 0, as: 0, len: 0, loot: 0, spd: 0 },
       itemCount: 0, mapOpen: false, locked: false,
-      platforms: [], loot: null, chest: null, stairs: null, visited: {}, spawnGuard: 0,
+      platforms: [], loot: null, chest: null, stairs: null, visited: {}, spawnGuard: 0, waves: [],
       comboSpots: null, comboChoice: null, comboChosen: false, hover: null, nagT: 0
     };
     floorGenerate(1);
@@ -3568,27 +3592,74 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         soundBoss();
         showToast("💀 CHAMBRE DU BOSS — les portes se referment !");
       } else {
-        var count = Math.min(7, 2 + Math.round(dg.fl.floor * 0.7));
-        for (var i = 0; i < count; i++) dungeonFloorSpawnMonster(dg.fl.floor, i);
-        showToast("⚔️ " + count + " monstre(s) — les portes se referment !");
+        /* VAGUES : salle de passage = 1 vague de 3 à 5 ; salle à objet (coffre/piédestaux) = 2 vagues successives.
+           Jamais plus de 5 monstres en même temps ; la 2e vague surgit quand la 1re est tombée. */
+        dg.fl.waves = dgFloorRoomWaves(r, dg.fl.floor);
+        dgFloorSpawnWave(dg.fl.waves.shift(), side);
+        miniRoom = dg.entities.length === 1 && dg.entities[0].t === "miniboss";
+        if (miniRoom) showToast("👑 UN SLIME GÉANT garde cette salle — esquive à la ROULADE !");
+        else showToast("⚔️ " + dg.entities.length + " monstre(s) — les portes se referment !");
       }
     }
     dungeonRender();
   }
-  function dungeonFloorSpawnMonster(fl, idx) {
-    var roll = Math.random(), type = "slime";
-    if (roll < 0.35) type = "bat";
-    else if (fl >= 2 && roll < 0.6) type = "skeleton";
+  /* --- Vagues de monstres (mode Étages) : composition aléatoire variée (que des volants, que du sol,
+     ou des mélanges), 3 à 5 monstres par vague, mini-boss possible dans les grosses vagues --- */
+  function dgFloorWaveComp(fl, n, mini) {
+    var style = Math.random(), comp = [];
+    for (var i = 0; i < n; i++) {
+      var roll = Math.random(), t;
+      if (style < 0.18) t = "bat"; /* vague aérienne : que des volants */
+      else if (style < 0.45) t = (fl >= 2 && roll < 0.22) ? "skeleton" : (roll < 0.6 ? "slime" : "hop"); /* vague au sol */
+      else if (roll < 0.3) t = "bat";
+      else if (fl >= 2 && roll < 0.52) t = "skeleton";
+      else t = roll < 0.78 ? "slime" : "hop";
+      comp.push(t);
+    }
+    if (mini) comp[comp.length - 1] = "miniboss";
+    return comp;
+  }
+  function dgFloorRoomWaves(r, fl) {
+    var waves = [];
+    if (r.type === "chest" || r.type === "ped") {
+      if (Math.random() < 0.25) { waves.push(["miniboss"]); return waves; } /* SALLE PARTICULIÈRE : le Slime géant est TOUT SEUL, aucune autre vague */
+      var n1 = 3 + Math.floor(Math.random() * 2);
+      waves.push(dgFloorWaveComp(fl, n1, false)); /* salle à objet : 2 vagues, 7 monstres max sur la salle */
+      waves.push(dgFloorWaveComp(fl, Math.min(3 + Math.floor(Math.random() * 2), 7 - n1), false));
+    } else {
+      var n = 3 + Math.floor(Math.random() * 3); /* salle de passage : une seule vague de 3 à 5 */
+      if (n === 5 && Math.random() < 0.12) { waves.push(["miniboss"]); return waves; } /* ou une salle géant, lui aussi tout seul */
+      waves.push(dgFloorWaveComp(fl, n, false));
+    }
+    return waves;
+  }
+  function dgFloorSpawnWave(comp, side) {
+    for (var i = 0; i < comp.length; i++) dungeonFloorSpawnMonster(dg.fl.floor, i, comp[i], side);
+  }
+  function dungeonFloorSpawnX(idx, fly, side) {
+    /* spawn dispersé SELON LA PORTE D'ENTRÉE : jamais dans le coin d'où arrive le héros */
+    var x, tries = 0;
+    if (side === "L") x = fly ? 9 + Math.random() * 15 : 14.5 + Math.random() * 9.5;
+    else if (side === "R") x = fly ? 2 + Math.random() * 15 : 0.8 + Math.random() * 9.5;
+    else if (side === "D" || side === "U") x = fly ? 2 + Math.random() * 21 : (idx % 2 === 0 ? 2 + Math.random() * 6.5 : 17 + Math.random() * 7);
+    else x = fly ? (idx % 2 === 0 ? 2 + Math.random() * 3.5 : 19.5 + Math.random() * 3.5) : (idx % 2 === 0 ? 2 + Math.random() * 7 : 16 + Math.random() * 7);
+    while (Math.abs(x - dg.x) < 4 && tries++ < 20) x = fly ? 2 + Math.random() * 21 : (dg.x < 13 ? 14 + Math.random() * 10 : 0.8 + Math.random() * 10);
+    return Math.min(24.4, Math.max(0.8, x));
+  }
+  function dungeonFloorSpawnMonster(fl, idx, type, side) {
+    if (!type) {
+      var roll = Math.random();
+      type = "slime";
+      if (roll < 0.35) type = "bat";
+      else if (fl >= 2 && roll < 0.6) type = "skeleton";
+    }
     var m = DG_MONS[type];
     var tot = dungeonTotals();
-    /* PV en COUPS de l'arme actuelle : chauve-souris 1 coup, slime 2 coups, squelette 3 coups */
-    var hits = type === "bat" ? 2 : type === "slime" ? 3 : 4; /* retour de partie : plus costaud (bat 2 coups, slime 3, squelette 4) */
+    /* PV en COUPS de l'arme actuelle : chauve-souris 2 coups, slimes 3 coups, squelette 4 coups, géant 8+étage */
+    var hits = type === "bat" ? 2 : type === "skeleton" ? 4 : type === "miniboss" ? 8 + fl : 3;
     var atkBase = dgSkillOn("berserker") ? Math.round(tot.atk / 2) : tot.atk; /* Berserker ne doit pas gonfler les PV des monstres */
     var hp = Math.max(1, atkBase * (hits - 1) + 1);
-    /* spawn dispersé : un monstre sur deux à gauche, l'autre à droite, jamais sur le héros */
-    var x = (idx % 2 === 0 ? 2 + Math.random() * 7 : 16 + Math.random() * 7), tries = 0;
-    if (m.fly) x = (idx % 2 === 0 ? 2 + Math.random() * 3.5 : 19.5 + Math.random() * 3.5); /* volants : ils partent des coins */
-    while (Math.abs(x - dg.x) < 4 && tries++ < 20) x = 2 + Math.random() * 21;
+    var x = dungeonFloorSpawnX(idx, !!m.fly, side);
     var en = { t: type, x: x, hp: hp, maxHp: hp, dmg: m.dmg(fl), gold: m.gold(fl), spd: m.spd, cd: 0, hurt: 0, waitT: 0.7 };
     if (m.fly) en.flyY = 90 + Math.random() * 70; /* hauteur de vol (px au-dessus du sol) : un saut pour l'atteindre */
     dg.entities.push(en);
@@ -3664,8 +3735,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           dg.bossKills += 1; dg.fl.bossDown = true;
           dgFloorDropCoins(dd, 3, "gold"); /* le boss lache 3 pièces d'or */
           dgFloorUnlockBossCombos(); dgFloorCheckChien(); /* surprises gardées pour la fin de partie */
+        } else if (dd.t === "miniboss") {
+          dg.miniBossKills = (dg.miniBossKills || 0) + 1;
+          dgFloorDropCoins(dd, 2, "gold"); /* le Slime géant lâche 2 pièces d'or + un gros paquet d'XP versé en fin de partie */
+          showToast("💥 Slime géant vaincu : 2 pièces d'or !");
         } else {
-          dgFloorDropCoins(dd, 1, dd.t === "skeleton" ? "silver" : "bronze"); /* slime / chauve-souris : bronze, squelette : argent */
+          dgFloorDropCoins(dd, 1, dd.t === "skeleton" ? "silver" : "bronze"); /* slime / sauteur / chauve-souris : bronze, squelette : argent */
         }
         if (dg.raiseNext && !dd.boss && !dd.summoned) {
           dg.raiseNext = false;
@@ -3738,7 +3813,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.penitT > 0) { dg.penitT -= dt; if (dg.penitT <= 0.02) { dg.penitT = 0; dg.penitVulnT = 5; } }
     else if (dg.penitVulnT > 0) { dg.penitVulnT -= dt; if (dg.penitVulnT <= 0.02) dg.penitVulnT = 0; }
     for (var ra = dg.rain.length - 1; ra >= 0; ra--) { dg.rain[ra].y += dt * 300; if (dg.rain[ra].y > 436) dg.rain.splice(ra, 1); }
-    for (var sc in dg.spellCd) { if (dg.spellCd[sc] > 0) dg.spellCd[sc] = Math.max(0, dg.spellCd[sc] - dt); }
+    for (var sc in dg.spellCd) { if (dg.spellCd[sc] > 0 && !dgSpellCdHeld(sc)) dg.spellCd[sc] = Math.max(0, dg.spellCd[sc] - dt); }
     var anyAlive = false;
     for (var k = 0; k < dg.entities.length; k++) {
       if (dg.entities[k].hp > 0) { anyAlive = true; break; }
@@ -3786,13 +3861,31 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           dg.projectiles.push({ x: en.x + fdir * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: fdir, spd: 6, hostile: true, dmg: en.dmg });
         }
       }
-      if (en.flyY != null) {
-        /* chauve-souris radar : part d'un coin, fonce vers le héros et le suit — plus lentement que sa course, et SE RETIRE après un contact (esquive possible) */
+      if ((en.t === "hop" || en.t === "miniboss") && en.flyY == null) {
+        /* slimes sauteurs (bleu) et Slime géant (mini-boss) : ils REBONDISSENT vers le héros —
+           en l'air ils avancent, au sol ils se posent un instant puis reperculent ; le géant
+           ne s'esquive qu'à la ROULADE (il traverse le saut du héros) */
+        en.z = en.z || 0; en.zv = en.zv || 0;
+        var hopSpd = en.spd * (en.t === "miniboss" ? 2.6 : 2.2) * (en.slowT > 0 ? 0.4 : 1);
+        if (en.z > 0 || en.zv > 0) {
+          en.zv -= (en.t === "miniboss" ? 1500 : 1900) * dt;
+          en.z += en.zv * dt;
+          en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? 1 : -1) * hopSpd * dt)); /* VERS le heros : le signe negatif est essentiel, sinon l'ami saute vers le mur et rebondit sur place */
+          if (en.z <= 0) { en.z = 0; en.zv = 0; en.groundT = en.t === "miniboss" ? 0.45 : 0.3; }
+        } else if ((en.groundT || 0) > 0) {
+          en.groundT = Math.max(0, en.groundT - dt);
+        } else if (dg.patinoireT > 0) {
+          en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? -1 : 1) * 1.6 * dt));
+        } else {
+          en.zv = en.t === "miniboss" ? 560 : 380;
+        }
+      } else if (en.flyY != null) {
+        /* chauve-souris radar : part d'un coin, fonce vers le héros et le suit — plus lentement que sa course, et SE RETIRE après un contact (esquive possible) ; la Lame visqueuse la ralentit aussi */
         en.ph = (en.ph || Math.random() * 6.28) + dt * 3;
         var dirB = en.x > dg.x ? -1 : 1;
         var shy = en.retreatT > 0;
         if (shy) en.retreatT -= dt;
-        en.x = Math.min(24.5, Math.max(0.5, en.x + dirB * (shy ? -1 : 1) * tot.spd * (shy ? 0.8 : 0.55) * dt));
+        en.x = Math.min(24.5, Math.max(0.5, en.x + dirB * (shy ? -1 : 1) * tot.spd * (shy ? 0.8 : 0.55) * (en.slowT > 0 ? 0.4 : 1) * dt));
         var tgtY = Math.max(14, Math.min(252, dg.y + (shy ? 96 : 38) + Math.sin(en.ph) * 5));
         en.flyY += (tgtY - en.flyY) * Math.min(1, dt * 3);
       } else if (dg.patinoireT > 0) {
@@ -3886,7 +3979,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (th.x < 0.2 || th.x > 25.8) dg.thrown = null;
     }
     if (dg.hp <= 0) { soundDeath(); dungeonEnd(false); return; }
-    if (dg.phase === "fight" && dg.fl.locked && dg.entities.length === 0) dungeonFloorCleared();
+    if (dg.phase === "fight" && dg.fl.locked && dg.entities.length === 0) {
+      if (dg.fl.waves && dg.fl.waves.length) { dgFloorSpawnWave(dg.fl.waves.shift(), null); showToast("⚔️ Une deuxième vague surgit !"); }
+      else dungeonFloorCleared();
+    }
     /* fiche interactive : marcher sur un objet / une carte combo ouvre sa fiche ; partir la referme.
        S'accroupir dessus selectionne (choisir le combo / ramasser l'objet) : pas de clic, le rendu
        60 fps recree la pop-up en permanence et avale les clicks. */
@@ -4039,12 +4135,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var en2 = dg.entities[i2];
       var mon2 = DG_MONS[en2.t];
       var bar2 = en2.hp < en2.maxHp ? '<div class="dg-ebar"><i style="width:' + Math.max(0, Math.round(en2.hp / en2.maxHp * 100)) + '%"></i></div>' : "";
-      var ebot2 = (mon2 && mon2.fly) ? 46 + (en2.flyY || 0) : 44;
+      var ebot2 = (mon2 && mon2.fly) ? 46 + (en2.flyY || 0) : 44 + (en2.z || 0); /* sauteurs et géant : z = hauteur du rebond */
       var bossCast2 = en2.boss && dg.phase === "fight" && en2.spellCd <= 1 && en2.spellCd > 0;
-      html += '<div class="dg-entity' + (en2.ally ? " dg-ally" : "") + (en2.hurt > 0 ? " dg-hurt" : "") + (en2.stunT > 0 ? " dg-stun" : "") + (en2.slowT > 0 && en2.stunT <= 0 ? " dg-slow" : "") + (en2.frozenT > 0 ? " dg-frozen" : "") + (bossCast2 ? " dg-cast" : "") + '" style="left:' + (en2.x * pxm) + 'px;bottom:' + ebot2 + 'px' + (bossCast2 && Math.floor(en2.spellCd * 8) % 2 === 0 ? ";opacity:.35" : "") + '">' +
-        '<div class="dg-ename">' + (en2.ally ? "👻 SERVITEUR" : en2.boss ? "💀 BOSS" : esc(mon2.name)) + "</div>" + bar2 +
-        spriteHTML(DG_SPRITES[en2.t], en2.boss ? "6px" : mon2.cell, PAL) +
-        "</div>";
+      var sp2 = (en2.waitT || 0) > 0 ? Math.max(0, 1 - en2.waitT / 0.7) : 1; /* APPARITION : pendant la grâce d'entrée, le monstre se matérialise (grossit depuis le sol) */
+      var inner2 = '<div class="dg-ename">' + (en2.ally ? "👻 SERVITEUR" : en2.boss ? "💀 BOSS" : en2.t === "miniboss" ? "👑 " + esc(mon2.name) : esc(mon2.name)) + "</div>" + bar2 +
+        spriteHTML(DG_SPRITES[en2.t], en2.boss ? "6px" : mon2.cell, PAL);
+      if (sp2 < 1) inner2 = '<div class="dg-spawn" style="opacity:' + (0.15 + 0.85 * sp2).toFixed(2) + ';transform:scale(' + (0.25 + 0.75 * sp2).toFixed(2) + '">' + inner2 + "</div>";
+      html += '<div class="dg-entity' + (en2.ally ? " dg-ally" : "") + (en2.hurt > 0 ? " dg-hurt" : "") + (en2.stunT > 0 ? " dg-stun" : "") + (en2.slowT > 0 && en2.stunT <= 0 ? " dg-slow" : "") + (en2.frozenT > 0 ? " dg-frozen" : "") + (bossCast2 ? " dg-cast" : "") + '" style="left:' + (en2.x * pxm) + 'px;bottom:' + ebot2 + 'px' + (bossCast2 && Math.floor(en2.spellCd * 8) % 2 === 0 ? ";opacity:.35" : "") + '">' + inner2 + "</div>";
     }
     /* coffre et piédestaux + cartes de combo (1re salle) */
     if (dg.fl.chest) {
@@ -4332,6 +4429,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     soundHit();
     for (var va = 0; va < 7; va++) dg.rain.push({ x: 1.5 + Math.random() * 22.5, y: -6 });
   }
+  function dgSpellCdHeld(slot) { /* Coup charge / Assassinat : la recharge ne coule QUE quand le coup a ete porte (sinon on pourrait re-lancer aussitot) */
+    if (slot === "z" && dg.chargeNext) return dungeonSpellDef("z") && dungeonSpellDef("z").id === "charge";
+    if (slot === "e" && dg.chargeNext) return dungeonSpellDef("e") && dungeonSpellDef("e").id === "charge";
+    if (slot === "z" && dg.assassNext) return dungeonSpellDef("z") && dungeonSpellDef("z").id === "assass";
+    if (slot === "e" && dg.assassNext) return dungeonSpellDef("e") && dungeonSpellDef("e").id === "assass";
+    return false;
+  }
   function dungeonSpellDef(slot) {
     if (slot === "r") return dg.runSpellId ? RUN_SPELLS[dg.runSpellId] : null;
     var mid = state.spellSlots && state.spellSlots[slot];
@@ -4456,7 +4560,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.penitT > 0) { dg.penitT -= dt; if (dg.penitT <= 0.02) { dg.penitT = 0; dg.penitVulnT = 5; } } /* Penitence : immunité 10 s puis vulnérabilité 5 s */
     else if (dg.penitVulnT > 0) { dg.penitVulnT -= dt; if (dg.penitVulnT <= 0.02) dg.penitVulnT = 0; }
     for (var ra = dg.rain.length - 1; ra >= 0; ra--) { dg.rain[ra].y += dt * 300; if (dg.rain[ra].y > 196) dg.rain.splice(ra, 1); }
-    for (var sc in dg.spellCd) { if (dg.spellCd[sc] > 0) dg.spellCd[sc] = Math.max(0, dg.spellCd[sc] - dt); } /* les recharges de sorts coulent meme pendant les changements de salle */
+    for (var sc in dg.spellCd) { if (dg.spellCd[sc] > 0 && !dgSpellCdHeld(sc)) dg.spellCd[sc] = Math.max(0, dg.spellCd[sc] - dt); } /* les recharges de sorts coulent meme pendant les changements de salle (sauf sorts au prochain coup : figees tant que le coup n'est pas porte) */
     var anyAlive = false;
     for (var k = 0; k < dg.entities.length; k++) {
       if (dg.entities[k].hp > 0) { anyAlive = true; break; }
