@@ -3407,7 +3407,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       items: { atk: 0, def: 0, hp: 0, as: 0, len: 0, loot: 0, spd: 0 },
       itemCount: 0, mapOpen: false, locked: false,
       platforms: [], loot: null, chest: null, stairs: null, visited: {}, spawnGuard: 0, waves: [],
-      comboSpots: null, comboChoice: null, comboChosen: false, hover: null, nagT: 0
+      comboSpots: null, comboChoice: null, comboChosen: false, hover: null, nagT: 0, miniBossDone: false
     };
     floorGenerate(1);
     dg.phase = "fight";
@@ -3622,13 +3622,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function dgFloorRoomWaves(r, fl) {
     var waves = [];
     if (r.type === "chest" || r.type === "ped") {
-      if (Math.random() < 0.25) { waves.push(["miniboss"]); return waves; } /* SALLE PARTICULIÈRE : le Slime géant est TOUT SEUL, aucune autre vague */
+      if (!dg.fl.miniBossDone && Math.random() < 0.25) { dg.fl.miniBossDone = true; waves.push(["miniboss"]); return waves; } /* SALLE PARTICULIÈRE : le Slime géant est TOUT SEUL, aucune autre vague (UN par étage) */
       var n1 = 3 + Math.floor(Math.random() * 2);
       waves.push(dgFloorWaveComp(fl, n1, false)); /* salle à objet : 2 vagues, 7 monstres max sur la salle */
       waves.push(dgFloorWaveComp(fl, Math.min(3 + Math.floor(Math.random() * 2), 7 - n1), false));
     } else {
       var n = 3 + Math.floor(Math.random() * 3); /* salle de passage : une seule vague de 3 à 5 */
-      if (n === 5 && Math.random() < 0.12) { waves.push(["miniboss"]); return waves; } /* ou une salle géant, lui aussi tout seul */
+      if (n === 5 && !dg.fl.miniBossDone && Math.random() < 0.12) { dg.fl.miniBossDone = true; waves.push(["miniboss"]); return waves; } /* ou une salle géant, lui aussi tout seul (UN par étage) */
       waves.push(dgFloorWaveComp(fl, n, false));
     }
     return waves;
@@ -3697,6 +3697,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.fl.floor += 1;
     dg.fl.stairs = null;
     dg.fl.bossDown = false; /* nouvel étage : son boss est vivant */
+    dg.fl.miniBossDone = false; /* nouvel étage : le Slime géant redevient possible (UN par étage) */
     var tot = dungeonTotals();
     dg.hp = Math.min(tot.maxHp, dg.hp + Math.round(tot.maxHp * 0.4)); /* on repart avec 40 % de PV récupérés */
     dg.phase = "fight";
@@ -3861,23 +3862,53 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           dg.projectiles.push({ x: en.x + fdir * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: fdir, spd: 6, hostile: true, dmg: en.dmg });
         }
       }
-      if ((en.t === "hop" || en.t === "miniboss") && en.flyY == null) {
-        /* slimes sauteurs (bleu) et Slime géant (mini-boss) : ils REBONDISSENT vers le héros —
-           en l'air ils avancent, au sol ils se posent un instant puis reperculent ; le géant
-           ne s'esquive qu'à la ROULADE (il traverse le saut du héros) */
+      if (en.t === "miniboss" && en.flyY == null) {
+        /* PATTERN du Slime géant (UN seul par étage) : 3 sauts d'affilée (~0,5 s chacun) dont la
+           direction est VERROUILLÉE au premier saut (visé sur le joueur — même s'il change de
+           côté, la série finit dans le même sens), puis immobile 2 s, puis CLIGNOTEMENT rapide
+           d'annonce, puis CHARGE en ligne droite vers le joueur (1/4 de la salle) ; l'esquive
+           passe par la ROULADE */
         en.z = en.z || 0; en.zv = en.zv || 0;
-        var hopSpd = en.spd * (en.t === "miniboss" ? 2.6 : 2.2) * (en.slowT > 0 ? 0.4 : 1);
+        var mbSpd = en.spd * 3 * (en.slowT > 0 ? 0.4 : 1);
+        var mbCharge = 14 * (en.slowT > 0 ? 0.4 : 1);
+        if (en.mbState === "charge") {
+          en.x = Math.min(24.3, Math.max(0.7, en.x + (en.mbDir || 1) * mbCharge * dt));
+          en.mbLeft = (en.mbLeft || 0) - mbCharge * dt;
+          if (en.mbLeft <= 0 || en.x <= 0.7 || en.x >= 24.3) { en.mbState = "seq"; en.mbJumps = 0; } /* charge finie : nouvelle série de sauts */
+        } else if (en.mbState === "wind") {
+          en.mbT = (en.mbT || 0) - dt; /* il clignotte jusqu'à la charge (rendu) */
+          if (en.mbT <= 0) { en.mbState = "charge"; en.mbDir = dg.x >= en.x ? 1 : -1; en.mbLeft = 6.5; } /* direction figée au départ de la charge */
+        } else if (en.mbState === "wait") {
+          en.mbT = (en.mbT || 0) - dt; /* immobile 2 s après la série */
+          if (en.mbT <= 0) { en.mbState = "wind"; en.mbT = 0.7; }
+        } else if (en.z > 0 || en.zv > 0) {
+          en.zv -= 1500 * dt; en.z += en.zv * dt; /* saut de 0,5 s */
+          en.x = Math.min(24.3, Math.max(0.7, en.x + (en.mbDir || 1) * mbSpd * dt)); /* direction VERROUILLÉE : aucun recalcul pendant la série */
+          if (en.z <= 0) {
+            en.z = 0; en.zv = 0;
+            en.mbJumps = (en.mbJumps || 0) + 1;
+            if (en.mbJumps >= 3) { en.mbState = "wait"; en.mbT = 2; }
+          }
+        } else {
+          if (!en.mbJumps) en.mbDir = dg.x >= en.x ? 1 : -1; /* 1er saut de la série : visé sur le joueur */
+          en.zv = 375;
+        }
+      } else if (en.t === "hop" && en.flyY == null) {
+        /* slimes sauteurs (bleu) : ils REBONDISSENT vers le héros — en l'air ils avancent,
+           au sol ils se posent un instant puis reperculent */
+        en.z = en.z || 0; en.zv = en.zv || 0;
+        var hopSpd = en.spd * 2.2 * (en.slowT > 0 ? 0.4 : 1);
         if (en.z > 0 || en.zv > 0) {
-          en.zv -= (en.t === "miniboss" ? 1500 : 1900) * dt;
+          en.zv -= 1900 * dt;
           en.z += en.zv * dt;
           en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? 1 : -1) * hopSpd * dt)); /* VERS le heros : le signe negatif est essentiel, sinon l'ami saute vers le mur et rebondit sur place */
-          if (en.z <= 0) { en.z = 0; en.zv = 0; en.groundT = en.t === "miniboss" ? 0.45 : 0.3; }
+          if (en.z <= 0) { en.z = 0; en.zv = 0; en.groundT = 0.3; }
         } else if ((en.groundT || 0) > 0) {
           en.groundT = Math.max(0, en.groundT - dt);
         } else if (dg.patinoireT > 0) {
           en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? -1 : 1) * 1.6 * dt));
         } else {
-          en.zv = en.t === "miniboss" ? 560 : 380;
+          en.zv = 380;
         }
       } else if (en.flyY != null) {
         /* chauve-souris radar : part d'un coin, fonce vers le héros et le suit — plus lentement que sa course, et SE RETIRE après un contact (esquive possible) ; la Lame visqueuse la ralentit aussi */
@@ -4137,11 +4168,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var bar2 = en2.hp < en2.maxHp ? '<div class="dg-ebar"><i style="width:' + Math.max(0, Math.round(en2.hp / en2.maxHp * 100)) + '%"></i></div>' : "";
       var ebot2 = (mon2 && mon2.fly) ? 46 + (en2.flyY || 0) : 44 + (en2.z || 0); /* sauteurs et géant : z = hauteur du rebond */
       var bossCast2 = en2.boss && dg.phase === "fight" && en2.spellCd <= 1 && en2.spellCd > 0;
+      var mbWind2 = en2.t === "miniboss" && en2.mbState === "wind" && Math.floor((en2.mbT || 0) * 12) % 2 === 0; /* il CLIGNOTE jusqu'à sa charge */
       var sp2 = (en2.waitT || 0) > 0 ? Math.max(0, 1 - en2.waitT / 0.7) : 1; /* APPARITION : pendant la grâce d'entrée, le monstre se matérialise (grossit depuis le sol) */
       var inner2 = '<div class="dg-ename">' + (en2.ally ? "👻 SERVITEUR" : en2.boss ? "💀 BOSS" : en2.t === "miniboss" ? "👑 " + esc(mon2.name) : esc(mon2.name)) + "</div>" + bar2 +
         spriteHTML(DG_SPRITES[en2.t], en2.boss ? "6px" : mon2.cell, PAL);
       if (sp2 < 1) inner2 = '<div class="dg-spawn" style="opacity:' + (0.15 + 0.85 * sp2).toFixed(2) + ';transform:scale(' + (0.25 + 0.75 * sp2).toFixed(2) + '">' + inner2 + "</div>";
-      html += '<div class="dg-entity' + (en2.ally ? " dg-ally" : "") + (en2.hurt > 0 ? " dg-hurt" : "") + (en2.stunT > 0 ? " dg-stun" : "") + (en2.slowT > 0 && en2.stunT <= 0 ? " dg-slow" : "") + (en2.frozenT > 0 ? " dg-frozen" : "") + (bossCast2 ? " dg-cast" : "") + '" style="left:' + (en2.x * pxm) + 'px;bottom:' + ebot2 + 'px' + (bossCast2 && Math.floor(en2.spellCd * 8) % 2 === 0 ? ";opacity:.35" : "") + '">' + inner2 + "</div>";
+      html += '<div class="dg-entity' + (en2.ally ? " dg-ally" : "") + (en2.hurt > 0 ? " dg-hurt" : "") + (en2.stunT > 0 ? " dg-stun" : "") + (en2.slowT > 0 && en2.stunT <= 0 ? " dg-slow" : "") + (en2.frozenT > 0 ? " dg-frozen" : "") + (bossCast2 ? " dg-cast" : "") + '" style="left:' + (en2.x * pxm) + 'px;bottom:' + ebot2 + 'px' + (bossCast2 && Math.floor(en2.spellCd * 8) % 2 === 0 ? ";opacity:.35" : "") + (mbWind2 ? ";opacity:.3" : "") + '">' + inner2 + "</div>";
     }
     /* coffre et piédestaux + cartes de combo (1re salle) */
     if (dg.fl.chest) {

@@ -166,6 +166,20 @@ describe("waves — vagues de monstres (mode Étages)", () => {
     assert.equal(d.fl.waves.length, 0);
   });
 
+  it("UN SEUL Slime géant par étage : après sa salle, aucune autre salle de l'étage ne peut en sortir", () => {
+    const T = app.T, d = T.dg();
+    stubRandomConst(app, 0.1);
+    const chestRoom = d.fl.rooms.find((r) => r.type === "chest");
+    T.floorEnter(chestRoom.id, "R");
+    assert.equal(d.entities.length, 1, "salle particulière : le géant est seul");
+    assert.equal(d.entities[0].t, "miniboss");
+    const ped = d.fl.rooms.find((r) => r.type === "ped");
+    T.floorEnter(ped.id, "L");
+    unstubRandom(app);
+    assert.ok(!d.entities.some((e) => e.t === "miniboss"), "plus de géant sur le même étage");
+    assert.ok(d.entities.length >= 3, "une vague classique à la place : " + d.entities.length);
+  });
+
   it("tuer le Slime géant : 2 pièces d'or lâchées + compteur miniBossKills (XP bonus en fin de partie)", () => {
     const T = app.T, d = T.dg();
     d.entities.push({ t: "miniboss", x: 10, hp: 0, maxHp: 100, dmg: 5, gold: 12, spd: 1.2, cd: 0, hurt: 0 });
@@ -237,6 +251,44 @@ describe("waves — Slime sauteur, chauve-souris ralentie, recharge au prochain 
     for (let t = 0; t < 40 && hop.z > 0; t++) tick(app, 0.05); /* il atterrit */
     tick(app, 0.05, 30);
     assert.ok(hop.x < x0 - 0.5, "rebond après rebond, il se rapproche du héros : " + hop.x.toFixed(1));
+  });
+
+  it("PATTERN du géant : 3 sauts à direction verrouillée (~0,5 s chacun), pause 2 s, clignote, puis charge (1/4 de salle)", () => {
+    const T = app.T, d = T.dg();
+    const g = { t: "miniboss", x: 15, hp: 500, maxHp: 500, dmg: 8, gold: 12, spd: 1.2, cd: 0, hurt: 0, waitT: 0 };
+    d.entities = [g];
+    d.x = 18; d.y = 0; d.hp = 200;
+    tick(app, 0.05); /* 1er saut : direction verrouillée VERS le joueur (à droite) */
+    assert.equal(g.mbDir, 1, "le premier saut vise le joueur");
+    d.x = 5; /* le joueur passe de l'autre côté PENDANT la série */
+    tick(app, 0.05, 11);
+    assert.ok(g.x > 15, "il saute vers la droite même si le joueur est passé à gauche : " + g.x.toFixed(1));
+    tick(app, 0.05, 9); /* 1,0 s : la série n'est pas finie (3 x 0,5 s) */
+    assert.notEqual(g.mbState, "wait", "les 3 sauts durent plus d'une seconde");
+    tick(app, 0.05, 20); /* 2,0 s : la série est finie */
+    assert.equal(g.mbState, "wait", "après 3 sauts : immobile 2 s");
+    const xApresSauts = g.x;
+    tick(app, 0.05, 20); /* 1,0 s de pause (la série a duré 1,5 s : la pause court depuis 0,5 s) */
+    assert.equal(g.mbState, "wait", "toujours en pause à 1,5 s de pause");
+    assert.equal(g.x, xApresSauts, "immobile pendant la pause");
+    tick(app, 0.05, 12); /* 2,1 s de pause : annonce de la charge */
+    assert.equal(g.mbState, "wind", "il clignotte avant de charger");
+    let blink = false;
+    for (let i = 0; i < 20 && !blink; i++) {
+      T.dungeonFloorsRender();
+      blink = app.doc.getElementById("dg-viewport").innerHTML.indexOf("opacity:.3") !== -1;
+      tick(app, 0.05);
+    }
+    assert.ok(blink, "le clignotement est rendu à l'écran");
+    for (let t = 0; t < 30 && g.mbState !== "charge"; t++) tick(app, 0.05);
+    assert.equal(g.mbState, "charge");
+    const xAvantCharge = g.x;
+    tick(app, 0.05, 10); /* 0,5 s de charge (6,5 tuiles à 14 tuiles/s) */
+    assert.ok(g.x < xAvantCharge - 5, "il charge VERS le joueur (à gauche) : " + g.x.toFixed(1));
+    assert.ok(g.x > xAvantCharge - 8, "la charge fait 1/4 de salle (6,5 tuiles), pas plus : " + g.x.toFixed(1));
+    for (let t = 0; t < 30 && g.mbState !== "seq"; t++) tick(app, 0.05);
+    assert.equal(g.mbState, "seq", "après la charge : nouvelle série de sauts");
+    assert.equal(g.mbJumps, 0, "la série repart de zéro (le 1er saut re-visera le joueur)");
   });
 
   it("la chauve-souris EST ralentie par la Lame visqueuse (bug remonté en partie test)", () => {
