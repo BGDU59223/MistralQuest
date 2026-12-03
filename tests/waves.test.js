@@ -25,6 +25,24 @@ function tick(app, dt = 0.05, n = 1) {
   for (let i = 0; i < n; i++) app.T.dungeonFloorsTick(dt);
 }
 
+/* Force Math.random DANS le royaume jsdom (la ou tourne le jeu) : suite de valeurs puis repli.
+   On RESTAURE la fonction d'origine (delete le supprimerait pour de vrai : Math.random n'est
+   pas herite dans un royaume jsdom). */
+let _origRandom = null;
+function stubRandomWith(app, fn) {
+  _origRandom = app.win.Math.random;
+  app.win.Math.random = fn;
+}
+function stubRandom(app, seq) {
+  const calls = seq.slice();
+  stubRandomWith(app, () => (calls.length ? calls.shift() : 0.5));
+}
+function stubRandomConst(app, v) { stubRandomWith(app, () => v); }
+function unstubRandom(app) {
+  if (_origRandom) app.win.Math.random = _origRandom;
+  _origRandom = null;
+}
+
 describe("waves — vagues de monstres (mode Étages)", () => {
   let app;
   beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
@@ -32,8 +50,10 @@ describe("waves — vagues de monstres (mode Étages)", () => {
 
   it("salle de passage : UNE seule vague de 3 à 5 monstres ; purge = portes rouvertes direct", () => {
     const T = app.T, d = T.dg();
+    stubRandom(app, [0.5]);
     const fight = d.fl.rooms.find((r) => r.type === "fight");
     T.floorEnter(fight.id, "L");
+    unstubRandom(app);
     assert.equal(d.fl.locked, true);
     assert.ok(d.entities.length >= 3 && d.entities.length <= 5, "vague de 3 à 5 : " + d.entities.length);
     assert.equal(d.fl.waves.length, 0, "pas de deuxième vague en attente");
@@ -45,8 +65,10 @@ describe("waves — vagues de monstres (mode Étages)", () => {
 
   it("salle à objet (coffre) : 2 vagues — la 2e surgit quand la 1re est tombée ; jamais plus de 5 en même temps", () => {
     const T = app.T, d = T.dg();
+    stubRandom(app, [0.9, 0.9, 0.9]); /* pas de geant : 2 vagues classiques */
     const chestRoom = d.fl.rooms.find((r) => r.type === "chest");
     T.floorEnter(chestRoom.id, "R");
+    unstubRandom(app);
     assert.equal(d.fl.locked, true);
     assert.ok(d.entities.length >= 3 && d.entities.length <= 5, "vague 1 de 3 à 5 : " + d.entities.length);
     assert.equal(d.fl.waves.length, 1, "une deuxième vague en attente");
@@ -70,6 +92,10 @@ describe("waves — vagues de monstres (mode Étages)", () => {
       const ped = d.fl.rooms.find((r) => r.type === "ped");
       T.floorEnter(ped.id, "L");
       const total = d.entities.length + d.fl.waves.reduce((a, w) => a + w.length, 0);
+      if (d.entities.length === 1 && d.entities[0].t === "miniboss") {
+        assert.equal(d.fl.waves.length, 0, "salle particulière : le géant est TOUT SEUL, aucune autre vague");
+        continue;
+      }
       assert.ok(d.entities.length >= 3, "au moins 3 monstres en même temps");
       assert.ok(d.entities.length <= 5, "jamais plus de 5 en même temps : " + d.entities.length);
       assert.ok(total <= 7, "au plus 7 monstres au total sur la salle : " + total);
@@ -99,6 +125,33 @@ describe("waves — vagues de monstres (mode Étages)", () => {
     const slime = { t: "slime", x: 5, hp: 10, maxHp: 10, dmg: 3, gold: 2, spd: 1.1, cd: 0, hurt: 0 };
     assert.equal(T.dgMonBox(giant), 150, "le géant fait 3x la taille du slime (150 px contre 50)");
     assert.equal(T.dgMonBox(slime), 50);
+  });
+
+  it("SALLE PARTICULIÈRE : quand le géant tombe, il est TOUT SEUL dans la salle (coffre), sans deuxième vague", () => {
+    const T = app.T, d = T.dg();
+    /* 0.1 constant : l'objet du coffre tire aussi un 0.1 AVANT le tirage des vagues, puis
+       dgFloorRoomWaves voit 0.1 < 0.25 → salle géant, peu importe le nombre d'appels. */
+    stubRandomConst(app, 0.1);
+    const chestRoom = d.fl.rooms.find((r) => r.type === "chest");
+    T.floorEnter(chestRoom.id, "R");
+    unstubRandom(app);
+    assert.equal(d.entities.length, 1, "le géant est seul");
+    assert.equal(d.entities[0].t, "miniboss");
+    assert.equal(d.fl.waves.length, 0, "aucune deuxième vague");
+    d.entities = [];
+    tick(app);
+    assert.equal(d.fl.locked, false, "purge directe : le géant seul suffisait");
+  });
+
+  it("salle de passage : le géant peut aussi tomber seul (grosse salle, tirage rare)", () => {
+    const T = app.T, d = T.dg();
+    stubRandom(app, [0.99, 0.05]); /* n=5, puis < 0.12 : salle géant */
+    const fight = d.fl.rooms.find((r) => r.type === "fight");
+    T.floorEnter(fight.id, "L");
+    unstubRandom(app);
+    assert.equal(d.entities.length, 1);
+    assert.equal(d.entities[0].t, "miniboss");
+    assert.equal(d.fl.waves.length, 0);
   });
 
   it("tuer le Slime géant : 2 pièces d'or lâchées + compteur miniBossKills (XP bonus en fin de partie)", () => {

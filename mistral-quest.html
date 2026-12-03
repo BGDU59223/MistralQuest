@@ -3596,7 +3596,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
            Jamais plus de 5 monstres en même temps ; la 2e vague surgit quand la 1re est tombée. */
         dg.fl.waves = dgFloorRoomWaves(r, dg.fl.floor);
         dgFloorSpawnWave(dg.fl.waves.shift(), side);
-        showToast("⚔️ " + dg.entities.length + " monstre(s) — les portes se referment !");
+        miniRoom = dg.entities.length === 1 && dg.entities[0].t === "miniboss";
+        if (miniRoom) showToast("👑 UN SLIME GÉANT garde cette salle — esquive à la ROULADE !");
+        else showToast("⚔️ " + dg.entities.length + " monstre(s) — les portes se referment !");
       }
     }
     dungeonRender();
@@ -3620,12 +3622,14 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function dgFloorRoomWaves(r, fl) {
     var waves = [];
     if (r.type === "chest" || r.type === "ped") {
+      if (Math.random() < 0.25) { waves.push(["miniboss"]); return waves; } /* SALLE PARTICULIÈRE : le Slime géant est TOUT SEUL, aucune autre vague */
       var n1 = 3 + Math.floor(Math.random() * 2);
-      waves.push(dgFloorWaveComp(fl, n1, Math.random() < 0.35)); /* salle à objet : 2 vagues, mini-boss possible en 1re vague, 7 monstres max sur la salle */
+      waves.push(dgFloorWaveComp(fl, n1, false)); /* salle à objet : 2 vagues, 7 monstres max sur la salle */
       waves.push(dgFloorWaveComp(fl, Math.min(3 + Math.floor(Math.random() * 2), 7 - n1), false));
     } else {
       var n = 3 + Math.floor(Math.random() * 3); /* salle de passage : une seule vague de 3 à 5 */
-      waves.push(dgFloorWaveComp(fl, n, n === 5 && Math.random() < 0.15));
+      if (n === 5 && Math.random() < 0.12) { waves.push(["miniboss"]); return waves; } /* ou une salle géant, lui aussi tout seul */
+      waves.push(dgFloorWaveComp(fl, n, false));
     }
     return waves;
   }
