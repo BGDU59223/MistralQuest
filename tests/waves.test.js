@@ -25,6 +25,18 @@ function tick(app, dt = 0.05, n = 1) {
   for (let i = 0; i < n; i++) app.T.dungeonFloorsTick(dt);
 }
 
+/* Un etage peut ne contenir AUCUNE salle "fight" (toutes les salles de combat restantes
+   peuvent etre des culs-de-sac, reconverties en coffre/piedestal) : on re-tire l'etage. */
+function fightRoom(app, d) {
+  const T = app.T;
+  for (let i = 0; i < 30; i++) {
+    const r = d.fl.rooms.find((x) => x.type === "fight");
+    if (r) return r;
+    T.dungeonFloorsInit();
+  }
+  throw new Error("aucune salle de combat apres 30 etages regeneres");
+}
+
 /* Force Math.random DANS le royaume jsdom (la ou tourne le jeu) : suite de valeurs puis repli.
    On RESTAURE la fonction d'origine (delete le supprimerait pour de vrai : Math.random n'est
    pas herite dans un royaume jsdom). */
@@ -51,7 +63,7 @@ describe("waves — vagues de monstres (mode Étages)", () => {
   it("salle de passage : UNE seule vague de 3 à 5 monstres ; purge = portes rouvertes direct", () => {
     const T = app.T, d = T.dg();
     stubRandom(app, [0.5]);
-    const fight = d.fl.rooms.find((r) => r.type === "fight");
+    const fight = fightRoom(app, d);
     T.floorEnter(fight.id, "L");
     unstubRandom(app);
     assert.equal(d.fl.locked, true);
@@ -146,7 +158,7 @@ describe("waves — vagues de monstres (mode Étages)", () => {
   it("salle de passage : le géant peut aussi tomber seul (grosse salle, tirage rare)", () => {
     const T = app.T, d = T.dg();
     stubRandom(app, [0.99, 0.05]); /* n=5, puis < 0.12 : salle géant */
-    const fight = d.fl.rooms.find((r) => r.type === "fight");
+    const fight = fightRoom(app, d);
     T.floorEnter(fight.id, "L");
     unstubRandom(app);
     assert.equal(d.entities.length, 1);
@@ -171,7 +183,7 @@ describe("waves — spawns dispersés selon la porte d'entrée + apparition", ()
 
   it("entrée par la droite : aucun monstre dans le coin d'arrivée (côté droit de la salle)", () => {
     const T = app.T, d = T.dg();
-    const fight = d.fl.rooms.find((r) => r.type === "fight");
+    const fight = fightRoom(app, d);
     T.floorEnter(fight.id, "R");
     assert.equal(d.x, 24.2, "le héros arrive à droite");
     for (const en of d.entities) {
@@ -182,7 +194,7 @@ describe("waves — spawns dispersés selon la porte d'entrée + apparition", ()
 
   it("entrée par la gauche : les monstres surgissent à droite ou au milieu, jamais sur le héros", () => {
     const T = app.T, d = T.dg();
-    const fight = d.fl.rooms.find((r) => r.type === "fight");
+    const fight = fightRoom(app, d);
     T.floorEnter(fight.id, "L");
     assert.equal(d.x, 1.8);
     for (const en of d.entities) {
@@ -193,7 +205,7 @@ describe("waves — spawns dispersés selon la porte d'entrée + apparition", ()
 
   it("animation d'apparition : pendant la grâce d'entrée, les monstres se matérialisent (dg-spawn)", () => {
     const T = app.T, d = T.dg();
-    const fight = d.fl.rooms.find((r) => r.type === "fight");
+    const fight = fightRoom(app, d);
     T.floorEnter(fight.id, "L");
     assert.ok(d.entities.every((en) => en.waitT > 0), "grâce d'entrée active");
     T.dungeonFloorsRender();
