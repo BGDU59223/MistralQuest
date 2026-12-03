@@ -70,7 +70,8 @@ const PROBE = `
     /* Compétences permanentes + pièces + XP de run */
     HERO_SKILLS: HERO_SKILLS, skillSlotCount: skillSlotCount, skillIsUnlocked: skillIsUnlocked,
     dgSkillOn: dgSkillOn, skillToggle: skillToggle, skillsView: skillsView,
-    dgFloorDropCoins: dgFloorDropCoins, dgFloorCheckChien: dgFloorCheckChien, dgGardeTrigger: dgGardeTrigger
+    dgFloorDropCoins: dgFloorDropCoins, dgFloorCheckChien: dgFloorCheckChien, dgGardeTrigger: dgGardeTrigger,
+    dgEndScreenHTML: dgEndScreenHTML, dungeonFinish: dungeonFinish
   };
 `;
 

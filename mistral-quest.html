@@ -459,6 +459,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-xp-gain { color: var(--accent); font-weight: 700; animation: dg-xp-pop .6s ease-out .2s both; }
   .dg-xp-bar { margin: 6px 0 2px; max-width: none; }
   .dg-xp-label { margin: 0; }
+  .dg-res-center { justify-content: center; }
+  .dg-endscreen { text-align: center; margin: 4vh auto 0; max-width: 620px; padding: 18px 20px 22px; }
+  .dg-endscreen .panel-title { font-size: 22px; }
+  .dg-endscreen .dg-res-stat { font-size: 13px; }
+  .dg-endscreen .dg-xpwrap { max-width: 460px; margin: 12px auto 0; text-align: left; }
+  .dg-endscreen .btn-big { margin-top: 10px; }
+  .dg-end-combos { margin: 10px 0 2px; }
   @keyframes dg-xp-fill { from { width: 0%; } }
   .dg-xp-anim { animation: dg-xp-fill 1.8s cubic-bezier(.25,.7,.3,1) both; }
   @keyframes dg-xp-pop { from { transform: scale(.4); opacity: 0; } }
@@ -561,7 +568,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-doorx-l { left: 0; border-left: none; border-radius: 0 10px 10px 0; }
   .dg-doorx-r { right: 0; border-right: none; border-radius: 10px 0 0 10px; }
   .dg-doorx-locked { color: #ff5a4a; background: repeating-linear-gradient(0deg, #2a2018 0 7px, #14100b 7px 14px); }
-  .dg-floortag { position: absolute; top: 32px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--muted); background: rgba(8,6,12,.55); border: 1px solid #000; border-radius: 6px; padding: 3px 8px; z-index: 6; white-space: nowrap; }
+  .dg-floortag { position: absolute; bottom: 8px; right: 10px; font-size: 11px; color: var(--muted); background: rgba(8,6,12,.55); border: 1px solid #000; border-radius: 6px; padding: 3px 8px; z-index: 6; white-space: nowrap; pointer-events: none; }
   .dg-pedestal { position: absolute; bottom: 46px; transform: translateX(-50%); z-index: 4; text-align: center; }
   .dg-ped-item { display: block; font-size: 22px; animation: dg-hop .8s steps(2, end) infinite; filter: drop-shadow(0 0 6px rgba(255,214,74,.8)); }
   .dg-ped-base { display: block; width: 26px; height: 14px; margin: 2px auto 0; background: #574833; border: 2px solid #000; }
@@ -1343,6 +1350,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function renderCastle() {
     var box = document.getElementById("castle-main");
     if (!box) return;
+    if (dg.endScreen && !dg.active) { /* écran de fin in-game : grand résumé, on attend le clic sur Terminer */
+      box.innerHTML = dgEndScreenHTML();
+      var fb2 = document.querySelector('[data-action="dg-run-finish"]');
+      if (fb2) fb2.onclick = dungeonFinish;
+      return;
+    }
     box.innerHTML = dungeonView() + (dg.active ? "" :
       '<div class="castle-actions"><button class="btn btn-big" id="castle-close-btn" style="display:none">\u2716 Fermer l\u2019onglet</button></div>');
     if (dg.active) dungeonRender();
@@ -3026,7 +3039,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   ];
   var dg = { active: false, loop: null, x: 3, y: 0, vy: 0, onGround: true, crouch: false, jumpHeld: false, downHeld: false, upHeld: false, mode: "linear", pendingMode: null, fl: null, room: 1, phase: "fight", hp: 0, maxHp: 0, purse: 0, kills: 0,
     entities: [], projectiles: [], strikeCd: 0, strikeDur: 1, rollT: 0, rollCd: 0, rollDir: 0, keyMoving: 0, holdMoving: 0, hurtFlash: 0, walkT: 0, lastResult: null,
-    spellCd: { z: 0, e: 0, r: 0 }, hasteT: 0, slowT: 0, twinT: 0, chargeNext: false, assassNext: false, raiseNext: false, thrown: null, runSpellId: null, pendingRunSpell: null, icareT: 0, icareAcc: 0, penitT: 0, penitVulnT: 0, rain: [], chanT: 0, longBlade: false, peauT: 0, aimantT: 0, patinoireT: 0, volleyT: 0, poisonT: 0, meuteT: 0, comboPick: false, prevSlots: null, newCombos: null, coins: [], bossKills: 0, gardeT: 0, gardeCd: 0 };
+    spellCd: { z: 0, e: 0, r: 0 }, hasteT: 0, slowT: 0, twinT: 0, chargeNext: false, assassNext: false, raiseNext: false, thrown: null, runSpellId: null, pendingRunSpell: null, icareT: 0, icareAcc: 0, penitT: 0, penitVulnT: 0, rain: [], chanT: 0, longBlade: false, peauT: 0, aimantT: 0, patinoireT: 0, volleyT: 0, poisonT: 0, meuteT: 0, comboPick: false, prevSlots: null, newCombos: null, coins: [], bossKills: 0, gardeT: 0, gardeCd: 0, endScreen: false };
   function dungeonTotals() {
     var g = gearStats();
     var dgt = {
@@ -3077,7 +3090,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.spellCd = { z: 0, e: 0, r: 0 }; /* cooldowns de sorts remis a zero au DEMARRAGE de la run uniquement (pas entre les salles) */
     dg.hasteT = 0; dg.thrown = null; dg.runSpellId = null; dg.pendingRunSpell = null;
     dg.icareT = 0; dg.icareAcc = 0; dg.penitT = 0; dg.penitVulnT = 0; dg.rain = []; dg.slowT = 0; dg.twinT = 0; dg.chargeNext = false; dg.assassNext = false; dg.raiseNext = false; dg.chanT = 0; dg.longBlade = false; dg.peauT = 0; dg.aimantT = 0; dg.patinoireT = 0; dg.volleyT = 0; dg.poisonT = 0; dg.meuteT = 0;
-    dg.lastResult = null;
+    dg.lastResult = null; dg.endScreen = false;
     state.view = dg.mode === "floors" ? "floors" : "dungeon";
     soundBoss();
     if (dg.mode === "floors") {
@@ -3142,12 +3155,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
                  : "☠️ Le Château t'a englouti salle " + dg.room + "… " + run.gold + " 🪙 perdus"));
     if (run.newCombos) setTimeout(function () { showToast("🎉 NOUVEAU COMBO débloqué : " + dgComboNames(run.newCombos) + " — il rejoint le choix de ta prochaine partie !"); }, 2700);
     renderAll();
-    if (isCastleWin()) { /* fin de partie dans l'onglet plein ecran : on previent l'onglet principal, puis on referme l'onglet */
-      setTimeout(function () {
-        try { if (window.opener && window.opener.postMessage) window.opener.postMessage({ tq: "castle-end" }, String(location.origin || "*")); } catch (eCp) {}
-        try { window.close(); } catch (eCc) {}
-        var cbtn3; setTimeout(function () { cbtn3 = document.getElementById("castle-close-btn"); if (cbtn3 && !window.closed) cbtn3.style.display = ""; }, 400);
-      }, 1500);
+    if (isCastleWin()) { /* fin de partie : GRAND écran de résumé in-game — l'onglet ne se referme que quand le joueur clique Terminer */
+      dg.endScreen = true;
+      renderCastle();
     }
   }
   function dungeonSetupRoom(room, reward) {
@@ -4135,6 +4145,42 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var mapBtn = document.querySelector('[data-action="dg-map"]');
     if (mapBtn) mapBtn.className = "btn" + (dg.fl.mapOpen ? " dg-map-on" : "");
   }
+  function dgEndScreenHTML() { /* écran de fin IN-GAME : grand résumé + barre d'XP — l'onglet ne se referme que sur le bouton Terminer */
+    var r = dg.lastResult || (state.dungeon && state.dungeon.lastResult);
+    if (!r) return "";
+    var isFl = dg.mode === "floors";
+    var stats = "";
+    if (isFl) {
+      stats = '<div class="dg-res-grid dg-res-center">' +
+        '<span class="dg-res-stat">🚪 Salles découvertes : <b>' + r.rooms + "</b></span>" +
+        '<span class="dg-res-stat">🏰 Étages terminés : <b>' + (r.floors || 0) + "</b></span>" +
+        '<span class="dg-res-stat">🪙 Pièces gagnées : <b>+' + r.gold + "</b></span>" +
+        (r.xp ? '<span class="dg-res-stat">✨ XP gagnée : <b>+' + r.xp + "</b></span>" : "") +
+        (r.items ? '<span class="dg-res-stat">🎁 Objets de run perdus : <b>' + r.items + "</b></span>" : "") +
+        "</div>";
+    } else {
+      stats = '<div class="dg-res-grid dg-res-center">' +
+        '<span class="dg-res-stat">🚪 Salles purgées : <b>' + r.rooms + "</b></span>" +
+        '<span class="dg-res-stat">⚔️ Monstres tués : <b>' + r.kills + "</b></span>" +
+        '<span class="dg-res-stat">🪙 Pillage : <b>' + (r.retreat ? "+" + r.gold + " en banque" : r.gold + " perdus") + "</b></span>" +
+        "</div>";
+    }
+    return '<div class="panel dg-result dg-endscreen' + (r.retreat ? "" : " dg-result-dead") + '">' +
+      '<h2 class="panel-title">' + (r.retreat ? "🏠 Retraite réussie" : "☠️ Le Château t'a englouti…") + "</h2>" +
+      stats +
+      (r.xp ? dgXpRunHTML(r.xp) : "") +
+      (r.newCombos ? '<div class="dg-end-combos">🎉 <b>Nouveau combo débloqué : ' + esc(dgComboNames(r.newCombos)) + "</b> — il rejoint le choix de ta prochaine partie !</div>" : "") +
+      '<button class="btn btn-big btn-accent" data-action="dg-run-finish">Terminer</button>' +
+      "</div>";
+  }
+  function dungeonFinish() { /* bouton Terminer de l'écran de fin : on prévient l'onglet principal, puis on referme l'onglet */
+    dg.endScreen = false;
+    try { if (window.opener && window.opener.postMessage) window.opener.postMessage({ tq: "castle-end" }, String(location.origin || "*")); } catch (eCf) {}
+    try { window.close(); } catch (eCf2) {}
+    renderCastle(); /* si l'onglet n'a pas pu se refermer : retour à l'accueil avec le bouton Fermer */
+    var cbF = document.getElementById("castle-close-btn");
+    if (cbF) cbF.style.display = "";
+  }
   function dgXpRunHTML(xp) { /* résumé de fin de run : le héros et sa barre d'XP qui se remplit avec le gain de la partie */
     var pal = heroPal();
     var fem = state.hero && state.hero.gender === "femme";
@@ -4920,6 +4966,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "dg-map") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.mapOpen = !dg.fl.mapOpen; dungeonFloorsRender(); } return; }
       if (act === "dg-floor-next") { dungeonFloorNext(); return; }
       if (act === "dg-floor-stay") { dg.phase = "fight"; dungeonFloorsRender(); return; }
+      if (act === "dg-run-finish") { dungeonFinish(); return; }
       if (act === "skill-toggle") { skillToggle(el.getAttribute("data-id")); return; }
       if (act === "dg-test-enter") { castleTestOpen(); return; }
       if (act === "dg-test-weapon") { dgTestWeapon = el.getAttribute("data-weapon") || "baton"; renderAll(); return; }
