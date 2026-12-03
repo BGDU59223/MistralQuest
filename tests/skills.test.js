@@ -198,6 +198,39 @@ describe("skills — pièces (bronze/argent/or) et XP de fin de run", () => {
     assert.equal(d.purse, purse0 + 1, "bronze = 1");
   });
 
+  it("les pièces sont VISIBLES au sol : rendu .dg-coin par tier", () => {
+    const T = app.T, d = startFloors(app);
+    T.setState({ ...T.state(), view: "floors" });
+    T.renderAll();
+    d.entities.push({ t: "slime", x: 6, hp: 0, maxHp: 10, dmg: 1, gold: 2, spd: 1, cd: 0, hurt: 0 });
+    tick(app);
+    T.dungeonFloorsRender();
+    const vp = app.doc.getElementById("dg-viewport");
+    assert.ok(vp, "viewport rendu");
+    assert.equal(vp.querySelectorAll(".dg-coin-bronze").length, 1, "pièce de bronze affichée au sol");
+    assert.equal(vp.querySelectorAll(".dg-coin-gold").length, 0, "pas de fausse pièce d'or");
+  });
+
+  it("fin de run : résumé complet (salles, étages, pièces, XP) + héros et barre d'XP animée", () => {
+    const T = app.T, d = startFloors(app);
+    const boss = d.fl.rooms.find((r) => r.type === "boss");
+    T.floorEnter(boss.id, "L");
+    d.entities.find((e) => e.boss).hp = 0;
+    tick(app);
+    d.purse = 40;
+    T.setState({ ...T.state(), view: "floors" });
+    T.dungeonEnd(true);
+    assert.equal(T.dg().lastResult.floors, 1, "1 étage terminé (boss vaincu)");
+    T.renderAll();
+    const html = app.doc.body.innerHTML;
+    assert.ok(html.includes("Salles découvertes"), "salles découvertes");
+    assert.ok(html.includes("Étages terminés"), "étages terminés");
+    assert.ok(html.includes("Pièces gagnées"), "pièces gagnées");
+    assert.ok(html.includes("XP gagnée"), "XP gagnée");
+    assert.ok(html.includes("dg-xp-hero"), "héros dans le résumé");
+    assert.ok(html.includes("dg-xp-anim"), "barre d'XP qui se remplit");
+  });
+
   it("fin de run : pièces TOUJOURS en banque (mort comprise) + XP = somme triangulaire × étage (+ boss)", () => {
     const T = app.T, d = startFloors(app);
     d.purse = 40;
