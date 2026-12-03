@@ -141,6 +141,7 @@ describe("combopick — pop-up des objets (piédestaux et coffre)", () => {
     const T = app.T, d = T.dg();
     const ped = d.fl.rooms.find((r) => r.type === "ped");
     T.floorEnter(ped.id, "L");
+    d.fl.waves = [];
     d.entities = [];
     tick(app);
     return d;

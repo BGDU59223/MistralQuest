@@ -58,6 +58,7 @@ const PROBE = `
     dungeonFloorsStart: dungeonFloorsStart, dungeonFloorsInit: dungeonFloorsInit, floorEnter: floorEnter,
     dgFloorDist: dgFloorDist, floorGenerate: floorGenerate, floorRoomPlatforms: floorRoomPlatforms,
     dungeonFloorNext: dungeonFloorNext, dungeonFloorCleared: dungeonFloorCleared, dungeonFloorSpawnMonster: dungeonFloorSpawnMonster,
+    dgFloorRoomWaves: dgFloorRoomWaves, dgFloorWaveComp: dgFloorWaveComp, dgFloorSpawnWave: dgFloorSpawnWave, dgSpellCdHeld: dgSpellCdHeld,
     dungeonJumpStart: dungeonJumpStart, dungeonFloorsTick: dungeonFloorsTick,
     dungeonFloorsRender: dungeonFloorsRender, dungeonFloorsHome: dungeonFloorsHome,
     DG_FLOOR_ROOMS: DG_FLOOR_ROOMS, DG_FLOOR_BOSS_DIST: DG_FLOOR_BOSS_DIST,

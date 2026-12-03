@@ -26,13 +26,13 @@ describe("spellsall — catalogue de sorts", () => {
     }
   });
 
-  it("table des recharges : assass 2 s, charge 3 s, jet 4 s, double 7 s... fureur 20 s, visqueuse 30 s", () => {
+  it("table des recharges : assass 2 s, charge 3 s, jet 4 s, double 7 s... visqueuse/intimidation/glace 10 s, devlame 15 s, patinoire 20 s", () => {
     const cds = {};
     for (const id in T.MAGIC_SPELLS) cds[id] = T.MAGIC_SPELLS[id].cd;
     assert.deepEqual(plain(cds), {
-      fureur: 20, jet: 4, intimidation: 20, visqueuse: 30, double: 7, charge: 3, assass: 2,
-      serviteur: 20, glace: 15, jet2: 4, volee: 12, poison: 10, devlame: 25, peau: 10,
-      aimant: 15, meute: 20, patinoire: 15,
+      fureur: 20, jet: 4, intimidation: 10, visqueuse: 10, double: 7, charge: 3, assass: 2,
+      serviteur: 20, glace: 10, jet2: 4, volee: 12, poison: 10, devlame: 15, peau: 10,
+      aimant: 15, meute: 20, patinoire: 20,
     });
   });
 
