@@ -3866,7 +3866,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         if (en.z > 0 || en.zv > 0) {
           en.zv -= (en.t === "miniboss" ? 1500 : 1900) * dt;
           en.z += en.zv * dt;
-          en.x = Math.min(24.3, Math.max(0.7, en.x + (dist > 0 ? 1 : -1) * hopSpd * dt));
+          en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? 1 : -1) * hopSpd * dt)); /* VERS le heros : le signe negatif est essentiel, sinon l'ami saute vers le mur et rebondit sur place */
           if (en.z <= 0) { en.z = 0; en.zv = 0; en.groundT = en.t === "miniboss" ? 0.45 : 0.3; }
         } else if ((en.groundT || 0) > 0) {
           en.groundT = Math.max(0, en.groundT - dt);

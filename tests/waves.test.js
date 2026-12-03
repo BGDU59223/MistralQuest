@@ -166,9 +166,12 @@ describe("waves — Slime sauteur, chauve-souris ralentie, recharge au prochain 
     d.x = 5; d.y = 0; d.hp = 50;
     tick(app, 0.05);
     assert.ok(hop.zv > 0 || hop.z > 0, "il saute");
-    const x0 = hop.x, z0 = hop.z;
-    tick(app, 0.05);
-    assert.ok(hop.x > x0 || hop.z !== z0, "il progresse vers le héros en sautant");
+    const x0 = hop.x;
+    tick(app, 0.05, 6); /* en l'air : il avance */
+    assert.ok(hop.x < x0, "il SAUTE VERS le héros (à gauche), pas vers le mur : " + hop.x.toFixed(1));
+    for (let t = 0; t < 40 && hop.z > 0; t++) tick(app, 0.05); /* il atterrit */
+    tick(app, 0.05, 30);
+    assert.ok(hop.x < x0 - 0.5, "rebond après rebond, il se rapproche du héros : " + hop.x.toFixed(1));
   });
 
   it("la chauve-souris EST ralentie par la Lame visqueuse (bug remonté en partie test)", () => {
