@@ -168,6 +168,40 @@ describe("app — mode ?app=1", () => {
     assert.equal(current.T.state().view, "gamemenu");
   });
 
+  it("Stuff app : carte heros + emplacements a gauche, tuiles objets a droite, tap = fiche avec Equiper/Retirer", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: { ...heroSave(), inventory: ["katana", "casque-fer"], gold: 500 } });
+    current.doc.querySelector('[data-action="cq-gamemenu"]').click();
+    current.doc.querySelector('[data-action="switch-tab"][data-view="stuff"]').click();
+    assert.ok(current.doc.querySelector(".cq-hero-card"), "carte heros absente");
+    assert.ok(current.doc.querySelectorAll(".cq-slot").length === 5, "il faut les 5 emplacements d'equipement");
+    assert.ok(current.doc.querySelector(".cq-hero-stats"), "stats du heros absentes");
+    const tiles = [...current.doc.querySelectorAll(".cq-item-tile")];
+    assert.equal(tiles.length, 2, "il faut une tuile par objet possede");
+    tiles[0].click();
+    const detail = current.doc.querySelector(".cq-item-detail");
+    assert.ok(detail, "fiche detail absente apres tap sur la tuile");
+    assert.ok(detail.textContent.includes("Katana en fer"), "la fiche ne montre pas le bon objet");
+    const eqBtn = detail.querySelector('[data-action="equip-item"]:not([data-unequip])');
+    assert.ok(eqBtn, "bouton Equiper absent de la fiche");
+    eqBtn.click();
+    assert.equal(current.T.state().equipment.arme, "katana", "Equiper n'a rien change");
+    const uneqBtn = current.doc.querySelector('.cq-item-detail [data-action="equip-item"][data-unequip="1"]');
+    assert.ok(uneqBtn, "bouton Retirer absent une fois equipe");
+    current.doc.getElementById("cq-backbtn").click();
+    assert.equal(current.T.state().view, "gamemenu", "le bouton retour doit toujours marcher depuis le Stuff redessine");
+  });
+
+  it("Stuff app, sacoche vide : message + bouton Boutique (le web garde l'ancienne vue Stuff)", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.state().view = "stuff";
+    current.T.renderAll();
+    assert.ok(current.doc.querySelector(".cq-stuff-empty"), "message sacoche vide absent en app");
+    assert.ok(current.doc.querySelector('[data-action="switch-tab"][data-view="shop"]'), "bouton Boutique absent");
+    const web = (() => { current.win.close(); current = loadApp({ url: "http://localhost/", save: heroSave() }); current.T.state().view = "stuff"; current.T.renderAll(); return current; })();
+    assert.ok(web.doc.querySelector(".shop-banner"), "le web doit garder l'ancienne vue Stuff");
+    assert.ok(!web.doc.querySelector(".cq-hero-card"), "pas de carte heros app dans le web");
+  });
+
   it("tap sur la fiche objet/combo = choisir/ramasser (l'accroupi n'existe plus en app)", () => {
     current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
     current.T.dungeonFloorsOpen();
@@ -282,6 +316,58 @@ describe("app — mode ?app=1", () => {
     assert.ok(current.T.dg().rollT > 0, "roulade non declenchee pendant que le stick est tenu");
     touchStart(zBtn, 3, 520, 150);
     assert.ok(true, "le cast Z pendant le stick ne doit pas planter");
+  });
+
+  it("la roulade ne se declenche PLUS sur un tap n'importe ou : uniquement le bouton roulade", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.dungeonFloorsOpen();
+    const win = current.win;
+    const dg = () => current.T.dg();
+    dg().phase = "fight";
+    const arena = current.doc.querySelector("[data-dg-arena]");
+    const rollBtn = current.doc.querySelector("[data-dg-roll]");
+    function touch(el, type, id, x, y) {
+      const evt = new win.Event(type, { bubbles: true, cancelable: true });
+      evt.changedTouches = [{ identifier: id, clientX: x, clientY: y, target: el }];
+      el.dispatchEvent(evt);
+    }
+    touch(arena, "touchstart", 1, 700, 200);
+    touch(arena, "touchend", 1, 700, 200);
+    assert.equal(dg().rollT, 0, "un tap court dans l'arene ne doit plus declencher la roulade");
+    assert.equal(dg().holdMoving, 0, "le relache doit rendre le heros neutre");
+    touch(rollBtn, "touchstart", 2, 500, 200);
+    assert.ok(dg().rollT > 0, "le bouton roulade doit toujours marcher");
+  });
+
+  it("la fiche objet/combo passe DEVANT la zone du joystick : tap sur la fiche = choisir, pas bouger le stick", async () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.dungeonFloorsOpen();
+    const win = current.win;
+    const dg = current.T.dg();
+    const spot = dg.fl.comboSpots && dg.fl.comboSpots[0];
+    assert.ok(spot, "aucune carte combo dans la salle de depart");
+    dg.x = spot.x; dg.y = 10; /* le heros pres de la carte : le tick pose lui-meme le hover et rend la fiche */
+    await new Promise((r) => setTimeout(r, 150));
+    const pop = current.doc.querySelector('[data-action="dg-pop-take"]');
+    assert.ok(pop, "la fiche combo n'est pas rendue avec data-action dg-pop-take");
+    const zone = current.doc.querySelector("[data-dg-stick]");
+    function touchStart(el, id, x, y) {
+      const evt = new win.Event("touchstart", { bubbles: true, cancelable: true });
+      evt.changedTouches = [{ identifier: id, clientX: x, clientY: y, target: el }];
+      el.dispatchEvent(evt);
+    }
+    touchStart(zone, 1, 90, 56);
+    assert.equal(dg.holdMoving, 1, "le pouce tient le stick");
+    touchStart(pop, 2, 120, 90);
+    assert.equal(dg.fl.comboChosen, true, "le tap sur la fiche doit choisir le combo, pas engager le stick");
+  });
+
+  it("les boutons de sort n'ont plus de carre debordant du rond (overlay de recharge arrondi et transparent hors recharge)", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    const src = SOURCE;
+    assert.match(src, /\.dg-ability \.dg-ab-cd \{[^}]*border-radius: inherit/, "l'overlay de recharge doit epouser le rond");
+    assert.match(src, /\.dg-ability \.dg-ab-cd:empty \{ background: transparent/, "l'overlay vide doit etre transparent");
+    assert.match(src, /\.app-mode \.dg-ab-arc \.dg-ability \{[^}]*overflow: hidden/, "le bouton de sort doit clipper ses enfants au rond");
   });
 
   it("la minimap compacte se remplit avec les salles decouvertes de l'etage", async () => {
