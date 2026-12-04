@@ -14,6 +14,12 @@ L'app est déployée automatiquement à chaque push : **https://bgdu59223.github
 
 Ouvrir simplement `mistral-quest.html` dans un navigateur (double-clic). Tout est embarqué : styles, sprites, logique de jeu, sauvegarde localStorage.
 
+## Castle Quest (application mobile)
+
+**https://bgdu59223.github.io/MistralQuest/castle-quest/** — la future app iOS (PWA : jeu mode Étages + Stuff + Boutique + Compétences, contrôles tactiles). Vivre ici : `castle-quest/index.html`, copie indépendante de `mistral-quest.html` au moment de la séparation.
+
+⚠️ **Règle d'isolation** : le développement de l'app se fait UNIQUEMENT dans `castle-quest/`. On ne modifie jamais `mistral-quest.html` pour l'app — les deux fichiers sont des fourches, aucun code partagé, aucune fonctionnalité reportée de l'un vers l'autre sans décision explicite. Les sauvegardes sont distinctes (clés `castle-quest-save-v1` / base IndexedDB propres). L'app web reste déployée à l'URL racine, à l'identique.
+
 ## Tests
 
 ```bash
