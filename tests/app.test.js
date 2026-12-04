@@ -22,6 +22,7 @@ const PROBE = `
     dgStickEngage: dgStickEngage,
     dgStickUpdate: dgStickUpdate,
     dgStickRelease: dgStickRelease,
+    dgFloorPopTake: dgFloorPopTake,
     dungeonEnd: dungeonEnd
   };
 `;
@@ -140,15 +141,43 @@ describe("app — mode ?app=1", () => {
     assert.equal(current.T.dg().mode, "floors");
   });
 
-  it("en fin de run (retraite), l'app revient au menu, pas au vieux hub Etages", () => {
+  it("en fin de run (retraite), le GRAND ecran de resume s'affiche, puis Terminer ramene au menu", () => {
     current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
     current.T.dungeonFloorsOpen();
     assert.ok(current.doc.querySelector(".dg-controls-touch"), "run non demarree");
     current.T.dungeonEnd(true);
     assert.equal(current.T.dg().active, false);
-    assert.equal(current.T.state().view, "gamemenu", "apres une run, on doit etre au menu");
-    assert.ok(current.doc.querySelector(".cq-menu-grid"), "menu 4 tuiles affiche apres la run");
-    assert.ok(current.doc.body.classList.contains("cq-menu"));
+    assert.ok(current.doc.querySelector(".dg-endscreen"), "ecran de resume absent apres la run");
+    assert.ok(current.doc.querySelector('[data-action="dg-run-finish"]'), "bouton Terminer absent");
+    assert.ok(!current.doc.body.classList.contains("cq-sub"), "pas de bouton ◀ Menu sur le resume");
+    current.doc.querySelector('[data-action="dg-run-finish"]').click();
+    assert.equal(current.T.state().view, "gamemenu", "Terminer doit ramener au menu");
+    assert.ok(current.doc.querySelector(".cq-menu-grid"), "menu 4 tuiles affiche apres Terminer");
+  });
+
+  it("les sous-ecrans (Stuff) ont un bouton ◀ Menu qui ramene au menu principal", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    assert.ok(!current.doc.body.classList.contains("cq-sub"), "pas de retour sur l'ecran-titre");
+    current.doc.querySelector('[data-action="cq-gamemenu"]').click();
+    current.doc.querySelector('[data-action="switch-tab"][data-view="stuff"]').click();
+    assert.equal(current.T.state().view, "stuff");
+    assert.ok(current.doc.body.classList.contains("cq-sub"), "classe cq-sub absente sur Stuff");
+    const back = current.doc.getElementById("cq-backbtn");
+    assert.ok(back, "bouton ◀ Menu absent");
+    back.click();
+    assert.equal(current.T.state().view, "gamemenu");
+  });
+
+  it("tap sur la fiche objet/combo = choisir/ramasser (l'accroupi n'existe plus en app)", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.dungeonFloorsOpen();
+    const dg = current.T.dg();
+    const spot = dg.fl.comboSpots && dg.fl.comboSpots[0];
+    assert.ok(spot, "aucune carte combo dans la salle de depart");
+    dg.fl.hover = { kind: "combo", idx: 0 };
+    current.T.dgFloorPopTake();
+    assert.equal(dg.fl.comboChosen, true, "le combo n'a pas ete choisi par le tap sur la fiche");
+    assert.ok(dg.fl.comboSpots === null, "les cartes combo auraient du disparaitre");
   });
 
   it("exactement 4 onglets : Etages, Stuff, Boutique, Competences", () => {
@@ -212,7 +241,7 @@ describe("app — mode ?app=1", () => {
     assert.ok(!current.doc.querySelector(".dg-controls-touch [data-dg-dir]"), "boutons directionnels clavier visibles en mode tactile");
   });
 
-  it("le joystick pilote tout : gauche/droite, HAUT = attaque vers le haut, BAS = accroupi, relache = neutre", () => {
+  it("le joystick pilote tout : gauche/droite, HAUT = attaque vers le haut (diagonales OK), pas de bas, relache = neutre", () => {
     current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
     current.T.dungeonFloorsOpen();
     const dg = () => current.T.dg();
@@ -224,9 +253,11 @@ describe("app — mode ?app=1", () => {
     current.T.dgStickUpdate(56, 56 - 30);
     assert.equal(dg().upHeld, true, "pouce en haut = attaque vers le haut");
     assert.equal(dg().holdMoving, 0, "axe vertical seul : pas de deplacement");
+    current.T.dgStickUpdate(56 - 20, 56 - 30);
+    assert.equal(dg().holdMoving, -1, "diagonale haut-gauche : on continue de courir a gauche");
+    assert.equal(dg().upHeld, true, "diagonale haut-gauche : on frappe vers le haut en marchant");
     current.T.dgStickUpdate(56, 56 + 30);
-    assert.equal(dg().downHeld, true, "pouce en bas = accroupi");
-    assert.equal(dg().upHeld, false, "on ne reste pas en attaque haute en descendant");
+    assert.equal(dg().downHeld, false, "le BAS ne fait plus rien : l'accroupi est abandonne en app");
     current.T.dgStickRelease();
     assert.equal(dg().holdMoving, 0);
     assert.equal(dg().upHeld, false);
