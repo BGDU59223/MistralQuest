@@ -525,7 +525,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   /* Icône d'aptitude façon LoL : tuile roulade avec touche affichée, grisée pendant la recharge avec décompte en direct.
      idée en réserve : des slots de sorts achetables/customisables viendront se greffer à côté de cette tuile (≠ pouvoirs de fin de run, issue #3). */
   .dg-ability { position: relative; width: 54px; height: 54px; min-width: 54px; padding: 0; font-size: 24px; line-height: 1; image-rendering: pixelated; }
-  .dg-ability .dg-ab-cd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: #fff; background: rgba(8,10,16,.62); pointer-events: none; }
+  .dg-ability .dg-ab-cd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: #fff; background: rgba(8,10,16,.62); border-radius: inherit; pointer-events: none; }
+  .dg-ability .dg-ab-cd:empty { background: transparent; } /* pas d'assombrissement hors recharge : le carre debordait du rond en app */
   .dg-ability.dg-ab-cd-on { filter: grayscale(1) brightness(.55); cursor: not-allowed; }
   .dg-ab-key { display: block; font-size: 9px; color: var(--muted); text-align: center; margin-top: 2px; }
   .dg-arrow { position: absolute; font-size: 14px; z-index: 4; pointer-events: none; color: #e8e3d0; filter: drop-shadow(0 0 3px rgba(63,167,255,.6)); }
@@ -648,7 +649,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .app-mode .dg-stick-thumb { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(255,255,255,.30); pointer-events: none; }
   .app-mode .dg-jump-btn { position: absolute; right: calc(20px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); width: 92px; height: 92px; min-width: 92px; padding: 0; border-radius: 50%; font-size: 36px; pointer-events: auto; opacity: .68; touch-action: none; }
   .app-mode .dg-ab-arc { position: absolute; display: flex; pointer-events: auto; }
-  .app-mode .dg-ab-arc .dg-ability { width: 56px; height: 56px; min-width: 56px; padding: 0; border-radius: 50%; font-size: 24px; opacity: .68; }
+  .app-mode .dg-ab-arc .dg-ability { width: 56px; height: 56px; min-width: 56px; padding: 0; border-radius: 50%; font-size: 24px; opacity: .68; overflow: hidden; }
   .app-mode .dg-ab-arc .dg-ab-key { display: none; }
   .app-mode .dg-ab-roll { right: calc(132px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
   .app-mode .dg-ab-z { right: calc(118px + env(safe-area-inset-right)); bottom: calc(104px + env(safe-area-inset-bottom)); }
@@ -669,6 +670,32 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .app-mode .shop-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
   .app-mode .shop-card { padding: 10px 12px; }
   .app-mode .skill-card { padding: 12px; }
+  /* Stuff app : carte heros a gauche (portrait + stats + emplacements), tuiles objets a droite, tap = fiche detail */
+  .cq-stuff-wrap { display: flex; gap: 14px; align-items: flex-start; justify-content: center; padding: 14px; padding-top: calc(12px + env(safe-area-inset-top)); max-width: 1100px; margin: 0 auto; width: 100%; box-sizing: border-box; flex-wrap: wrap; }
+  .cq-hero-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; min-width: 250px; max-width: 300px; flex: 1; }
+  .cq-hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 10px; color: var(--muted); width: 100%; }
+  .cq-hero-stats b { color: var(--text); float: right; }
+  .cq-hero-slots { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+  .cq-slot { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; padding: 8px 10px; font-family: "Press Start 2P", monospace; font-size: 9px; background: rgba(255,255,255,.04); border: 1.5px solid rgba(255,255,255,.14); border-radius: 8px; color: var(--text); cursor: pointer; }
+  .cq-slot-sel { border-color: var(--accent); }
+  .cq-slot-ico { font-size: 16px; }
+  .cq-slot-txt { display: flex; flex-direction: column; gap: 3px; font-size: 9px; }
+  .cq-slot-txt b { font-size: 7px; color: var(--muted); font-weight: normal; }
+  .cq-slot-txt i { color: var(--muted); }
+  .cq-stuff-right { flex: 2; display: flex; flex-direction: column; gap: 12px; min-width: 280px; }
+  .cq-item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+  .cq-item-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 6px; font-family: "Press Start 2P", monospace; background: var(--card); border: 2px solid var(--accent-dark); border-radius: 8px; color: var(--text); cursor: pointer; }
+  .cq-tile-sel { border-color: var(--accent); }
+  .cq-tile-eq { border-style: dashed; }
+  .cq-tile-ico { font-size: 22px; }
+  .cq-tile-name { font-size: 8px; line-height: 1.5; text-align: center; }
+  .cq-tile-eqtag { position: absolute; top: 3px; right: 5px; font-size: 9px; }
+  .cq-item-detail { padding: 12px 14px; }
+  .cq-det-name { font-size: 12px; color: var(--accent); margin: 5px 0; }
+  .cq-det-desc { font-size: 10px; color: var(--muted); margin-bottom: 7px; }
+  .cq-det-stats { font-size: 9px; margin-bottom: 12px; }
+  .cq-det-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cq-stuff-empty { text-align: center; padding: 24px; }
   .cq-menu-screen { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; padding: 24px; box-sizing: border-box; }
   .cq-menu-title { font-family: "Press Start 2P", "VT323", monospace; font-size: 30px; letter-spacing: 2px; color: #ff7000; text-shadow: 0 0 18px rgba(255,112,0,.5); margin: 0; }
   .cq-menu-title em { font-style: normal; color: #e8e3d0; }
@@ -2329,6 +2356,81 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function appEndScreenHTML() { /* app : le GRAND ecran de resume (tete du heros, barre d'XP animee, salles, or) s'affiche DANS la page avant de revenir au menu */
     return '<div class="cq-endscreen-wrap">' + dgEndScreenHTML() + "</div>";
   }
+  var appStuffSel = null; /* objet selectionne dans le Stuff de l'app : sa fiche detail s'affiche sous la grille */
+  function cqSlotIcon(slot) { return ({ arme: "\u2694\ufe0f", armure: "\ud83d\udee1\ufe0f", tete: "\ud83c\udfa9", accessoire: "\ud83d\udc8d", pieds: "\ud83e\udd7e" })[slot] || "\ud83c\udf92"; }
+  function appStuffStatLine(it) {
+    var st = DG_GEAR[it.id] || {}, bits = [];
+    if (st.atk) bits.push("\u2694\ufe0f attaque +" + st.atk);
+    if (st.len) bits.push("\ud83d\udccf longueur " + st.len);
+    if (st.as) bits.push("\u26a1 vitesse d\u2019attaque +" + st.as + "%");
+    if (st.hp) bits.push("\u2764\ufe0f PV +" + st.hp);
+    if (st.def) bits.push("\ud83d\udee1\ufe0f def +" + st.def);
+    if (st.spd) bits.push("\ud83d\udc5f spd +" + st.spd);
+    if (st.loot) bits.push("\ud83e\ude99 loot +" + st.loot + "%");
+    return bits.join(" \u00b7 ");
+  }
+  function appStuffHTML() { /* Stuff de l'app : carte heros (portrait + stats + emplacements) a gauche, tuiles objets a droite, tap = fiche detail Equiper/Retirer */
+    var gs = gearStats();
+    var pal = heroPal();
+    var fem = state.hero && state.hero.gender === "femme";
+    var stage = '<div class="hero-stage" style="width:64px;height:112px">'
+      + '<div class="hero-layer" style="z-index:0;bottom:7px">' + spriteHTML(HERO_CAPE, "4px", pal) + "</div>"
+      + '<div class="hero-layer" style="z-index:1;bottom:0">' + spriteHTML(fem ? BODY_F : BODY_M, "4px", pal) + "</div>"
+      + (state.equipment.pieds ? '<div class="hero-layer" style="z-index:2;bottom:0">' + spriteHTML(BOOTS_L, "4px", pal) + "</div>" : "")
+      + (state.equipment.armure ? '<div class="hero-layer" style="z-index:3;bottom:0">' + spriteHTML(ARMOR_L, "4px", pal) + "</div>" : "")
+      + (state.equipment.arme ? '<div class="hero-layer" style="z-index:3;bottom:0">' + spriteHTML(WEAPON_L, "4px", weaponPal()) + "</div>" : "")
+      + (state.equipment.tete ? '<div class="hero-layer" style="z-index:4;bottom:0">' + spriteHTML(HELMET_L, "4px", pal) + "</div>" : "")
+      + "</div>";
+    var cl = CLASSES[(state.hero && state.hero.cls) || "guerrier"];
+    var slots = EQUIP_SLOTS.map(function (sl) {
+      var it = state.equipment[sl[0]] ? shopById(state.equipment[sl[0]]) : null;
+      return '<button class="cq-slot' + (it && appStuffSel === it.id ? " cq-slot-sel" : "") + '" data-action="cq-stuff-slot" data-slot="' + sl[0] + '">' +
+        '<span class="cq-slot-ico">' + cqSlotIcon(sl[0]) + "</span>" +
+        '<span class="cq-slot-txt"><b>' + sl[1] + "</b>" + (it ? esc(it.name) : "<i>vide</i>") + "</span></button>";
+    }).join("");
+    var heroCard = '<div class="panel cq-hero-card">' +
+      '<h2 class="panel-title">' + cl.icon + " " + esc(state.hero ? state.hero.name : "H\u00e9ros") + "</h2>" +
+      stage +
+      '<div class="cq-hero-stats">' +
+      '<span>\u2694\ufe0f Attaque <b>' + (3 + gs.atk) + "</b></span>" +
+      '<span>\ud83d\udccf Longueur <b>' + (gs.len || 4) + "</b></span>" +
+      '<span>\u26a1 Vit. att <b>+' + gs.as + "%</b></span>" +
+      '<span>\u2764\ufe0f PV <b>' + (20 + gs.hp) + "</b></span>" +
+      '<span>\ud83d\udee1\ufe0f D\u00e9f <b>' + gs.def + "</b></span>" +
+      '<span>\ud83d\udc5f Vitesse <b>+' + gs.spd + "</b></span>" +
+      '<span>\ud83e\ude99 Loot <b>+' + gs.loot + "%</b></span>" +
+      "</div>" +
+      '<div class="cq-hero-slots">' + slots + "</div>" +
+      "</div>";
+    var owned = SHOP_ITEMS.filter(function (it) { return it.type === "gear" && state.inventory.indexOf(it.id) !== -1; });
+    if (appStuffSel && !owned.some(function (it) { return it.id === appStuffSel; })) appStuffSel = null;
+    var tiles = owned.map(function (it) {
+      var eq = state.equipment[it.slot] === it.id;
+      return '<button class="cq-item-tile' + (eq ? " cq-tile-eq" : "") + (appStuffSel === it.id ? " cq-tile-sel" : "") + '" data-action="cq-stuff-sel" data-item="' + it.id + '">' +
+        '<span class="cq-tile-ico">' + cqSlotIcon(it.slot) + "</span>" +
+        '<span class="cq-tile-name">' + esc(it.name) + "</span>" +
+        (eq ? '<span class="cq-tile-eqtag">\u2705</span>' : "") +
+        "</button>";
+    }).join("");
+    var detail = "";
+    var selIt = appStuffSel ? shopById(appStuffSel) : null;
+    if (selIt) {
+      var eq2 = state.equipment[selIt.slot] === selIt.id;
+      detail = '<div class="panel cq-item-detail">' +
+        '<span class="rarity-tag rarity-' + selIt.rarity + '">' + selIt.rarity.toUpperCase() + "</span>" +
+        '<div class="cq-det-name">' + esc(selIt.name) + "</div>" +
+        '<div class="cq-det-desc">' + esc(selIt.desc) + "</div>" +
+        '<div class="cq-det-stats">' + appStuffStatLine(selIt) + "</div>" +
+        '<div class="cq-det-actions">' + (eq2
+          ? '<button class="btn" disabled>\u2705 \u00c9quip\u00e9</button><button class="btn btn-danger" data-action="equip-item" data-item="' + selIt.id + '" data-unequip="1">Retirer</button>'
+          : '<button class="btn btn-accent" data-action="equip-item" data-item="' + selIt.id + '">\u00c9quiper</button>') +
+        "</div></div>";
+    }
+    var right = owned.length
+      ? '<div class="cq-stuff-right"><div class="cq-item-grid">' + tiles + "</div>" + detail + "</div>"
+      : '<div class="panel cq-stuff-empty"><p>Sacoche vide \u2014 file d\u00e9penser ton or \u00e0 la boutique \ud83d\uded2</p><button class="btn btn-accent" data-action="switch-tab" data-view="shop">\ud83d\uded2 Boutique</button></div>';
+    return '<div class="cq-stuff-wrap">' + heroCard + right + "</div>";
+  }
   function viewHTML() {
     if (isAppMode() && dg.endScreen && !dg.active) return appEndScreenHTML();
     if (state.view === "menu") return appMenuHTML();
@@ -2338,7 +2440,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (state.view === "skills") return skillsView();
     if (state.view === "castletest") return castleTestView();
     if (state.view === "shop") return shopView();
-    if (state.view === "stuff") return stuffView();
+    if (state.view === "stuff") return isAppMode() ? appStuffHTML() : stuffView();
     if (state.view === "magic") return magicView();
     return state.boardMode === "secondaire" ? recurringView() : boardView();
   }
@@ -5196,7 +5298,6 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   document.addEventListener("mouseup", function () { dg.holdMoving = 0; dg.jumpHeld = false; dg.downHeld = false; dg.upHeld = false; });
   /* — Contrôles tactiles (mobile) : moitié gauche/droite de la salle = déplacement, bouton ⚔️ = coup */
   var dgMoveTouch = null;
-  var dgTouchT0 = 0;
   function dgArenaEl() { return document.querySelector("[data-dg-arena]"); }
   function dgTouchDir(clientX) {
     var vp = dgArenaEl();
@@ -5246,16 +5347,25 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (tgt && tgt.closest && tgt.closest("[data-dg-down]")) {
         e.preventDefault(); dgDownTouch = t.identifier; dg.downHeld = true; continue;
       }
+      if (tgt && tgt.closest && tgt.closest('[data-action="dg-pop-take"]')) {
+        e.preventDefault(); dgFloorPopTake(); continue;
+      }
       if (tgt && tgt.closest && tgt.closest("[data-dg-stick]")) {
+        /* la zone du stick couvre 46 % de l'ecran et passe au-dessus de la fiche (le viewport est transforme = contexte d'empilement) :
+           si un element interactif (fiche objet/combo, porte...) se trouve SOUS le doigt, il prime sur le joystick */
+        var under = document.elementsFromPoint ? document.elementsFromPoint(t.clientX, t.clientY) : [];
+        var hitAct = null;
+        for (var u = 0; u < under.length; u++) {
+          var elu = under[u];
+          if (elu && elu.getAttribute && elu.getAttribute("data-action") && !(elu.closest && elu.closest("[data-dg-stick]"))) { hitAct = elu; break; }
+        }
+        if (hitAct) { e.preventDefault(); hitAct.click(); continue; }
         e.preventDefault();
         dgStickTouch = t.identifier;
         var zoneS = tgt.closest("[data-dg-stick]");
         dgStickEngage(t.clientX, t.clientY, zoneS);
         dgStickUpdate(t.clientX, t.clientY);
         continue;
-      }
-      if (tgt && tgt.closest && tgt.closest('[data-action="dg-pop-take"]')) {
-        e.preventDefault(); dgFloorPopTake(); continue;
       }
       if (tgt && tgt.closest && tgt.closest("[data-dg-roll]")) {
         e.preventDefault(); dungeonRoll(); continue; /* multi-touch : iOS ne synthétise pas de click tant qu'un autre doigt (le joystick) est posé */
@@ -5270,7 +5380,6 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (tgt && tgt.closest && tgt.closest("[data-dg-arena]")) {
         e.preventDefault();
         dgMoveTouch = t.identifier;
-        dgTouchT0 = Date.now();
         dg.holdMoving = dgTouchDir(t.clientX);
       }
     }
@@ -5291,8 +5400,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     for (var i = 0; i < e.changedTouches.length; i++) {
       var id = e.changedTouches[i].identifier;
       if (id === dgMoveTouch) {
-        if (Date.now() - dgTouchT0 < 250) dungeonRoll(); /* tap court = roulade */
-        dgMoveTouch = null; dg.holdMoving = 0;
+        dgMoveTouch = null; dg.holdMoving = 0; /* la roulade ne se declenche QUE sur son bouton (retour test iPhone : le tap court partout activait la roulade) */
       }
       if (id === dgStickTouch) dgStickRelease();
       if (id === dgJumpTouch) { dgJumpTouch = null; dg.jumpHeld = false; }
@@ -5354,6 +5462,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "cq-gamemenu") { state.view = "gamemenu"; saveState(); renderAll(); return; }
       if (act === "dg-run-finish") { if (isAppMode()) { dg.endScreen = false; state.view = "gamemenu"; saveState(); renderAll(); } return; } /* app : Terminer ferme le resume et revient au menu ; en fenetre castle, le onclick dedie s'en charge */
       if (act === "dg-pop-take") { dgFloorPopTake(); return; }
+      if (act === "cq-stuff-sel") { appStuffSel = el.getAttribute("data-item"); renderAll(); return; }
+      if (act === "cq-stuff-slot") { var eqSlot = state.equipment[el.getAttribute("data-slot")]; if (eqSlot) { appStuffSel = eqSlot; renderAll(); } return; }
       if (act === "cq-floors") { dungeonFloorsOpen(); return; } /* tuile/onglet Étages : la partie démarre DIRECTEMENT */
       if (act === "cq-menu-back") { state.view = "menu"; saveState(); renderAll(); return; }
       if (act === "switch-tab") {
