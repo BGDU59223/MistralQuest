@@ -16,7 +16,7 @@ Ouvrir simplement `mistral-quest.html` dans un navigateur (double-clic). Tout es
 
 ## Castle Quest (application mobile)
 
-**https://bgdu59223.github.io/MistralQuest/castle-quest/** — la future app iOS (PWA : jeu mode Étages + Stuff + Boutique + Compétences, contrôles tactiles). Vivre ici : `castle-quest/index.html`, copie indépendante de `mistral-quest.html` au moment de la séparation.
+**https://bgdu59223.github.io/MistralQuest/castle-quest/?app=1** — l'app iPhone (PWA) : s'ouvrir dans Safari puis « Partager → Sur l'écran d'accueil ». Mode app : 4 onglets (🧭 Étages / 🎒 Stuff / 🛒 Boutique / 🧠 Compétences), jeu plein écran en paysage, joystick virtuel + boutons d'action à 70 % d'opacité, écran de rotation si le téléphone est en portrait. Vivre ici : `castle-quest/index.html`, fourche indépendante de `mistral-quest.html` (icônes régénérables avec `node castle-quest/gen-icons.mjs`).
 
 ⚠️ **Règle d'isolation** : le développement de l'app se fait UNIQUEMENT dans `castle-quest/`. On ne modifie jamais `mistral-quest.html` pour l'app — les deux fichiers sont des fourches, aucun code partagé, aucune fonctionnalité reportée de l'un vers l'autre sans décision explicite. Les sauvegardes sont distinctes (clés `castle-quest-save-v1` / base IndexedDB propres). L'app web reste déployée à l'URL racine, à l'identique.
 

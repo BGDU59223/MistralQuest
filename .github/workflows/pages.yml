@@ -42,9 +42,9 @@ jobs:
         uses: actions/checkout@v4
       - name: Prepare site
         run: |
-          mkdir -p site/castle-quest
+          mkdir -p site
           cp mistral-quest.html site/index.html
-          cp castle-quest/index.html site/castle-quest/index.html
+          cp -r castle-quest site/castle-quest
       - name: Setup Pages
         uses: actions/configure-pages@v5
         with:
