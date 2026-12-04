@@ -113,12 +113,29 @@ describe("app — PWA (manifest, icones, balises iOS)", () => {
 });
 
 describe("app — mode ?app=1", () => {
-  it("classe app-mode posee, vue par defaut = etages", () => {
+  it("classe app-mode posee, vue par defaut = ecran-titre menu", () => {
     current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
     assert.equal(current.T.isAppMode(), true);
     assert.ok(current.doc.body.classList.contains("app-mode"));
-    assert.equal(current.T.state().view, "floors");
+    assert.equal(current.T.state().view, "menu");
+    assert.ok(current.doc.body.classList.contains("cq-menu"), "body sans classe cq-menu sur l'ecran-titre");
     assert.equal(current.T.SAVE_KEY, "castle-quest-save-v1");
+  });
+
+  it("l'ecran-titre affiche CASTLE QUEST + Lancer le jeu, puis le menu a 4 options avec retour", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    const title = current.doc.querySelector(".cq-menu-title");
+    assert.ok(title && /CASTLE/i.test(title.textContent), "titre du menu absent");
+    const start = current.doc.querySelector('[data-action="cq-gamemenu"]');
+    assert.ok(start, "bouton Lancer le jeu absent");
+    start.click();
+    assert.equal(current.T.state().view, "gamemenu");
+    const tiles = [...current.doc.querySelectorAll(".cq-menu-tile")].map((t) => t.getAttribute("data-view")).sort();
+    assert.deepEqual(tiles, ["floors", "shop", "skills", "stuff"], "le menu doit proposer Etages/Stuff/Boutique/Competences");
+    const back = current.doc.querySelector('[data-action="cq-menu-back"]');
+    assert.ok(back, "bouton retour ecran-titre absent");
+    back.click();
+    assert.equal(current.T.state().view, "menu");
   });
 
   it("exactement 4 onglets : Etages, Stuff, Boutique, Competences", () => {
@@ -201,6 +218,26 @@ describe("app — mode ?app=1", () => {
     assert.equal(dg().holdMoving, 0);
     assert.equal(dg().upHeld, false);
     assert.equal(dg().downHeld, false);
+  });
+
+  it("multi-touch : roulade et sorts se declenchent PENDANT que le pouce tient le joystick", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.dungeonFloorsOpen();
+    const win = current.win;
+    const zone = current.doc.querySelector("[data-dg-stick]");
+    const rollBtn = current.doc.querySelector("[data-dg-roll]");
+    const zBtn = current.doc.querySelector('[data-dg-ab="z"]');
+    function touchStart(el, id, x, y) {
+      const evt = new win.Event("touchstart", { bubbles: true, cancelable: true });
+      evt.changedTouches = [{ identifier: id, clientX: x, clientY: y, target: el }];
+      el.dispatchEvent(evt);
+    }
+    touchStart(zone, 1, 90, 56);
+    assert.equal(current.T.dg().holdMoving, 1, "le stick est tenu (pouce a droite)");
+    touchStart(rollBtn, 2, 500, 200);
+    assert.ok(current.T.dg().rollT > 0, "roulade non declenchee pendant que le stick est tenu");
+    touchStart(zBtn, 3, 520, 150);
+    assert.ok(true, "le cast Z pendant le stick ne doit pas planter");
   });
 
   it("la minimap compacte se remplit avec les salles decouvertes de l'etage", async () => {

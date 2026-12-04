@@ -643,8 +643,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .app-mode .dg-viewport.dg-vp-floors { height: 430px; max-height: none; }
   .app-mode .dg-hint { display: none; }
   .app-mode .dg-controls-touch { position: fixed; inset: 0; z-index: 40; display: block; background: transparent; border: none; box-shadow: none; padding: 0; pointer-events: none; }
-  .app-mode .dg-stick-zone { position: absolute; left: 0; bottom: 0; width: 44%; height: 62%; pointer-events: auto; touch-action: none; }
-  .app-mode .dg-stick-base { position: absolute; width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.15); left: calc(34px + env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); top: auto; }
+  .app-mode .dg-stick-zone { position: absolute; left: 0; top: 0; width: 46%; height: 64%; pointer-events: auto; touch-action: none; }
+  .app-mode .dg-stick-base { position: absolute; width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.15); left: calc(16px + env(safe-area-inset-left)); top: calc(76px + env(safe-area-inset-top)); bottom: auto; }
   .app-mode .dg-stick-thumb { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(255,255,255,.30); pointer-events: none; }
   .app-mode .dg-jump-btn { position: absolute; right: calc(20px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); width: 92px; height: 92px; min-width: 92px; padding: 0; border-radius: 50%; font-size: 36px; pointer-events: auto; opacity: .68; touch-action: none; }
   .app-mode .dg-ab-arc { position: absolute; display: flex; pointer-events: auto; }
@@ -658,6 +658,23 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .app-mode .dg-minimap .dgmap-grid { display: grid; gap: 2px; }
   .app-mode .dg-minimap .dgmap-cell { width: 11px; height: 11px; }
   .app-mode .dg-minimap .dgmap-cell.dgmap-boss::after, .app-mode .dg-minimap .dgmap-cell.dgmap-start::after, .app-mode .dg-minimap .dgmap-cell.dgmap-loot::after { font-size: 8px; }
+  body.app-mode.dg-run .dg-pop { top: 48px; bottom: auto; } /* la fiche objet/combo passe SOUS la pill d'étage, plus devant le héros */
+  body.app-mode.cq-menu .topbar, body.app-mode.cq-menu .tabs { display: none; }
+  body.app-mode.cq-menu main#main { overflow: auto; }
+  .cq-menu-screen { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; padding: 24px; box-sizing: border-box; }
+  .cq-menu-title { font-family: "Press Start 2P", "VT323", monospace; font-size: 30px; letter-spacing: 2px; color: #ff7000; text-shadow: 0 0 18px rgba(255,112,0,.5); margin: 0; }
+  .cq-menu-title em { font-style: normal; color: #e8e3d0; }
+  .cq-menu-title2 { font-family: "Press Start 2P", "VT323", monospace; font-size: 15px; letter-spacing: 2px; color: #ff7000; margin: 0 0 4px; }
+  .cq-menu-title2 em { font-style: normal; color: #e8e3d0; }
+  .cq-menu-sub { color: var(--muted); font-size: 13px; margin: 0; }
+  .cq-menu-start { font-size: 15px; padding: 15px 36px; }
+  .cq-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(150px, 250px)); gap: 14px; }
+  .cq-menu-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; background: rgba(255,255,255,.04); border: 2px solid #000; border-radius: 14px; padding: 18px 12px; color: #e8e3d0; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.5); font: inherit; }
+  .cq-menu-tile:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.5); }
+  .cq-menu-icon { font-size: 30px; }
+  .cq-menu-name { font-weight: 700; font-size: 14px; }
+  .cq-menu-sub2 { font-size: 10px; color: var(--muted); }
+  .cq-menu-back { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); font-family: "Press Start 2P", monospace; font-size: 11px; padding: 9px 12px; }
 </style>
 </head>
 <body>
@@ -1521,7 +1538,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     return q;
   }
   var APP_TABS = [["floors", "\ud83e\udded \u00c9tages"], ["stuff", "\ud83c\udf92 Stuff"], ["shop", "\ud83d\uded2 Boutique"], ["skills", "\ud83e\udde0 Comp\u00e9tences"]];
-  var APP_VIEWS = ["floors", "stuff", "shop", "skills"];
+  var APP_VIEWS = ["menu", "gamemenu", "floors", "stuff", "shop", "skills"];
   var CASTLE_LOGO = [
     "................",
     "................",
@@ -2280,7 +2297,28 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }).join("");
     return '<h2 class="panel-title">ARCHIVE (' + list.length + ')</h2>' + rows;
   }
+  function appMenuHTML() { /* écran-titre de l'app : logo + Lancer le jeu, comme un menu de jeu vidéo */
+    return '<div class="cq-menu-screen">' +
+      '<div class="cq-menu-logo">' + spriteHTML(CASTLE_LOGO, "7px", CASTLE_PAL) + "</div>" +
+      '<h1 class="cq-menu-title">CASTLE <em>QUEST</em></h1>' +
+      '<p class="cq-menu-sub">Le donjon t’attend, héros.</p>' +
+      '<button class="btn btn-big btn-accent cq-menu-start" data-action="cq-gamemenu">▶ LANCER LE JEU</button>' +
+      "</div>";
+  }
+  function appGameMenuHTML() { /* menu principal : les 4 modes de l'app */
+    return '<div class="cq-menu-screen">' +
+      '<button class="btn cq-menu-back" data-action="cq-menu-back" title="Retour à l’écran-titre">◀</button>' +
+      '<h2 class="cq-menu-title2">CASTLE <em>QUEST</em></h2>' +
+      '<div class="cq-menu-grid">' +
+      '<button class="cq-menu-tile" data-action="switch-tab" data-view="floors"><span class="cq-menu-icon">🧭</span><span class="cq-menu-name">Étages</span><span class="cq-menu-sub2">Explorer le château</span></button>' +
+      '<button class="cq-menu-tile" data-action="switch-tab" data-view="stuff"><span class="cq-menu-icon">🎒</span><span class="cq-menu-name">Stuff</span><span class="cq-menu-sub2">Ton équipement</span></button>' +
+      '<button class="cq-menu-tile" data-action="switch-tab" data-view="shop"><span class="cq-menu-icon">🛒</span><span class="cq-menu-name">Boutique</span><span class="cq-menu-sub2">Armes, armures, magie</span></button>' +
+      '<button class="cq-menu-tile" data-action="switch-tab" data-view="skills"><span class="cq-menu-icon">🧠</span><span class="cq-menu-name">Compétences</span><span class="cq-menu-sub2">Slots de héros</span></button>' +
+      "</div></div>";
+  }
   function viewHTML() {
+    if (state.view === "menu") return appMenuHTML();
+    if (state.view === "gamemenu") return appGameMenuHTML();
     if (state.view === "dungeon") return dungeonView();
     if (state.view === "floors") return dg.active ? dungeonRunHTML() : dungeonFloorsHome();
     if (state.view === "skills") return skillsView();
@@ -5195,6 +5233,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         dgStickUpdate(t.clientX, t.clientY);
         continue;
       }
+      if (tgt && tgt.closest && tgt.closest("[data-dg-roll]")) {
+        e.preventDefault(); dungeonRoll(); continue; /* multi-touch : iOS ne synthétise pas de click tant qu'un autre doigt (le joystick) est posé */
+      }
+      var abT = tgt && tgt.closest && tgt.closest("[data-dg-ab]");
+      if (abT) {
+        e.preventDefault(); dungeonCast(abT.getAttribute("data-dg-ab") || "z"); continue; /* pareil pour les sorts Z/E/R */
+      }
       if (dg.phase !== "fight") continue; /* phase "choose"/carte : les taps passent aux boutons */
       if (tgt && tgt.closest && tgt.closest(".dg-mapover")) continue;
       if (tgt && tgt.closest && tgt.closest("[data-dg-minimap]")) continue; /* la minimap ne déplace pas le héros */
@@ -5238,7 +5283,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (isCastleWin()) { renderCastle(); return; } /* onglet plein ecran du Chateau : aucun chrome de l'app */
     document.getElementById("tabs").innerHTML = tabsHTML();
     document.getElementById("main").innerHTML = viewHTML();
-    if (isAppMode()) document.body.classList.toggle("dg-run", !!dg.active); /* en run : topbar/tabs masques, arene plein ecran */
+    if (isAppMode()) {
+      document.body.classList.toggle("dg-run", !!dg.active); /* en run : topbar/tabs masques, arene plein ecran */
+      document.body.classList.toggle("cq-menu", state.view === "menu" || state.view === "gamemenu"); /* ecrans de menu : chrome de l'app masque */
+    }
     document.getElementById("hud-level").textContent = "⭐ Niveau " + state.level;
     document.getElementById("hud-gold").textContent = "🪙 " + state.gold;
     document.getElementById("hud-streak").textContent = "🔥 Série " + state.streak + " j";
@@ -5278,6 +5326,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (el) {
       var act = el.getAttribute("data-action");
       if (act === "close-modal") { closeModal(); syncAddDrafts(); return; }
+      if (act === "cq-gamemenu") { state.view = "gamemenu"; saveState(); renderAll(); return; }
+      if (act === "cq-menu-back") { state.view = "menu"; saveState(); renderAll(); return; }
       if (act === "switch-tab") {
         var nv = el.getAttribute("data-view");
         if (nv === "recurring") { nv = "board"; state.boardMode = "secondaire"; }
@@ -6242,7 +6292,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     document.body.classList.add("app-mode");
     document.getElementById("logo").innerHTML = spriteHTML(CASTLE_LOGO, "3px", CASTLE_PAL);
     var bn = document.querySelector(".brand-name"); if (bn) bn.innerHTML = "CASTLE <em>QUEST</em>";
-    if (APP_VIEWS.indexOf(state.view) === -1) state.view = "floors";
+    if (APP_VIEWS.indexOf(state.view) === -1) state.view = "menu";
+    state.view = "menu"; /* l'app démarre toujours sur l'écran-titre, comme un vrai jeu */
     initRotateGuard();
   } else {
     document.getElementById("logo").innerHTML = spriteHTML(LOGO, "3px");
