@@ -18,7 +18,10 @@ const PROBE = `
     SAVE_KEY: SAVE_KEY,
     isAppMode: isAppMode,
     dungeonFloorsOpen: dungeonFloorsOpen,
-    renderAll: renderAll
+    renderAll: renderAll,
+    dgStickEngage: dgStickEngage,
+    dgStickUpdate: dgStickUpdate,
+    dgStickRelease: dgStickRelease
   };
 `;
 const INIT_MARK = "if (isTimerWin()) { initTimerWindow(); return; }";
@@ -162,18 +165,51 @@ describe("app — mode ?app=1", () => {
     assert.equal(current.T.state().view, "floors");
   });
 
-  it("la run affiche les controles tactiles : joystick + saut + haut + accroupi + roulade + sorts Z/E", () => {
+  it("la run affiche l'overlay Wild Rift : joystick + gros saut + arc roulade/Z/E + minimap, SANS boutons haut/bas (auto-attaque)", () => {
     current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
     current.T.dungeonFloorsOpen();
-    assert.ok(current.doc.querySelector(".dg-controls-touch"), "barre de controles tactile absente");
-    assert.ok(current.doc.querySelector("[data-dg-stick] .dg-stick-thumb"), "joystick absent");
-    assert.ok(current.doc.querySelector("[data-dg-jump]"), "bouton saut absent");
-    assert.ok(current.doc.querySelector("[data-dg-up]"), "bouton coup vers le haut absent");
-    assert.ok(current.doc.querySelector("[data-dg-down]"), "bouton accroupi absent");
+    assert.ok(current.doc.querySelector(".dg-controls-touch"), "overlay de controles tactile absent");
+    assert.ok(current.doc.querySelector("[data-dg-stick] .dg-stick-base .dg-stick-thumb"), "joystick absent");
+    assert.ok(current.doc.querySelector(".dg-jump-btn[data-dg-jump]"), "gros bouton saut absent");
     assert.ok(current.doc.querySelector("[data-dg-roll]"), "bouton roulade absent");
     assert.ok(current.doc.querySelector('[data-dg-ab="z"]'), "tuile sort Z absente");
     assert.ok(current.doc.querySelector('[data-dg-ab="e"]'), "tuile sort E absente");
+    assert.ok(current.doc.querySelector('[data-dg-ab="r"]'), "tuile sort R absente (apparait apres un boss)");
+    assert.ok(current.doc.querySelector("[data-dg-minimap] [data-dg-minimap-grid]"), "minimap compacte absente");
+    assert.ok(current.doc.body.classList.contains("dg-run"), "body sans classe dg-run pendant la run");
+    assert.ok(!current.doc.querySelector(".dg-controls-touch [data-dg-up]"), "bouton attaque vers le haut encore present : le joystick le remplace");
+    assert.ok(!current.doc.querySelector(".dg-controls-touch [data-dg-down]"), "bouton accroupi encore present : le joystick le remplace");
     assert.ok(!current.doc.querySelector(".dg-controls-touch [data-dg-dir]"), "boutons directionnels clavier visibles en mode tactile");
+  });
+
+  it("le joystick pilote tout : gauche/droite, HAUT = attaque vers le haut, BAS = accroupi, relache = neutre", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.dungeonFloorsOpen();
+    const dg = () => current.T.dg();
+    current.T.dgStickEngage(56, 56, current.doc.querySelector("[data-dg-stick]"));
+    current.T.dgStickUpdate(56 + 20, 56);
+    assert.equal(dg().holdMoving, 1, "pouce a droite = courir a droite");
+    current.T.dgStickUpdate(56 - 20, 56);
+    assert.equal(dg().holdMoving, -1, "pouce a gauche = courir a gauche");
+    current.T.dgStickUpdate(56, 56 - 30);
+    assert.equal(dg().upHeld, true, "pouce en haut = attaque vers le haut");
+    assert.equal(dg().holdMoving, 0, "axe vertical seul : pas de deplacement");
+    current.T.dgStickUpdate(56, 56 + 30);
+    assert.equal(dg().downHeld, true, "pouce en bas = accroupi");
+    assert.equal(dg().upHeld, false, "on ne reste pas en attaque haute en descendant");
+    current.T.dgStickRelease();
+    assert.equal(dg().holdMoving, 0);
+    assert.equal(dg().upHeld, false);
+    assert.equal(dg().downHeld, false);
+  });
+
+  it("la minimap compacte se remplit avec les salles decouvertes de l'etage", async () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.dungeonFloorsOpen();
+    await new Promise((r) => setTimeout(r, 150));
+    const grid = current.doc.querySelector("[data-dg-minimap-grid]");
+    assert.ok(grid, "grille de minimap absente");
+    assert.ok(grid.querySelector(".dgmap-cell.dgmap-on"), "aucune salle decouverte affichee sur la minimap");
   });
 
   it("aucune erreur JS au demarrage ni au lancement de partie", () => {

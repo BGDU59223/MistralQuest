@@ -630,20 +630,34 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .app-mode .dg-wrap { max-width: none; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
   .app-mode .dg-hud { flex-shrink: 0; padding: 5px 8px; gap: 8px; font-size: 12px; }
   .app-mode .dg-hud .btn { padding: 4px 8px; font-size: 9px; }
-  .app-mode .dg-arena { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  body.app-mode.dg-run .topbar, body.app-mode.dg-run .tabs { display: none; }
+  body.app-mode.dg-run .app { padding: 0; }
+  body.app-mode.dg-run main#main { overflow: hidden; }
+  body.app-mode.dg-run .dg-floortag { display: none; }
+  body.app-mode.dg-run .dg-hud { position: fixed; top: calc(4px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 44; background: rgba(8,7,14,.55); border: none; box-shadow: none; border-radius: 999px; padding: 4px 12px; gap: 10px; font-size: 11px; max-width: min(64vw, 500px); flex-wrap: nowrap; white-space: nowrap; }
+  body.app-mode.dg-run .dg-hud .btn[data-action="dg-map"], body.app-mode.dg-run .dg-hud .dg-hud-atk, body.app-mode.dg-run .dg-hud .dg-hud-as { display: none; }
+  body.app-mode.dg-run .dg-hud .btn { padding: 3px 8px; font-size: 9px; }
+  body.app-mode:not(.dg-run) .dg-controls-touch { display: none; }
+  .app-mode .dg-arena { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
   .app-mode .dg-viewport { width: 676px; height: 430px; flex-shrink: 0; margin: 0; }
   .app-mode .dg-viewport.dg-vp-floors { height: 430px; max-height: none; }
   .app-mode .dg-hint { display: none; }
-  .app-mode .dg-controls-touch { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: transparent; border: none; box-shadow: none; flex-wrap: nowrap; flex-direction: row; align-items: flex-end; gap: 8px; padding: 8px 16px calc(10px + env(safe-area-inset-bottom)); pointer-events: none; }
-  .app-mode .dg-controls-touch button { pointer-events: auto; opacity: .7; border-radius: 50%; }
-  .app-mode .dg-controls-touch .dg-stick { margin-right: auto; pointer-events: auto; opacity: .7; align-self: center; }
-  .app-mode .dg-controls-touch .dg-ability { width: 56px; height: 56px; min-width: 56px; font-size: 22px; }
-  .app-mode .dg-controls-touch .btn-big { width: 56px; height: 56px; min-width: 56px; padding: 0; font-size: 20px; }
-  .app-mode .dg-controls-touch .dg-ab-key { display: none; }
-  .app-mode .dg-controls-touch > span { display: flex; align-items: center; }
-  .dg-stick { width: 130px; height: 112px; display: flex; align-items: center; justify-content: center; touch-action: none; }
-  .dg-stick-base { width: 104px; height: 104px; border-radius: 50%; background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.28); position: relative; }
-  .dg-stick-thumb { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(232,227,208,.55); border: 2px solid rgba(0,0,0,.4); pointer-events: none; }
+  .app-mode .dg-controls-touch { position: fixed; inset: 0; z-index: 40; display: block; background: transparent; border: none; box-shadow: none; padding: 0; pointer-events: none; }
+  .app-mode .dg-stick-zone { position: absolute; left: 0; bottom: 0; width: 44%; height: 62%; pointer-events: auto; touch-action: none; }
+  .app-mode .dg-stick-base { position: absolute; width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.15); left: calc(34px + env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); top: auto; }
+  .app-mode .dg-stick-thumb { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(255,255,255,.30); pointer-events: none; }
+  .app-mode .dg-jump-btn { position: absolute; right: calc(20px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); width: 92px; height: 92px; min-width: 92px; padding: 0; border-radius: 50%; font-size: 36px; pointer-events: auto; opacity: .68; touch-action: none; }
+  .app-mode .dg-ab-arc { position: absolute; display: flex; pointer-events: auto; }
+  .app-mode .dg-ab-arc .dg-ability { width: 56px; height: 56px; min-width: 56px; padding: 0; border-radius: 50%; font-size: 24px; opacity: .68; }
+  .app-mode .dg-ab-arc .dg-ab-key { display: none; }
+  .app-mode .dg-ab-roll { right: calc(132px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .app-mode .dg-ab-z { right: calc(118px + env(safe-area-inset-right)); bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .app-mode .dg-ab-e { right: calc(66px + env(safe-area-inset-right)); bottom: calc(158px + env(safe-area-inset-bottom)); }
+  .app-mode .dg-ab-r { right: calc(206px + env(safe-area-inset-right)); bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .app-mode .dg-minimap { position: absolute; top: calc(6px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); z-index: 46; background: rgba(8,7,14,.6); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 5px 7px; pointer-events: auto; cursor: pointer; }
+  .app-mode .dg-minimap .dgmap-grid { display: grid; gap: 2px; }
+  .app-mode .dg-minimap .dgmap-cell { width: 11px; height: 11px; }
+  .app-mode .dg-minimap .dgmap-cell.dgmap-boss::after, .app-mode .dg-minimap .dgmap-cell.dgmap-start::after, .app-mode .dg-minimap .dgmap-cell.dgmap-loot::after { font-size: 8px; }
 </style>
 </head>
 <body>
@@ -4201,6 +4215,30 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     html += '</div><div class="dgmap-hint">Cases découvertes · traits = issues non explorées · 🔴 toi — M ou bouton Carte pour reprendre</div></div>';
     return html;
   }
+  function dgMinimapHTML() { /* minimap compacte du mode app : meme logique que la grande carte, cellules reduites, sans les traits d'issues */
+    if (!dg.fl || !dg.fl.rooms) return "";
+    var rs = dg.fl.rooms;
+    var minGx = 0, maxGx = 0, minGy = 0, maxGy = 0;
+    rs.forEach(function (r) {
+      minGx = Math.min(minGx, r.gx); maxGx = Math.max(maxGx, r.gx);
+      minGy = Math.min(minGy, r.gy); maxGy = Math.max(maxGy, r.gy);
+    });
+    var html = '<div class="dgmap-grid" style="grid-template-columns:repeat(' + (maxGx - minGx + 1) + ',11px);">';
+    for (var gy = maxGy; gy >= minGy; gy--) {
+      for (var gx = minGx; gx <= maxGx; gx++) {
+        var r = null;
+        for (var ri = 0; ri < rs.length; ri++) { if (rs[ri].gx === gx && rs[ri].gy === gy) { r = rs[ri]; break; } }
+        if (!r || !r.disc) { html += '<div class="dgmap-cell"></div>'; continue; }
+        var cls = "dgmap-cell dgmap-on";
+        if (r.id === dg.fl.cur) cls += " dgmap-cur";
+        if (r.type === "boss") cls += " dgmap-boss";
+        else if (r.type === "start") cls += " dgmap-start";
+        else if (r.type === "ped" || r.type === "chest") cls += " dgmap-loot";
+        html += '<div class="' + cls + '"></div>';
+      }
+    }
+    return html + "</div>";
+  }
   function dungeonFloorsRender() {
     if (!dg.active || !dg.fl || !dg.fl.rooms) return; /* garde : rendu demande avant l'init de l'etage (renderAll de dungeonStart) */
     var vp = document.getElementById("dg-viewport");
@@ -4351,7 +4389,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     el = document.querySelector("[data-dg-as]"); if (el) el.textContent = tot2.as ? "+" + tot2.as + "%" : "1 coup/s";
     el = document.querySelector("[data-dg-items]"); if (el) el.textContent = dg.fl.itemCount ? "🎁 " + dg.fl.itemCount + " objet(s) de run" : "";
     var mapBtn = document.querySelector('[data-action="dg-map"]');
-    if (mapBtn) mapBtn.className = "btn" + (dg.fl.mapOpen ? " dg-map-on" : "");
+    if (mapBtn && !isAppMode()) mapBtn.className = "btn" + (dg.fl.mapOpen ? " dg-map-on" : ""); /* en app, ce selecteur touche la minimap chip : ne pas ecraser ses classes */
+    if (isAppMode()) {
+      var mmg = document.querySelector("[data-dg-minimap-grid]");
+      if (mmg) mmg.innerHTML = dgMinimapHTML();
+    }
     dgFitView();
   }
   function dgEndScreenHTML() { /* écran de fin IN-GAME : grand résumé + barre d'XP — l'onglet ne se referme que sur le bouton Terminer */
@@ -4448,14 +4490,17 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var vp = document.getElementById("dg-viewport");
     return ((vp && vp.offsetWidth) || 676) / 26;
   }
-  function dgFitView() { /* app iPhone : l'arene garde sa geometrie interne 676x430 px (hitbox/plateformes) et est ZOOMEE visuellement pour remplir l'ecran */
+  function dgFitView() { /* app iPhone : COUVERTURE totale de l'ecran — l'arene garde 430 px de hauteur interne (plateformes/gravity intacts), la LARGEUR interne s'elargit pour remplir tout l'ecran (pxm = largeur/26 : la salle reste 26 tuiles, tout scale ensemble) */
     if (!isAppMode()) return;
     var vp = document.getElementById("dg-viewport");
     var ar = document.querySelector("[data-dg-arena]");
     if (!vp || !ar) return;
-    var k = Math.min(ar.clientWidth / 676, ar.clientHeight / 430);
-    if (!isFinite(k) || k <= 0) k = 1;
-    k = Math.max(0.35, Math.min(1.3, k));
+    var k = ar.clientHeight / 430;
+    if (!isFinite(k) || k <= 0) return;
+    var w = Math.min(1100, Math.round(ar.clientWidth / k));
+    vp.style.width = w + "px";
+    vp.style.height = "430px";
+    vp.style.transformOrigin = "center center";
     vp.style.transform = "scale(" + k + ")";
   }
   window.addEventListener("resize", dgFitView);
@@ -4963,6 +5008,14 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<div class="panel dg-hub-tile" data-action="switch-tab" data-view="dungeon"><span class="dg-hub-icon">🏰</span><span class="dg-hub-name">Château Prod</span><span class="dg-hub-sub">Le jeu en conditions réelles</span></div>' +
       "</div></div>";
   }
+  function dungeonTouchControlsHTML() { /* app iPhone : overlay façon Wild Rift — joystick flottant à gauche, à droite : gros bouton SAUT + arc roulade / Z / E (R apparaît après un boss) */
+    return '<div class="dg-stick-zone" data-dg-stick><div class="dg-stick-base"><div class="dg-stick-thumb"></div></div></div>' +
+      '<span class="dg-ab-arc dg-ab-roll"><button class="btn dg-ability" data-action="dg-roll" data-dg-roll title="Roulade — dash invincible 0,5 s, recharge 2,5 s">🌀<span class="dg-ab-cd" data-dg-roll-cd></span></button></span>' +
+      '<span class="dg-ab-arc dg-ab-z"><button class="btn dg-ability" data-action="dg-cast" data-slot="z" data-dg-ab="z" title="Sort Z"><span data-dg-ab-icon="z"></span><span class="dg-ab-cd" data-dg-ab-cd="z"></span></button></span>' +
+      '<span class="dg-ab-arc dg-ab-e"><button class="btn dg-ability" data-action="dg-cast" data-slot="e" data-dg-ab="e" title="Sort E"><span data-dg-ab-icon="e"></span><span class="dg-ab-cd" data-dg-ab-cd="e"></span></button></span>' +
+      '<span class="dg-ab-arc dg-ab-r"><button class="btn dg-ability" data-action="dg-cast" data-slot="r" data-dg-ab="r" title="Sort R"><span data-dg-ab-icon="r"></span><span class="dg-ab-cd" data-dg-ab-cd="r"></span></button></span>' +
+      '<button class="btn dg-jump-btn" data-dg-jump title="Saut — maintiens pour sauter plus haut">⭡</button>';
+  }
   function dungeonRunHTML() {
     var tot = dungeonTotals();
     var fl = dg.mode === "floors";
@@ -4972,20 +5025,23 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       (fl
         ? '<span class="dg-depth">🏰 Étage <b data-dg-floor>1</b></span><span data-dg-items></span>'
         : '<span class="dg-depth">🕳️ Salle <b data-dg-room>1</b></span><span class="dg-reward-badge" data-dg-reward></span>') +
-      (fl ? '<button class="btn" data-action="dg-map" title="Carte de l’étage (M)">🗺️ Carte</button>' : "") +
+      (fl && !isAppMode() ? '<button class="btn" data-action="dg-map" title="Carte de l’étage (M)">🗺️ Carte</button>' : "") +
       '<div class="dg-hpbar"><div class="dg-hpfill" data-dg-hpfill style="width:100%"></div></div>' +
       '<span>❤️ <b data-dg-hptext>' + tot.maxHp + "</b></span>" +
-      '<span>⚔️ <b data-dg-atk>' + tot.atk + "</b></span>" +
-      '<span>⚡ <b data-dg-as>' + tot.as + "%</b></span>" +
+      '<span class="dg-hud-atk">⚔️ <b data-dg-atk>' + tot.atk + "</b></span>" +
+      '<span class="dg-hud-as">⚡ <b data-dg-as>' + tot.as + "%</b></span>" +
       '<span>🪙 pillage : <b data-dg-purse>0</b></span>' +
       '<button class="btn" data-action="dg-retreat">🏠 Battre en retraite</button>' +
       "</div>" +
-      '<div class="dg-arena" data-dg-arena><div class="dg-viewport' + (dg.mode === "floors" ? " dg-vp-floors" : "") + '" id="dg-viewport"></div></div>' +
+      '<div class="dg-arena" data-dg-arena><div class="dg-viewport' + (dg.mode === "floors" ? " dg-vp-floors" : "") + '" id="dg-viewport"></div>' +
+      (isAppMode() ? '<button class="dg-minimap" data-dg-minimap data-action="dg-map" title="Carte de l étage — toucher pour agrandir"><span class="dg-minimap-grid" data-dg-minimap-grid></span></button>' : "") +
+      '</div>' +
       '<div class="dg-controls panel' + (isAppMode() ? " dg-controls-touch" : "") + '">' +
       (isAppMode()
-        ? '<div class="dg-stick" data-dg-stick title="Joystick : glisse à gauche/droite"><div class="dg-stick-base"><div class="dg-stick-thumb"></div></div></div>'
+        ? dungeonTouchControlsHTML()
         : '<button class="btn btn-big" data-dg-dir="-1" title="Aller à gauche">◀</button>' +
           '<button class="btn btn-big" data-dg-dir="1" title="Aller à droite">▶</button>') +
+      (isAppMode() ? "" :
       (dg.mode === "floors"
         ? '<span><button class="btn btn-big" data-dg-jump title="Saut — maintiens ESPACE pour sauter plus haut">⭡</button><span class="dg-ab-key">ESPACE</span></span>' +
           '<span><button class="btn btn-big" data-dg-up title="Coup vers le haut : touche les ennemis volants">⬆</button><span class="dg-ab-key">↑</span></span>' +
@@ -5000,7 +5056,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         ? '<span class="dg-hint">Explore l\u2019\u00e9tage : portes gauche/droite, trous de plafond (saute depuis la plateforme du haut). Les portes se referment sur les monstres et rouvrent quand tout est nettoy\u00e9. Clavier : \u25c0 \u25b6 (ou Q / D) \u00b7 ESPACE = saut (maintenir = plus haut) \u00b7 \u2191 = coup vers le haut (touche les volants) \u00b7 \u2193 accroupi (esquive les boules de feu, et sur une fiche ouverte : choisir le combo / ramasser) \u00b7 A = roulade \u00b7 Z / E = sorts du combo \u00b7 R = sort de run \u00b7 M = carte \u00b7 \u00c9chap retraite. Tactile : moiti\u00e9 gauche / droite pour courir, boutons ESPACE / \u2b06 / \u2b63, tap court = roulade.</span>'
         : "") +
       '<span class="dg-hint' + (dg.mode === "floors" ? '" style="display:none' : '') + '">Ton héros frappe automatiquement toutes les 1 s (⚡ vitesse d’attaque = coups plus rapides), dans la direction où il se déplace. La lame touche dès qu’elle effleure le carré du monstre (marge de frappe généreuse — plus besoin d’être collé), — plus elle est longue, plus tu frappes loin. Le BOSS CLIGNOTE en orange pendant 1 s avant de cracher sa boule de feu (toutes les 5 s) : frappe-la quand elle entre dans ta lame pour la renvoyer (−20 % de ses PV) — ou esquive-la en roulade. Clavier : ◀ ▶ (ou Q / D) · Espace ou A = roulade · Z = actif / E = passif du combo (recharges en direct) · R = sort spécial de run · F = coup · Échap retraite. Tactile : maintiens la moitié gauche / droite pour courir, tap court = roulade.<br>Le pillage tombe au sol si tu meurs, sauf en retraite 🏠 : l’or de quêtes reste en banque.</span>' +
-      "</div></div>";
+      
+      "") +
+"</div></div>";
   }
   function dungeonView() {
     if (dg.active) return dungeonRunHTML();
@@ -5087,12 +5145,33 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     return (clientX - r.left) * 2 < r.width ? -1 : 1;
   }
   var dgJumpTouch = null, dgDownTouch = null, dgUpTouch = null;
-  var dgStickTouch = null, dgStickX0 = 0;
-  function dgStickMove(x) { /* joystick Wild Rift : le pouce suit le doigt, la course fait courir le héros */
-    var dx = x - dgStickX0;
-    dg.holdMoving = dx > 16 ? 1 : dx < -16 ? -1 : 0;
+  var dgStickTouch = null, dgStickCX = 0, dgStickCY = 0;
+  function dgStickEngage(x, y, zone) { /* joystick flottant façon Wild Rift : la base se place SOUS le pouce */
+    var r = zone.getBoundingClientRect();
+    var cx = Math.max(r.left + 56, Math.min(r.right - 56, x));
+    var cy = Math.max(r.top + 56, Math.min(r.bottom - 56, y));
+    dgStickCX = cx; dgStickCY = cy;
+    var b = zone.querySelector(".dg-stick-base");
+    if (b) { b.style.left = (cx - r.left - 55) + "px"; b.style.top = (cy - r.top - 55) + "px"; b.style.bottom = "auto"; }
+  }
+  function dgStickUpdate(x, y) { /* droite/gauche = courir ; HAUT = attaque vers le haut ; BAS = accroupi */
+    var dx = x - dgStickCX, dy = y - dgStickCY;
+    dg.holdMoving = dx > 14 ? 1 : dx < -14 ? -1 : 0;
+    dg.upHeld = dy < -24;
+    dg.downHeld = dy > 24;
     var thumb = document.querySelector("[data-dg-stick] .dg-stick-thumb");
-    if (thumb) thumb.style.transform = "translateX(" + Math.max(-30, Math.min(30, dx)) + "px)";
+    if (thumb) thumb.style.transform = "translate(" + Math.max(-34, Math.min(34, dx)) + "px," + Math.max(-34, Math.min(34, dy)) + "px)";
+  }
+  function dgStickRelease() {
+    dgStickTouch = null;
+    dg.holdMoving = 0; dg.upHeld = false; dg.downHeld = false;
+    var zone = document.querySelector("[data-dg-stick]");
+    if (zone) {
+      var b = zone.querySelector(".dg-stick-base");
+      if (b) { b.style.left = ""; b.style.top = ""; b.style.bottom = ""; }
+      var th = zone.querySelector(".dg-stick-thumb");
+      if (th) th.style.transform = "";
+    }
   }
   document.addEventListener("touchstart", function (e) {
     if (isTimerWin() || !dg.active) return;
@@ -5109,10 +5188,16 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         e.preventDefault(); dgDownTouch = t.identifier; dg.downHeld = true; continue;
       }
       if (tgt && tgt.closest && tgt.closest("[data-dg-stick]")) {
-        e.preventDefault(); dgStickTouch = t.identifier; dgStickX0 = t.clientX; dgStickMove(t.clientX); continue;
+        e.preventDefault();
+        dgStickTouch = t.identifier;
+        var zoneS = tgt.closest("[data-dg-stick]");
+        dgStickEngage(t.clientX, t.clientY, zoneS);
+        dgStickUpdate(t.clientX, t.clientY);
+        continue;
       }
       if (dg.phase !== "fight") continue; /* phase "choose"/carte : les taps passent aux boutons */
       if (tgt && tgt.closest && tgt.closest(".dg-mapover")) continue;
+      if (tgt && tgt.closest && tgt.closest("[data-dg-minimap]")) continue; /* la minimap ne déplace pas le héros */
       if (tgt && tgt.closest && tgt.closest("[data-dg-arena]")) {
         e.preventDefault();
         dgMoveTouch = t.identifier;
@@ -5122,10 +5207,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
   }, { passive: false });
   document.addEventListener("touchmove", function (e) {
-    if (isTimerWin() || !dg.active || dgMoveTouch === null) return;
+    if (isTimerWin() || !dg.active) return;
+    if (dgMoveTouch === null && dgStickTouch === null) return; /* FIX joystick : ne plus abandonner si dgMoveTouch est null */
     for (var i = 0; i < e.changedTouches.length; i++) {
       var t = e.changedTouches[i];
-      if (t.identifier === dgStickTouch) { e.preventDefault(); dgStickMove(t.clientX); continue; }
+      if (t.identifier === dgStickTouch) { e.preventDefault(); dgStickUpdate(t.clientX, t.clientY); continue; }
       if (t.identifier !== dgMoveTouch) continue;
       e.preventDefault();
       dg.holdMoving = dgTouchDir(t.clientX);
@@ -5139,11 +5225,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         if (Date.now() - dgTouchT0 < 250) dungeonRoll(); /* tap court = roulade */
         dgMoveTouch = null; dg.holdMoving = 0;
       }
-      if (id === dgStickTouch) {
-        dgStickTouch = null; dg.holdMoving = 0;
-        var th = document.querySelector("[data-dg-stick] .dg-stick-thumb");
-        if (th) th.style.transform = "";
-      }
+      if (id === dgStickTouch) dgStickRelease();
       if (id === dgJumpTouch) { dgJumpTouch = null; dg.jumpHeld = false; }
       if (id === dgUpTouch) { dgUpTouch = null; dg.upHeld = false; }
       if (id === dgDownTouch) { dgDownTouch = null; dg.downHeld = false; }
@@ -5156,6 +5238,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (isCastleWin()) { renderCastle(); return; } /* onglet plein ecran du Chateau : aucun chrome de l'app */
     document.getElementById("tabs").innerHTML = tabsHTML();
     document.getElementById("main").innerHTML = viewHTML();
+    if (isAppMode()) document.body.classList.toggle("dg-run", !!dg.active); /* en run : topbar/tabs masques, arene plein ecran */
     document.getElementById("hud-level").textContent = "⭐ Niveau " + state.level;
     document.getElementById("hud-gold").textContent = "🪙 " + state.gold;
     document.getElementById("hud-streak").textContent = "🔥 Série " + state.streak + " j";
