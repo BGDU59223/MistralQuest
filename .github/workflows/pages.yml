@@ -50,11 +50,7 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - name: Supprimer les artifacts github-pages obsolètes (les re-runs en créent un doublon qui casse deploy-pages)
+      - name: Supprimer les artifacts github-pages obsolètes (les re-runs en créent un doublon qui casse deploy-pages) — AVANT l'upload, pour ne pas effacer le artifact frais
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -62,6 +58,10 @@ jobs:
           for id in $ids; do
             gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" || true
           done
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
       - name: Attendre la propagation de l'artifact
         run: sleep 10
       - name: Deploy to GitHub Pages
