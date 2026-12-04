@@ -21,7 +21,8 @@ const PROBE = `
     renderAll: renderAll,
     dgStickEngage: dgStickEngage,
     dgStickUpdate: dgStickUpdate,
-    dgStickRelease: dgStickRelease
+    dgStickRelease: dgStickRelease,
+    dungeonEnd: dungeonEnd
   };
 `;
 const INIT_MARK = "if (isTimerWin()) { initTimerWindow(); return; }";
@@ -130,12 +131,24 @@ describe("app — mode ?app=1", () => {
     assert.ok(start, "bouton Lancer le jeu absent");
     start.click();
     assert.equal(current.T.state().view, "gamemenu");
-    const tiles = [...current.doc.querySelectorAll(".cq-menu-tile")].map((t) => t.getAttribute("data-view")).sort();
-    assert.deepEqual(tiles, ["floors", "shop", "skills", "stuff"], "le menu doit proposer Etages/Stuff/Boutique/Competences");
-    const back = current.doc.querySelector('[data-action="cq-menu-back"]');
-    assert.ok(back, "bouton retour ecran-titre absent");
-    back.click();
-    assert.equal(current.T.state().view, "menu");
+    const tiles = [...current.doc.querySelectorAll(".cq-menu-tile")].map((t) => t.getAttribute("data-view")).filter(Boolean).sort();
+    assert.deepEqual(tiles, ["shop", "skills", "stuff"], "Stuff/Boutique/Competences en acces direct");
+    const floorsTile = current.doc.querySelector('[data-action="cq-floors"]');
+    assert.ok(floorsTile, "tuile Etages absente");
+    floorsTile.click();
+    assert.equal(current.T.dg().active, true, "la tuile Etages doit LANCER la partie, pas afficher le vieux hub");
+    assert.equal(current.T.dg().mode, "floors");
+  });
+
+  it("en fin de run (retraite), l'app revient au menu, pas au vieux hub Etages", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.dungeonFloorsOpen();
+    assert.ok(current.doc.querySelector(".dg-controls-touch"), "run non demarree");
+    current.T.dungeonEnd(true);
+    assert.equal(current.T.dg().active, false);
+    assert.equal(current.T.state().view, "gamemenu", "apres une run, on doit etre au menu");
+    assert.ok(current.doc.querySelector(".cq-menu-grid"), "menu 4 tuiles affiche apres la run");
+    assert.ok(current.doc.body.classList.contains("cq-menu"));
   });
 
   it("exactement 4 onglets : Etages, Stuff, Boutique, Competences", () => {

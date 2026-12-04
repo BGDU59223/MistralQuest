@@ -659,6 +659,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .app-mode .dg-minimap .dgmap-cell { width: 11px; height: 11px; }
   .app-mode .dg-minimap .dgmap-cell.dgmap-boss::after, .app-mode .dg-minimap .dgmap-cell.dgmap-start::after, .app-mode .dg-minimap .dgmap-cell.dgmap-loot::after { font-size: 8px; }
   body.app-mode.dg-run .dg-pop { top: 48px; bottom: auto; } /* la fiche objet/combo passe SOUS la pill d'étage, plus devant le héros */
+  body.app-mode.dg-run .toast { top: calc(40px + env(safe-area-inset-top)); bottom: auto; max-width: 56vw; } /* les toasts orange ne masquent plus le héros au bas de l'arène */
   body.app-mode.cq-menu .topbar, body.app-mode.cq-menu .tabs { display: none; }
   body.app-mode.cq-menu main#main { overflow: auto; }
   .cq-menu-screen { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; padding: 24px; box-sizing: border-box; }
@@ -1988,7 +1989,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function tabsHTML() {
     var tabs = isAppMode() ? APP_TABS : TABS;
     return tabs.map(function (t) {
-      return '<button class="tab' + (state.view === t[0] ? " tab-active" : "") + '" data-action="switch-tab" data-view="' + t[0] + '">' + t[1] + "</button>";
+      var act = isAppMode() && t[0] === "floors" ? "cq-floors" : "switch-tab"; /* en app, l'onglet Étages LANCE la partie direct, pas le vieux hub */
+      return '<button class="tab' + (state.view === t[0] ? " tab-active" : "") + '" data-action="' + act + '" data-view="' + t[0] + '">' + t[1] + "</button>";
     }).join("") + (isAppMode() ? "" : '<button class="tab tab-gear" data-action="open-settings" title="Stat, Exploits, Archive, Apparence">⚙️ Paramètres</button>');
   }
   function labelChipsHTML(t) {
@@ -2310,7 +2312,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<button class="btn cq-menu-back" data-action="cq-menu-back" title="Retour à l’écran-titre">◀</button>' +
       '<h2 class="cq-menu-title2">CASTLE <em>QUEST</em></h2>' +
       '<div class="cq-menu-grid">' +
-      '<button class="cq-menu-tile" data-action="switch-tab" data-view="floors"><span class="cq-menu-icon">🧭</span><span class="cq-menu-name">Étages</span><span class="cq-menu-sub2">Explorer le château</span></button>' +
+      '<button class="cq-menu-tile" data-action="cq-floors"><span class="cq-menu-icon">🧭</span><span class="cq-menu-name">Étages</span><span class="cq-menu-sub2">Lancer une partie</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="stuff"><span class="cq-menu-icon">🎒</span><span class="cq-menu-name">Stuff</span><span class="cq-menu-sub2">Ton équipement</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="shop"><span class="cq-menu-icon">🛒</span><span class="cq-menu-name">Boutique</span><span class="cq-menu-sub2">Armes, armures, magie</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="skills"><span class="cq-menu-icon">🧠</span><span class="cq-menu-name">Compétences</span><span class="cq-menu-sub2">Slots de héros</span></button>' +
@@ -3309,6 +3311,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       : (retreat ? "🏠 Retraite : " + run.gold + " 🪙 pillés en banque"
                  : "☠️ Le Château t'a englouti salle " + dg.room + "… " + run.gold + " 🪙 perdus"));
     if (run.newCombos) setTimeout(function () { showToast("🎉 NOUVEAU COMBO débloqué : " + dgComboNames(run.newCombos) + " — il rejoint le choix de ta prochaine partie !"); }, 2700);
+    if (isAppMode()) state.view = "gamemenu"; /* fin de run en app : retour au menu, pas le vieux hub Étages */
     renderAll();
     if (isCastleWin()) { /* fin de partie : GRAND écran de résumé in-game — l'onglet ne se referme que quand le joueur clique Terminer */
       dg.endScreen = true;
@@ -5327,6 +5330,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var act = el.getAttribute("data-action");
       if (act === "close-modal") { closeModal(); syncAddDrafts(); return; }
       if (act === "cq-gamemenu") { state.view = "gamemenu"; saveState(); renderAll(); return; }
+      if (act === "cq-floors") { dungeonFloorsOpen(); return; } /* tuile/onglet Étages : la partie démarre DIRECTEMENT */
       if (act === "cq-menu-back") { state.view = "menu"; saveState(); renderAll(); return; }
       if (act === "switch-tab") {
         var nv = el.getAttribute("data-view");
