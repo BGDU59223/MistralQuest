@@ -660,8 +660,15 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .app-mode .dg-minimap .dgmap-cell.dgmap-boss::after, .app-mode .dg-minimap .dgmap-cell.dgmap-start::after, .app-mode .dg-minimap .dgmap-cell.dgmap-loot::after { font-size: 8px; }
   body.app-mode.dg-run .dg-pop { top: 48px; bottom: auto; } /* la fiche objet/combo passe SOUS la pill d'étage, plus devant le héros */
   body.app-mode.dg-run .toast { top: calc(40px + env(safe-area-inset-top)); bottom: auto; max-width: 56vw; } /* les toasts orange ne masquent plus le héros au bas de l'arène */
-  body.app-mode.cq-menu .topbar, body.app-mode.cq-menu .tabs { display: none; }
-  body.app-mode.cq-menu main#main { overflow: auto; }
+  body.app-mode .topbar, body.app-mode .tabs { display: none; } /* app : plus aucune barre, chaque ecran est une page autonome plein ecran */
+  body.app-mode main#main { overflow: auto; }
+  .cq-backbtn { display: none; position: fixed; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); z-index: 60; font-family: "Press Start 2P", monospace; font-size: 10px; padding: 10px 14px; }
+  body.app-mode.cq-sub .cq-backbtn { display: block; }
+  .cq-endscreen-wrap { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+  .cq-endscreen-wrap .dg-endscreen { max-width: 640px; width: 100%; }
+  .app-mode .shop-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .app-mode .shop-card { padding: 10px 12px; }
+  .app-mode .skill-card { padding: 12px; }
   .cq-menu-screen { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; padding: 24px; box-sizing: border-box; }
   .cq-menu-title { font-family: "Press Start 2P", "VT323", monospace; font-size: 30px; letter-spacing: 2px; color: #ff7000; text-shadow: 0 0 18px rgba(255,112,0,.5); margin: 0; }
   .cq-menu-title em { font-style: normal; color: #e8e3d0; }
@@ -699,6 +706,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     Task Quest — tes données restent dans ce navigateur (localStorage) · pense à 💾 Sauvegarde de temps en temps !
   </footer>
 </div>
+<button id="cq-backbtn" class="cq-backbtn" data-action="cq-gamemenu" title="Retour au menu">◀ Menu</button>
 <div id="rotate-overlay" class="hidden"><div class="rotate-inner"><span class="rotate-icon">📱↻</span><p>Tourne ton téléphone<br><b>en paysage</b> pour jouer</p></div></div>
 <div id="timer-float" class="hidden"></div>
 <div class="modal-overlay hidden" id="modal-overlay">
@@ -2189,8 +2197,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var banner = '<div class="shop-banner"><p>🎒 Ton inventaire : ' + state.inventory.length + " objet(s)" +
       ' — bonus XP équipé : +' + Math.round((xpMultiplier() - 1) * 100) + "%" +
       ' — Château : ⚔️ attaque ' + (3 + gs.atk) + " · 📏 longueur " + (gs.len || 4) + " · ⚡ vitesse d’attaque +" + gs.as + "% · ❤️ PV " + (20 + gs.hp) + " · 🛡️ def " + gs.def + " · 👟 spd " + gs.spd + " · 🪙 loot +" + gs.loot + "%</p>" +
-      '<button class="btn" data-action="switch-tab" data-view="shop">🛒 Boutique</button>' +
-      '<button class="btn" data-action="switch-tab" data-view="dungeon">← Retour au Château</button></div>';
+      (isAppMode() ? "</div>" : '<button class="btn" data-action="switch-tab" data-view="shop">🛒 Boutique</button>' +
+      '<button class="btn" data-action="switch-tab" data-view="dungeon">← Retour au Château</button></div>');
     var owned = SHOP_ITEMS.filter(function (it) { return state.inventory.indexOf(it.id) !== -1; });
     if (!owned.length) {
       return banner + '<div class="panel"><p class="lootbox-hint" style="margin:0">Sacoche vide — file dépenser ton or à la boutique 🛒</p></div>';
@@ -2218,7 +2226,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function shopView() {
     var banner = '<div class="shop-banner"><p>🪙 or : <span class="gold-text">' + state.gold + '</span> — chaque objet équipé donne des stats de combat pour le Château : ⚔️ attaque · 📏 longueur d’arme · ⚡ vitesse d’attaque · ❤️ PV · 🛡️ défense · 🥾 vitesse · 🪙 loot.</p>' +
-      '<button class="btn" data-action="switch-tab" data-view="dungeon">← Retour au Château</button></div>';
+      (isAppMode() ? "</div>" : '<button class="btn" data-action="switch-tab" data-view="dungeon">← Retour au Château</button></div>');
     var cards = SHOP_ITEMS.map(function (it) {
       var owned = state.inventory.indexOf(it.id) !== -1;
       var equipped = it.type === "gear" && state.equipment[it.slot] === it.id;
@@ -2318,7 +2326,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="skills"><span class="cq-menu-icon">🧠</span><span class="cq-menu-name">Compétences</span><span class="cq-menu-sub2">Slots de héros</span></button>' +
       "</div></div>";
   }
+  function appEndScreenHTML() { /* app : le GRAND ecran de resume (tete du heros, barre d'XP animee, salles, or) s'affiche DANS la page avant de revenir au menu */
+    return '<div class="cq-endscreen-wrap">' + dgEndScreenHTML() + "</div>";
+  }
   function viewHTML() {
+    if (isAppMode() && dg.endScreen && !dg.active) return appEndScreenHTML();
     if (state.view === "menu") return appMenuHTML();
     if (state.view === "gamemenu") return appGameMenuHTML();
     if (state.view === "dungeon") return dungeonView();
@@ -3311,7 +3323,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       : (retreat ? "🏠 Retraite : " + run.gold + " 🪙 pillés en banque"
                  : "☠️ Le Château t'a englouti salle " + dg.room + "… " + run.gold + " 🪙 perdus"));
     if (run.newCombos) setTimeout(function () { showToast("🎉 NOUVEAU COMBO débloqué : " + dgComboNames(run.newCombos) + " — il rejoint le choix de ta prochaine partie !"); }, 2700);
-    if (isAppMode()) state.view = "gamemenu"; /* fin de run en app : retour au menu, pas le vieux hub Étages */
+    if (isAppMode()) dg.endScreen = true; /* fin de run en app : GRAND ecran de resume dans la page, le menu revient au clic sur Terminer */
     renderAll();
     if (isCastleWin()) { /* fin de partie : GRAND écran de résumé in-game — l'onglet ne se referme que quand le joueur clique Terminer */
       dg.endScreen = true;
@@ -3638,6 +3650,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dungeonFloorsRender();
   }
   function dgFloorItemDesc(it) { return "+" + it.val + " " + (DG_ITEM_LABEL[it.stat] || it.stat) + " pour toute la partie (perdu à la fin)."; }
+  function dgFloorPopTake() { /* app iPhone : tap sur la fiche = choisir/ramasser (l'accroupi n'existe pas en app) */
+    if (!dg.active || !dg.fl || !dg.fl.hover || dg.phase !== "fight") return;
+    var h = dg.fl.hover;
+    if (h.kind === "combo" && dg.fl.comboSpots && dg.fl.comboSpots[h.idx]) dgFloorChooseCombo(dg.fl.comboSpots[h.idx].id);
+    else if (h.kind === "chest") dgFloorTakeItem("chest", 0);
+    else if (h.kind === "ped") dgFloorTakeItem("ped", h.idx);
+  }
   function dgFloorHoverHTML(pxm) {
     var h = dg.fl.hover;
     if (!h) return "";
@@ -3649,23 +3668,23 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         '<div class="dg-pop-name">' + esc(cb.name) + "</div>" +
         '<div class="dg-pop-line">⚔️ Z — ' + esc(sz.name) + " (" + sz.cd + " s)</div>" +
         '<div class="dg-pop-line">👻 E — ' + esc(se.name) + " (" + se.cd + " s)</div>" +
-        '<p class="dg-pop-desc">' + esc(cb.pitch) + "</p>" +
-        '<div class="dg-pop-line">⬇ Accroupis-toi ici pour choisir ce combo</div>';
+        '<p class="dg-pop-desc">' + esc(cb.pitch) + "</p>";
     } else if (h.kind === "chest" && dg.fl.chest && dg.fl.chest.open) {
       x = dg.fl.chest.x;
       inner = '<div class="dg-pop-icon">' + dg.fl.chest.item.icon + "</div>" +
         '<div class="dg-pop-name">' + esc(dg.fl.chest.item.name) + "</div>" +
-        '<p class="dg-pop-desc">' + esc(dgFloorItemDesc(dg.fl.chest.item)) + "</p>" +
-        '<div class="dg-pop-line">⬇ Accroupis-toi pour ramasser</div>';
+        '<p class="dg-pop-desc">' + esc(dgFloorItemDesc(dg.fl.chest.item)) + "</p>";
     } else if (h.kind === "ped" && dg.fl.loot && dg.fl.loot[h.idx]) {
       x = dg.fl.loot[h.idx].x;
       inner = '<div class="dg-pop-icon">' + dg.fl.loot[h.idx].item.icon + "</div>" +
         '<div class="dg-pop-name">' + esc(dg.fl.loot[h.idx].item.name) + "</div>" +
-        '<p class="dg-pop-desc">' + esc(dgFloorItemDesc(dg.fl.loot[h.idx].item)) + "</p>" +
-        '<div class="dg-pop-line">⬇ Accroupis-toi pour ramasser</div>';
+        '<p class="dg-pop-desc">' + esc(dgFloorItemDesc(dg.fl.loot[h.idx].item)) + "</p>";
     }
     if (!inner) return "";
-    return '<div class="dg-pop" style="left:' + Math.max(9, Math.min(25.1, x)) * pxm + 'px">' + inner + "</div>";
+    inner += '<div class="dg-pop-line">' + (isAppMode()
+      ? (h.kind === "combo" ? "\u25b6 Touche la carte pour choisir ce combo" : "\u25b6 Touche la carte pour ramasser")
+      : (h.kind === "combo" ? "\u2b07 Accroupis-toi ici pour choisir ce combo" : "\u2b07 Accroupis-toi pour ramasser")) + "</div>";
+    return '<div class="dg-pop"' + (isAppMode() ? ' data-action="dg-pop-take" style="cursor:pointer;left:' : ' style="left:') + Math.max(9, Math.min(25.1, x)) * pxm + 'px">' + inner + "</div>";
   }
   function dgFloorSafeX(r, x) { /* butin jamais au-dessus du trou du sol : sinon impossible a ramasser sans tomber dedans */
     var d = r.conns.D;
@@ -5198,8 +5217,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function dgStickUpdate(x, y) { /* droite/gauche = courir ; HAUT = attaque vers le haut ; BAS = accroupi */
     var dx = x - dgStickCX, dy = y - dgStickCY;
     dg.holdMoving = dx > 14 ? 1 : dx < -14 ? -1 : 0;
-    dg.upHeld = dy < -24;
-    dg.downHeld = dy > 24;
+    dg.upHeld = dy < -24; /* HAUT = direction d'attaque (diagonales OK : haut-gauche = courir a gauche + frapper en l'air) ; le BAS ne fait plus rien : l'accroupi est abandonne en app */
     var thumb = document.querySelector("[data-dg-stick] .dg-stick-thumb");
     if (thumb) thumb.style.transform = "translate(" + Math.max(-34, Math.min(34, dx)) + "px," + Math.max(-34, Math.min(34, dy)) + "px)";
   }
@@ -5235,6 +5253,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         dgStickEngage(t.clientX, t.clientY, zoneS);
         dgStickUpdate(t.clientX, t.clientY);
         continue;
+      }
+      if (tgt && tgt.closest && tgt.closest('[data-action="dg-pop-take"]')) {
+        e.preventDefault(); dgFloorPopTake(); continue;
       }
       if (tgt && tgt.closest && tgt.closest("[data-dg-roll]")) {
         e.preventDefault(); dungeonRoll(); continue; /* multi-touch : iOS ne synthétise pas de click tant qu'un autre doigt (le joystick) est posé */
@@ -5288,7 +5309,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     document.getElementById("main").innerHTML = viewHTML();
     if (isAppMode()) {
       document.body.classList.toggle("dg-run", !!dg.active); /* en run : topbar/tabs masques, arene plein ecran */
-      document.body.classList.toggle("cq-menu", state.view === "menu" || state.view === "gamemenu"); /* ecrans de menu : chrome de l'app masque */
+      document.body.classList.toggle("cq-menu", state.view === "menu" || state.view === "gamemenu"); /* ecrans de menu */
+      document.body.classList.toggle("cq-sub", !dg.active && !dg.endScreen && state.view !== "menu" && state.view !== "gamemenu"); /* sous-ecrans : bouton ◀ Menu visible */
     }
     document.getElementById("hud-level").textContent = "⭐ Niveau " + state.level;
     document.getElementById("hud-gold").textContent = "🪙 " + state.gold;
@@ -5330,6 +5352,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var act = el.getAttribute("data-action");
       if (act === "close-modal") { closeModal(); syncAddDrafts(); return; }
       if (act === "cq-gamemenu") { state.view = "gamemenu"; saveState(); renderAll(); return; }
+      if (act === "dg-run-finish") { if (isAppMode()) { dg.endScreen = false; state.view = "gamemenu"; saveState(); renderAll(); } return; } /* app : Terminer ferme le resume et revient au menu ; en fenetre castle, le onclick dedie s'en charge */
+      if (act === "dg-pop-take") { dgFloorPopTake(); return; }
       if (act === "cq-floors") { dungeonFloorsOpen(); return; } /* tuile/onglet Étages : la partie démarre DIRECTEMENT */
       if (act === "cq-menu-back") { state.view = "menu"; saveState(); renderAll(); return; }
       if (act === "switch-tab") {
