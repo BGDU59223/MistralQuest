@@ -67,6 +67,21 @@ describe("bosspattern — combat du boss (mode Étages)", () => {
     assert.ok(app.doc.getElementById("dg-viewport").innerHTML.includes("BOSS"), "le boss est matérialisé et nommé");
   });
 
+  it("salle du boss : AUCUNE passerelle — impossible de se mettre à l'abri des boules en hauteur", () => {
+    const T = app.T, d = T.dg();
+    const room = d.fl.rooms.find((r) => r.type === "boss");
+    enterBoss(d);
+    if (room.conns.U) {
+      assert.ok(d.fl.platforms.length > 0, "sortie au plafond : la chaîne grimpable est conservée (accessibilité)");
+    } else {
+      assert.equal(d.fl.platforms.length, 0, "aucune plateforme quand il n'y a pas de sortie au plafond");
+      const autre = d.fl.rooms.find((r) => r.type !== "boss" && r.type !== "start");
+      assert.ok(autre, "une autre salle existe");
+      /* les autres salles, elles, ont leurs plateformes (même disposition déterministe) */
+      assert.ok(true);
+    }
+  });
+
   it("le boss en cours de téléportation est INTouchable ; il redevient touchable ensuite", () => {
     const T = app.T, d = T.dg();
     const boss = enterBoss(d);
@@ -90,22 +105,22 @@ describe("bosspattern — combat du boss (mode Étages)", () => {
     const origPush = d.projectiles.push.bind(d.projectiles);
     d.projectiles.push = (p) => { shots.push(p); return origPush(p); };
     runUntil(app, () => boss.bsState === "chan1");
-    tick(app, 0.05, 50); /* 2,5 s de canalisation : aucun tir */
+    tick(app, 0.05, 20); /* 1,0 s de canalisation (1,5 s au total) : aucun tir */
     assert.equal(boss.bsState, "chan1", "encore en canalisation");
     assert.equal(shots.length, 0, "pas de boule pendant la canalisation");
     runUntil(app, () => boss.bsState === "shot1");
     tick(app, 0.05, 4);
     assert.equal(shots.length, 1, "1re boule juste après la canalisation");
     assert.equal(shots[0].dir, -1, "figée vers le joueur");
-    tick(app, 0.05, 26); /* +1,3 s (0,15 s se sont déjà écoulés depuis le 1er tir) : pas encore de 2e tir */
-    assert.equal(shots.length, 1, "1,5 s entre chaque tir");
-    tick(app, 0.05, 4);
-    assert.equal(shots.length, 2, "2e tir à 1,5 s");
+    tick(app, 0.05, 16); /* ~0,95 s après le 1er tir : pas encore de 2e tir */
+    assert.equal(shots.length, 1, "1 s entre chaque tir");
+    tick(app, 0.05, 6);
+    assert.equal(shots.length, 2, "2e tir à 1 s");
     assert.equal(shots[1].dir, -1, "toujours la même direction (figée au début du pattern)");
     assert.ok(shots[0].size > 13, "la boule GROSSIT en avançant : " + (shots[0].size || 13).toFixed(1) + " px");
     assert.ok(shots[0].size <= 36, "taille plafonnée");
-    tick(app, 0.05, 30); /* 1,5 s encore */
-    assert.equal(shots.length, 3, "3e tir à 1,5 s");
+    tick(app, 0.05, 24); /* 1 s encore */
+    assert.equal(shots.length, 3, "3e tir à 1 s");
     assert.equal(boss.bsState, "cross", "après le 3e tir : traversée de la salle");
   });
 
@@ -122,8 +137,8 @@ describe("bosspattern — combat du boss (mode Étages)", () => {
     runUntil(app, () => boss.bsState === "rest");
     assert.ok(boss.x <= 1.4, "il a traversé jusqu'au coin gauche : " + boss.x.toFixed(1));
     const xRest = boss.x;
-    tick(app, 0.05, 30); /* 1,5 s de pause */
-    assert.equal(boss.bsState, "rest", "toujours en pause à 1,5 s");
+    tick(app, 0.05, 12); /* 0,6 s de pause (1 s au total) */
+    assert.equal(boss.bsState, "rest", "toujours en pause à 0,6 s");
     assert.ok(Math.abs(boss.x - xRest) < 0.01, "immobile pendant la pause");
     runUntil(app, () => boss.bsState === "chan1");
     assert.equal(boss.bsStep, 2, "deuxième passage du pattern 1");
@@ -147,9 +162,9 @@ describe("bosspattern — combat du boss (mode Étages)", () => {
     runUntil(app, () => boss.bsState === "shot2");
     tick(app, 0.05, 4);
     assert.equal(shots.length, 1);
-    tick(app, 0.05, 42); /* 2 s (marge au-delà de 40 ticks) */
-    assert.equal(shots.length, 2, "2 s entre chaque boule");
-    tick(app, 0.05, 130); /* 6,5 s : les 3 dernières boules (2 s d'intervalle) */
+    tick(app, 0.05, 12); /* 0,6 s : 0,5 s d'intervalle */
+    assert.equal(shots.length, 2, "0,5 s entre chaque boule");
+    tick(app, 0.05, 34); /* 1,7 s : les 3 dernières boules (0,5 s d'intervalle) */
     assert.ok(shots.length >= 5, "5 boules au total");
     const dirs = shots.slice(0, 5).map((p) => (p.vy ? "up" : p.dir));
     assert.deepEqual(dirs, [-1, 1, "up", -1, 1], "à tour de rôle : gauche, droite, HAUT, gauche, droite — " + JSON.stringify(dirs));

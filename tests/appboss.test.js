@@ -94,7 +94,7 @@ function spyShots(d) {
 
 describe("appboss — le boss refait existe DANS l'app Castle Quest (fourche iPhone)", () => {
   it("la machine à états du boss est bien présente dans le fichier de l'app", () => {
-    for (const mark of ['bsState: "tp"', '"chan1"', '"shot1"', '"cross"', '"chan2"', '"shot2"', "grow: true", "vy: 200"]) {
+    for (const mark of ['bsState: "tp"', '"chan1"', '"shot1"', '"cross"', '"chan2"', '"shot2"', "grow: true", "vy: 200", 'r.type === "boss" && !r.conns.U']) {
       assert.ok(SOURCE.includes(mark), "marqueur manquant dans castle-quest/index.html : " + mark);
     }
   });
@@ -125,12 +125,12 @@ describe("appboss — le boss refait existe DANS l'app Castle Quest (fourche iPh
     assert.equal(shots.length, 1, "1re boule");
     assert.equal(shots[0].dir, -1, "figée vers le joueur");
     assert.equal(shots[0].grow, true, "elle grossit en avançant");
-    tick(0.05, 26);
-    assert.equal(shots.length, 1, "1,5 s entre chaque tir");
-    tick(0.05, 4);
-    assert.equal(shots.length, 2, "2e tir à 1,5 s");
-    tick(0.05, 30);
-    assert.equal(shots.length, 3, "3e tir à 1,5 s");
+    tick(0.05, 16);
+    assert.equal(shots.length, 1, "1 s entre chaque tir");
+    tick(0.05, 6);
+    assert.equal(shots.length, 2, "2e tir à 1 s");
+    tick(0.05, 24);
+    assert.equal(shots.length, 3, "3e tir à 1 s");
     assert.ok(shots[0].size > 13 && shots[0].size <= 36, "taille croissante, plafonnée");
     assert.equal(boss.bsState, "cross", "puis traversée de la salle");
   });
@@ -151,9 +151,9 @@ describe("appboss — le boss refait existe DANS l'app Castle Quest (fourche iPh
     assert.ok(runUntil(() => boss.bsState === "shot2"), "fin de canalisation");
     tick(0.05, 4);
     assert.equal(shots.length, 1);
-    tick(0.05, 42);
-    assert.equal(shots.length, 2, "2 s entre chaque boule");
-    tick(0.05, 130);
+    tick(0.05, 12);
+    assert.equal(shots.length, 2, "0,5 s entre chaque boule");
+    tick(0.05, 34);
     assert.ok(shots.length >= 5, "5 boules au total");
     const dirs = shots.slice(0, 5).map((p) => (p.vy ? "up" : p.dir));
     assert.deepEqual(dirs, [-1, 1, "up", -1, 1], "gauche, droite, HAUT, gauche, droite — " + JSON.stringify(dirs));
