@@ -3588,7 +3588,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dg.fl.locked = true;
       if (r.type === "boss") {
         var hp = 60 + dg.fl.floor * 40, dd = 10 + dg.fl.floor * 3;
-        dg.entities.push({ t: "boss", boss: true, x: 13, hp: hp, maxHp: hp, dmg: dd, gold: 80 + dg.fl.floor * 30, spd: 1.9, cd: 0, hurt: 0, spellCd: 5, waitT: 0.7 });
+        /* la salle paraît VIDE à l'entrée : le boss se TÉLÉPORTE dans le coin opposé au joueur */
+        dg.entities.push({ t: "boss", boss: true, x: dg.x < 13 ? 23.8 : 1.2, hp: hp, maxHp: hp, dmg: dd, gold: 80 + dg.fl.floor * 30, spd: 1.9, cd: 0, hurt: 0, waitT: 0, bsState: "tp", bsT: 0.9, bsNext: "p1", bsStep: 1, tpHide: true });
         soundBoss();
         showToast("💀 CHAMBRE DU BOSS — les portes se referment !");
       } else {
@@ -3829,7 +3830,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         var allTgt = null, allDist = 1e9;
         for (var ta = 0; ta < dg.entities.length; ta++) {
           var allE = dg.entities[ta];
-          if (allE !== en && !allE.ally && allE.hp > 0) { var allD = Math.abs(allE.x - en.x); if (allD < allDist) { allDist = allD; allTgt = allE; } }
+          if (allE !== en && !allE.ally && !allE.tpHide && allE.hp > 0) { var allD = Math.abs(allE.x - en.x); if (allD < allDist) { allDist = allD; allTgt = allE; } }
         }
         if (allTgt) {
           if (allDist * dgPxm() > 13) en.x = Math.min(23.8, Math.max(1, en.x + (allTgt.x > en.x ? 1 : -1) * en.spd * dt));
@@ -3855,12 +3856,58 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var dist = en.x - dg.x;
       var stopGap = (dgMonBox(en) / 2 + DG_HERO_HALF + 0.5) / dgPxm();
       if (en.boss && dg.phase === "fight") {
-        en.spellCd = (typeof en.spellCd === "number" ? en.spellCd : 5) - dt * (en.slowT > 0 ? 0.4 : 1);
-        if (en.spellCd <= 0) {
-          en.spellCd = 5;
-          var fdir = (dg.x - en.x) >= 0 ? 1 : -1;
-          dg.projectiles.push({ x: en.x + fdir * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: fdir, spd: 6, hostile: true, dmg: en.dmg });
+        /* PATTERN DU BOSS (Étages) — cycle en boucle jusqu'à sa mort :
+           1) TÉLÉPORTATION dans le coin opposé au joueur (la salle paraît vide ~0,9 s, puis il apparaît)
+           2) PATTERN 1 : canalisation 3 s (il clignotte), puis 3 boules de feu DIRECTION FIGÉE espacées de 1,5 s, qui GROSSISSENT en avançant
+           3) TRAVERSÉE : file vers le coin opposé en ~3 s (dégâts au contact — la roulade passe), puis pause 2 s
+           4) PATTERN 1 encore
+           5) TÉLÉPORTATION au MILIEU de la salle
+           6) PATTERN 2 : canalisation 5 s, puis 5 boules espacées de 2 s, à tour de rôle : gauche, droite, verticale
+           7) retour au 1) */
+        en.bsT = (typeof en.bsT === "number" ? en.bsT : 0) - dt * (en.slowT > 0 ? 0.4 : 1);
+        if (en.bsState === "tp") {
+          if (en.bsT <= 0) {
+            en.tpHide = false;
+            en.bsState = en.bsNext === "p2" ? "chan2" : "chan1";
+            en.bsT = en.bsNext === "p2" ? 5 : 3;
+            en.bsDir = (dg.x - en.x) >= 0 ? 1 : -1; /* pattern 1 : direction figée au début du pattern */
+          }
+        } else if (en.bsState === "chan1") {
+          if (en.bsT <= 0) { en.bsState = "shot1"; en.bsShots = 3; en.bsT = 0; }
+        } else if (en.bsState === "chan2") {
+          if (en.bsT <= 0) { en.bsState = "shot2"; en.bsShots = 5; en.bsT = 0; }
+        } else if (en.bsState === "shot1") {
+          if (en.bsT <= 0) {
+            en.bsT = 1.5;
+            dg.projectiles.push({ x: en.x + en.bsDir * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: en.bsDir, spd: 6, hostile: true, dmg: en.dmg, grow: true });
+            en.bsShots -= 1;
+            if (en.bsShots <= 0) {
+              if (en.bsStep === 2) { en.bsState = "tp"; en.bsT = 0.9; en.bsNext = "p2"; en.tpHide = true; en.x = 13; } /* téléportation au MILIEU */
+              else { en.bsState = "cross"; en.bsT = 3; en.bsDir = (dg.x - en.x) >= 0 ? 1 : -1; } /* traversée vers le coin opposé */
+            }
+          }
+        } else if (en.bsState === "cross") {
+          en.x = Math.min(23.8, Math.max(1.2, en.x + en.bsDir * 7.4 * dt)); /* ~22 tuiles en 3 s */
+          var vB = dg.y < dgMonBox(en) - 6;
+          if (dg.rollT <= 0 && dg.icareT <= 0 && dg.gardeT <= 0 && vB && Math.abs(en.x - dg.x) * dgPxm() < dgMonBox(en) / 2 + DG_HERO_HALF) {
+            var cbD = Math.max(1, en.dmg - tot.def); if (dg.peauT > 0) cbD = Math.max(1, Math.ceil(cbD / 2));
+            if (dg.penitVulnT > 0) cbD *= 2;
+            dg.hp -= cbD; dg.hurtFlash = 0.25; dgGardeTrigger(); soundHit();
+          }
+          if (en.bsT <= 0 || en.x <= 1.2 || en.x >= 23.8) { en.bsState = "rest"; en.bsT = 2; }
+        } else if (en.bsState === "rest") {
+          if (en.bsT <= 0) { en.bsState = "chan1"; en.bsT = 3; en.bsDir = (dg.x - en.x) >= 0 ? 1 : -1; en.bsStep = 2; }
+        } else if (en.bsState === "shot2") {
+          if (en.bsT <= 0) {
+            en.bsT = 2;
+            var up2 = (5 - en.bsShots) % 3 === 2; /* à tour de rôle : gauche, droite, HAUT, gauche, droite */
+            if (up2) dg.projectiles.push({ x: en.x, dir: 0, spd: 0, vy: 200, y: 0, hostile: true, dmg: en.dmg, grow: true });
+            else { var d2 = (5 - en.bsShots) % 3 === 0 ? -1 : 1; dg.projectiles.push({ x: en.x + d2 * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: d2, spd: 6, hostile: true, dmg: en.dmg, grow: true }); }
+            en.bsShots -= 1;
+            if (en.bsShots <= 0) { en.bsState = "tp"; en.bsT = 0.9; en.bsNext = "p1"; en.bsStep = 1; en.tpHide = true; en.x = dg.x < 13 ? 23.8 : 1.2; } /* nouveau cycle */
+          }
         }
+        continue; /* le boss ne suit pas l'IA générique des monstres */
       }
       if (en.t === "miniboss" && en.flyY == null) {
         /* PATTERN du Slime géant (UN seul par étage) : 3 sauts d'affilée (~0,5 s chacun) dont la
@@ -3943,12 +3990,15 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     for (var f = dg.projectiles.length - 1; f >= 0; f--) {
       var pj = dg.projectiles[f];
       pj.x += pj.dir * pj.spd * dt;
+      if (pj.vy) { pj.y = (pj.y || 0) + pj.vy * dt; if (pj.y > 230) { dg.projectiles.splice(f, 1); continue; } } /* tir VERTICAL : monte puis sort par le plafond */
+      if (pj.grow) { pj.dist = (pj.dist || 0) + pj.spd * dt; pj.size = Math.min(36, 13 + pj.dist * dgPxm() * 0.028); } /* la boule GROSSIT en avançant (jusqu'à ~2,7x) */
       if (pj.x < 0.3 || pj.x > 25.7) { dg.projectiles.splice(f, 1); continue; }
       if (pj.hostile) {
-        /* la boule vole à 28-41 px au-dessus du sol : accroupi passe DESSOUS, saut par-DESSUS */
+        /* la boule vole à 28-41 px au-dessus du sol (bande qui monte avec y et grossit avec size) : accroupi passe DESSOUS, saut par-DESSUS */
         var hgt = dg.crouch ? 22 : 70;
-        var vPj = dg.y < 41 && dg.y + hgt > 28;
-        if (vPj && dg.rollT <= 0 && dg.icareT <= 0 && dg.penitT <= 0 && dg.gardeT <= 0 && Math.abs(pj.x - dg.x) * dgPxm() < DG_HERO_HALF + 4) {
+        var fbHalf = (pj.size || 13) / 2, fbC = 34.5 + (pj.y || 0);
+        var vPj = dg.y < fbC + fbHalf && dg.y + hgt > fbC - fbHalf;
+        if (vPj && dg.rollT <= 0 && dg.icareT <= 0 && dg.penitT <= 0 && dg.gardeT <= 0 && Math.abs(pj.x - dg.x) * dgPxm() < DG_HERO_HALF + 4 + (fbHalf - 6.5)) {
           var fbD = Math.max(1, pj.dmg - tot.def); if (dg.peauT > 0) fbD = Math.max(1, Math.ceil(fbD / 2));
           if (dg.penitVulnT > 0) fbD *= 2;
           dg.hp -= fbD;
@@ -3960,7 +4010,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       } else if (pj.ice) {
         for (var g3 = 0; g3 < dg.entities.length; g3++) {
           var gc3 = dg.entities[g3];
-          if (gc3.hp > 0 && !gc3.ally && Math.abs(pj.x - gc3.x) * dgPxm() < dgMonBox(gc3) / 2 + 4) {
+          if (gc3.hp > 0 && !gc3.ally && !gc3.tpHide && Math.abs(pj.x - gc3.x) * dgPxm() < dgMonBox(gc3) / 2 + 4) {
             gc3.hp -= Math.max(1, Math.round(tot.atk * 0.2));
             gc3.stunT = 5; gc3.frozenT = 5; gc3.iceAcc = 0; gc3.hurt = 0.18;
             dg.projectiles.splice(f, 1);
@@ -3971,7 +4021,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       } else if (pj.volley) {
         for (var f4 = 0; f4 < dg.entities.length; f4++) {
           var vk2 = dg.entities[f4];
-          if (vk2.hp > 0 && !vk2.ally && pj.hitmap.indexOf(vk2) === -1 && Math.abs(pj.x - vk2.x) * dgPxm() < dgMonBox(vk2) / 2 + 4) {
+          if (vk2.hp > 0 && !vk2.ally && !vk2.tpHide && pj.hitmap.indexOf(vk2) === -1 && Math.abs(pj.x - vk2.x) * dgPxm() < dgMonBox(vk2) / 2 + 4) {
             pj.hitmap.push(vk2);
             vk2.hp -= pj.dmg;
             vk2.hurt = 0.18;
@@ -4167,13 +4217,15 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var mon2 = DG_MONS[en2.t];
       var bar2 = en2.hp < en2.maxHp ? '<div class="dg-ebar"><i style="width:' + Math.max(0, Math.round(en2.hp / en2.maxHp * 100)) + '%"></i></div>' : "";
       var ebot2 = (mon2 && mon2.fly) ? 46 + (en2.flyY || 0) : 44 + (en2.z || 0); /* sauteurs et géant : z = hauteur du rebond */
-      var bossCast2 = en2.boss && dg.phase === "fight" && en2.spellCd <= 1 && en2.spellCd > 0;
+      if (en2.tpHide && (en2.bsT || 0) > 0.35) continue; /* TÉLÉPORTATION : le boss n'est pas encore matérialisé */
       var mbWind2 = en2.t === "miniboss" && en2.mbState === "wind" && Math.floor((en2.mbT || 0) * 12) % 2 === 0; /* il CLIGNOTE jusqu'à sa charge */
+      var bossCast2 = en2.boss && dg.phase === "fight" && (en2.bsState === "chan1" || en2.bsState === "chan2") && Math.floor((en2.bsT || 0) * 10) % 2 === 0; /* CANALISATION : le boss clignotte jusqu'au tir */
+      var tpOp2 = en2.tpHide ? Math.max(0.12, 1 - (en2.bsT || 0) / 0.35) : 1; /* matérialisation rapide à la fin de la téléportation */
       var sp2 = (en2.waitT || 0) > 0 ? Math.max(0, 1 - en2.waitT / 0.7) : 1; /* APPARITION : pendant la grâce d'entrée, le monstre se matérialise (grossit depuis le sol) */
       var inner2 = '<div class="dg-ename">' + (en2.ally ? "👻 SERVITEUR" : en2.boss ? "💀 BOSS" : en2.t === "miniboss" ? "👑 " + esc(mon2.name) : esc(mon2.name)) + "</div>" + bar2 +
         spriteHTML(DG_SPRITES[en2.t], en2.boss ? "6px" : mon2.cell, PAL);
       if (sp2 < 1) inner2 = '<div class="dg-spawn" style="opacity:' + (0.15 + 0.85 * sp2).toFixed(2) + ';transform:scale(' + (0.25 + 0.75 * sp2).toFixed(2) + '">' + inner2 + "</div>";
-      html += '<div class="dg-entity' + (en2.ally ? " dg-ally" : "") + (en2.hurt > 0 ? " dg-hurt" : "") + (en2.stunT > 0 ? " dg-stun" : "") + (en2.slowT > 0 && en2.stunT <= 0 ? " dg-slow" : "") + (en2.frozenT > 0 ? " dg-frozen" : "") + (bossCast2 ? " dg-cast" : "") + '" style="left:' + (en2.x * pxm) + 'px;bottom:' + ebot2 + 'px' + (bossCast2 && Math.floor(en2.spellCd * 8) % 2 === 0 ? ";opacity:.35" : "") + (mbWind2 ? ";opacity:.3" : "") + '">' + inner2 + "</div>";
+      html += '<div class="dg-entity' + (en2.ally ? " dg-ally" : "") + (en2.hurt > 0 ? " dg-hurt" : "") + (en2.stunT > 0 ? " dg-stun" : "") + (en2.slowT > 0 && en2.stunT <= 0 ? " dg-slow" : "") + (en2.frozenT > 0 ? " dg-frozen" : "") + (bossCast2 ? " dg-cast" : "") + '" style="left:' + (en2.x * pxm) + 'px;bottom:' + ebot2 + 'px' + (bossCast2 ? ";opacity:.35" : "") + (mbWind2 ? ";opacity:.3" : "") + (tpOp2 < 1 ? ";opacity:" + tpOp2.toFixed(2) : "") + '">' + inner2 + "</div>";
     }
     /* coffre et piédestaux + cartes de combo (1re salle) */
     if (dg.fl.chest) {
@@ -4199,7 +4251,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     /* projectiles et pluie */
     for (var f3 = 0; f3 < dg.projectiles.length; f3++) {
-      html += '<div class="dg-fb' + (dg.projectiles[f3].hostile ? "" : " dg-fb-def") + '" style="left:' + (dg.projectiles[f3].x * pxm) + 'px;bottom:74px"></div>';
+      html += '<div class="dg-fb' + (dg.projectiles[f3].hostile ? "" : " dg-fb-def") + '" style="left:' + (dg.projectiles[f3].x * pxm) + 'px;bottom:' + (74 + (dg.projectiles[f3].y || 0)) + 'px;width:' + Math.round(dg.projectiles[f3].size || 13) + 'px;height:' + Math.round(dg.projectiles[f3].size || 13) + 'px"></div>';
     }
     if (dg.thrown) html += '<div class="dg-thrown" style="left:' + (dg.thrown.x * pxm) + 'px;bottom:' + (64 + (dg.thrown.y || 0)) + 'px">⚔️</div>'; /* vole à la hauteur du héros */
     for (var ra2 = 0; ra2 < dg.rain.length; ra2++) {
@@ -4405,6 +4457,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       for (var i = 0; i < dg.entities.length; i++) {
         var en = dg.entities[i];
         if (en.ally) continue; /* le serviteur n'est pas une cible */
+        if (en.tpHide) continue; /* le boss en cours de téléportation n'est pas encore là : intouchable */
         var relF = (en.x - dg.x) * faceN * pxm;
         var H = dgMonBox(en) / 2; /* carré englobant le monstre complet */
         var vOK = dg.mode !== "floors" || dgStrikeVert(en); /* étages : la lame ne frappe qu'à la bonne hauteur */
