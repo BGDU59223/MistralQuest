@@ -3811,7 +3811,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.thrown = null;
     dg.icareT = 0; dg.icareAcc = 0; dg.penitT = 0; dg.penitVulnT = 0; dg.rain = []; dg.slowT = 0; dg.twinT = 0; dg.chargeNext = false; dg.assassNext = false; dg.raiseNext = false; dg.chanT = 0; dg.longBlade = false; dg.peauT = 0; dg.aimantT = 0; dg.patinoireT = 0; dg.volleyT = 0; dg.poisonT = 0; dg.meuteT = 0;
     dg.y = 0; dg.vy = 0; dg.onGround = true; dg.crouch = false; dg.rollT = 0; dg.upHeld = false;
-    dg.fl.platforms = floorRoomPlatforms(r);
+    dg.fl.platforms = (r.type === "boss" && !r.conns.U) ? [] : floorRoomPlatforms(r); /* salle du BOSS : aucune passerelle — impossible de se mettre a l'abri des boules en hauteur (gardees seulement si une sortie au plafond l'exige) */
     dg.fl.loot = null;
     if (r.type === "chest" && !r.chestTaken) { r.chestItem = r.chestItem || dgFloorRandomItem("chest"); dg.fl.chest = { item: r.chestItem, x: dgFloorSafeX(r, 13), open: !!r.cleared }; }
     else dg.fl.chest = null;
@@ -3844,7 +3844,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (r.type === "boss") {
         var hp = 60 + dg.fl.floor * 40, dd = 10 + dg.fl.floor * 3;
         /* la salle paraît VIDE à l'entrée : le boss se TÉLÉPORTE dans le coin opposé au joueur */
-        dg.entities.push({ t: "boss", boss: true, x: dg.x < 13 ? 23.8 : 1.2, hp: hp, maxHp: hp, dmg: dd, gold: 80 + dg.fl.floor * 30, spd: 1.9, cd: 0, hurt: 0, waitT: 0, bsState: "tp", bsT: 0.9, bsNext: "p1", bsStep: 1, tpHide: true });
+        dg.entities.push({ t: "boss", boss: true, x: dg.x < 13 ? 23.8 : 1.2, hp: hp, maxHp: hp, dmg: dd, gold: 80 + dg.fl.floor * 30, spd: 1.9, cd: 0, hurt: 0, waitT: 0, bsState: "tp", bsT: 0.6, bsNext: "p1", bsStep: 1, tpHide: true });
         soundBoss();
         showToast("💀 CHAMBRE DU BOSS — les portes se referment !");
       } else {
@@ -4113,18 +4113,18 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (en.boss && dg.phase === "fight") {
         /* PATTERN DU BOSS (Étages) — cycle en boucle jusqu'à sa mort :
            1) TÉLÉPORTATION dans le coin opposé au joueur (la salle paraît vide ~0,9 s, puis il apparaît)
-           2) PATTERN 1 : canalisation 3 s (il clignotte), puis 3 boules de feu DIRECTION FIGÉE espacées de 1,5 s, qui GROSSISSENT en avançant
-           3) TRAVERSÉE : file vers le coin opposé en ~3 s (dégâts au contact — la roulade passe), puis pause 2 s
+           2) PATTERN 1 : canalisation 1,5 s (il clignotte), puis 3 boules de feu DIRECTION FIGÉE espacées de 1 s, qui GROSSISSENT en avançant
+           3) TRAVERSÉE : file vers le coin opposé en ~3 s (dégâts au contact — la roulade passe), puis pause 1 s
            4) PATTERN 1 encore
            5) TÉLÉPORTATION au MILIEU de la salle
-           6) PATTERN 2 : canalisation 5 s, puis 5 boules espacées de 2 s, à tour de rôle : gauche, droite, verticale
+           6) PATTERN 2 : canalisation 5 s, puis 5 boules espacées de 0,5 s, à tour de rôle : gauche, droite, verticale
            7) retour au 1) */
         en.bsT = (typeof en.bsT === "number" ? en.bsT : 0) - dt * (en.slowT > 0 ? 0.4 : 1);
         if (en.bsState === "tp") {
           if (en.bsT <= 0) {
             en.tpHide = false;
             en.bsState = en.bsNext === "p2" ? "chan2" : "chan1";
-            en.bsT = en.bsNext === "p2" ? 5 : 3;
+            en.bsT = en.bsNext === "p2" ? 5 : 1.5; /* P1 : canalisation 1,5 s seulement */
             en.bsDir = (dg.x - en.x) >= 0 ? 1 : -1; /* pattern 1 : direction figée au début du pattern */
           }
         } else if (en.bsState === "chan1") {
@@ -4133,11 +4133,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           if (en.bsT <= 0) { en.bsState = "shot2"; en.bsShots = 5; en.bsT = 0; }
         } else if (en.bsState === "shot1") {
           if (en.bsT <= 0) {
-            en.bsT = 1.5;
-            dg.projectiles.push({ x: en.x + en.bsDir * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: en.bsDir, spd: 6, hostile: true, dmg: en.dmg, grow: true });
+            en.bsT = 1;
+            dg.projectiles.push({ x: en.x + en.bsDir * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: en.bsDir, spd: 7, hostile: true, dmg: en.dmg, grow: true });
             en.bsShots -= 1;
             if (en.bsShots <= 0) {
-              if (en.bsStep === 2) { en.bsState = "tp"; en.bsT = 0.9; en.bsNext = "p2"; en.tpHide = true; en.x = 13; } /* téléportation au MILIEU */
+              if (en.bsStep === 2) { en.bsState = "tp"; en.bsT = 0.6; en.bsNext = "p2"; en.tpHide = true; en.x = 13; } /* téléportation au MILIEU */
               else { en.bsState = "cross"; en.bsT = 3; en.bsDir = (dg.x - en.x) >= 0 ? 1 : -1; } /* traversée vers le coin opposé */
             }
           }
@@ -4149,17 +4149,17 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
             if (dg.penitVulnT > 0) cbD *= 2;
             dg.hp -= cbD; dg.hurtFlash = 0.25; dgGardeTrigger(); soundHit();
           }
-          if (en.bsT <= 0 || en.x <= 1.2 || en.x >= 23.8) { en.bsState = "rest"; en.bsT = 2; }
+          if (en.bsT <= 0 || en.x <= 1.2 || en.x >= 23.8) { en.bsState = "rest"; en.bsT = 1; } /* pause 1 s : moins de temps mort */
         } else if (en.bsState === "rest") {
-          if (en.bsT <= 0) { en.bsState = "chan1"; en.bsT = 3; en.bsDir = (dg.x - en.x) >= 0 ? 1 : -1; en.bsStep = 2; }
+          if (en.bsT <= 0) { en.bsState = "chan1"; en.bsT = 1.5; en.bsDir = (dg.x - en.x) >= 0 ? 1 : -1; en.bsStep = 2; }
         } else if (en.bsState === "shot2") {
           if (en.bsT <= 0) {
-            en.bsT = 2;
+            en.bsT = 0.5;
             var up2 = (5 - en.bsShots) % 3 === 2; /* à tour de rôle : gauche, droite, HAUT, gauche, droite */
             if (up2) dg.projectiles.push({ x: en.x, dir: 0, spd: 0, vy: 200, y: 0, hostile: true, dmg: en.dmg, grow: true });
-            else { var d2 = (5 - en.bsShots) % 3 === 0 ? -1 : 1; dg.projectiles.push({ x: en.x + d2 * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: d2, spd: 6, hostile: true, dmg: en.dmg, grow: true }); }
+            else { var d2 = (5 - en.bsShots) % 3 === 0 ? -1 : 1; dg.projectiles.push({ x: en.x + d2 * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: d2, spd: 7, hostile: true, dmg: en.dmg, grow: true }); }
             en.bsShots -= 1;
-            if (en.bsShots <= 0) { en.bsState = "tp"; en.bsT = 0.9; en.bsNext = "p1"; en.bsStep = 1; en.tpHide = true; en.x = dg.x < 13 ? 23.8 : 1.2; } /* nouveau cycle */
+            if (en.bsShots <= 0) { en.bsState = "tp"; en.bsT = 0.6; en.bsNext = "p1"; en.bsStep = 1; en.tpHide = true; en.x = dg.x < 13 ? 23.8 : 1.2; } /* nouveau cycle */
           }
         }
         continue; /* le boss ne suit pas l'IA générique des monstres */
