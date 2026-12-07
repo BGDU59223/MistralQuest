@@ -52,7 +52,8 @@ describe("devtest — onglet 🧪 Labo développeur", () => {
     assert.equal(boss.bsState, "tp", "le boss doit d\u00e9marrer en t\u00e9l\u00e9portation (salle vide \u00e0 l'entr\u00e9e)");
     assert.equal(boss.tpHide, true, "le boss doit \u00eatre cach\u00e9 pendant la t\u00e9l\u00e9portation");
     assert.equal(d.fl.locked, true, "portes referm\u00e9es : salle verrouill\u00e9e");
-    assert.ok(d.fl.platforms.length === 0, "aucune passerelle dans la salle du boss");
+    const bossRoom = d.fl.rooms[d.fl.cur];
+    assert.ok(bossRoom.conns.U || d.fl.platforms.length === 0, "aucune passerelle dans la salle du boss (sauf si une sortie au plafond l'exige)");
   });
 
   it("devTestLaunch miniboss : le g\u00e9ant est SEUL (1 entit\u00e9, aucune vague en attente, salle verrouill\u00e9e)", () => {

@@ -253,7 +253,7 @@ describe("app — mode ?app=1", () => {
     assert.equal(boss.bsState, "tp", "le boss démarre en téléportation");
     assert.equal(boss.tpHide, true, "boss caché pendant la tp");
     assert.equal(current.T.state().combo, "araignee", "combo verrouillé imposé par le labo");
-    assert.equal(d.fl.platforms.length === 0, true, "aucune passerelle dans la salle du boss");
+    assert.ok(d.fl.rooms[d.fl.cur].conns.U || d.fl.platforms.length === 0, "aucune passerelle dans la salle du boss (sauf sortie plafond)");
   });
 
   it("l'ecran de rotation paysage est present dans le DOM", () => {
