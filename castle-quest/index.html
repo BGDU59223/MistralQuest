@@ -3959,12 +3959,14 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (r.type === "chest" || r.type === "ped") {
       if (!dg.fl.miniBossDone && Math.random() < 0.25) { dg.fl.miniBossDone = true; waves.push(["miniboss"]); return waves; } /* SALLE PARTICULIÈRE : le Slime géant est TOUT SEUL, aucune autre vague (UN par étage) */
       var n1 = 3 + Math.floor(Math.random() * 2);
+      if (fl === 1 && n1 > 3) n1 = 3; /* ETAGE 1 : salves de 3 max (2 salves de 3 = 6 monstres max sur la salle) */
       waves.push(dgFloorWaveComp(fl, n1, false)); /* salle à objet : 2 vagues, 7 monstres max sur la salle */
-      waves.push(dgFloorWaveComp(fl, Math.min(3 + Math.floor(Math.random() * 2), 7 - n1), false));
+      waves.push(dgFloorWaveComp(fl, Math.min(3 + Math.floor(Math.random() * 2), (fl === 1 ? 6 : 7) - n1), false));
     } else {
       var n = 3 + Math.floor(Math.random() * 3); /* tirage 3-5 : le 5 declenche la salle geant ; la vague est plafonnee a 4 */
       if (n === 5 && !dg.fl.miniBossDone && Math.random() < 0.12) { dg.fl.miniBossDone = true; waves.push(["miniboss"]); return waves; } /* ou une salle géant, lui aussi tout seul (UN par étage) */
       if (n > 4) n = 4; /* SALVES LIMITEES A 4 : jamais plus de 4 monstres par vague */
+      if (fl === 1 && n > 3) n = 3; /* ETAGE 1 : salves de 3 max */
       waves.push(dgFloorWaveComp(fl, n, false));
     }
     if (r.skel) { /* salle SQUELETTE (marquee a la generation) : un squelette force la compagnie dans la 1re vague */
@@ -4133,7 +4135,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var lo = dg.fl.locked ? 0.9 : 0.55, hi = dg.fl.locked ? 25.1 : 25.45;
     if (dg.rollT > 0) {
       dg.facing = dg.rollDir || 1;
-      dg.x = Math.min(hi, Math.max(lo, dg.x + dg.facing * 6.5 * dt)); /* roulade : distance FIXE de 1/8 de salle (~3,25 tuiles), comme le petit bond des slimes */
+      dg.x = Math.min(hi, Math.max(lo, dg.x + dg.facing * 7.8 * dt)); /* roulade : 1/8 de salle + 20 % (~3,9 tuiles) */
     } else if (dir) {
       dg.facing = dir;
       dg.x = Math.min(hi, Math.max(lo, dg.x + dir * tot.spd * dt));
@@ -4261,7 +4263,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
             }
           }
         } else if (en.bsState === "cross") {
-          en.x = Math.min(23.8, Math.max(1.2, en.x + en.bsDir * 7.4 * bsRage * dt)); /* ~22 tuiles en 3 s (plus vite enragé) */
+          en.x = Math.min(23.8, Math.max(1.2, en.x + en.bsDir * 7.4 * bsRage * (en.slowT > 0 ? 0.4 : 1) * dt)); /* traversee RALENTIE par la Lame visqueuse, meme en pleine action */ /* ~22 tuiles en 3 s (plus vite enragé) */
           var vB = dg.y < dgMonBox(en) - 6;
           if (dg.rollT <= 0 && dg.icareT <= 0 && dg.gardeT <= 0 && vB && Math.abs(en.x - dg.x) * dgPxm() < dgMonBox(en) / 2 + DG_HERO_HALF) {
             var cbD = Math.max(1, bsDmg - tot.def); if (dg.peauT > 0) cbD = Math.max(1, Math.ceil(cbD / 2));
@@ -4333,7 +4335,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           if (en.groundT <= 0 && (en.hopN || 0) >= 3) { en.hopN = 0; en.lungeT = 0.35; en.lungeDir = dist > 0 ? -1 : 1; } /* Slime bleu SPECIFIQUE : 3 bonds rapides puis LE MEME petit saut que le vert (1/8 de salle) */
         } else if ((en.lungeT || 0) > 0) {
           en.lungeT = Math.max(0, en.lungeT - dt);
-          en.x = Math.min(24.3, Math.max(0.7, en.x + (en.lungeDir || 1) * 9.3 * dt));
+          en.x = Math.min(24.3, Math.max(0.7, en.x + (en.lungeDir || 1) * 9.3 * (en.slowT > 0 ? 0.4 : 1) * dt)); /* bond RALENTI par la Lame visqueuse, meme en pleine action */
           if (en.lungeT <= 0) en.hopN = 0;
         } else if (dg.patinoireT > 0) {
           en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? -1 : 1) * 1.6 * dt));
@@ -4355,7 +4357,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         if (en.focusT <= 0) { en.lungeT = 0.35; } /* lungeDir deja fige au DEBUT de la concentration : pas de recalcul */
       } else if (en.t === "slime" && (en.lungeT || 0) > 0) {
         en.lungeT = Math.max(0, en.lungeT - dt);
-        en.x = Math.min(24.3, Math.max(0.7, en.x + (en.lungeDir || 1) * 9.3 * dt)); /* petit bond : ~3,25 tuiles = 1/8 de salle (2x moins que le geant) */
+        en.x = Math.min(24.3, Math.max(0.7, en.x + (en.lungeDir || 1) * 9.3 * (en.slowT > 0 ? 0.4 : 1) * dt)); /* petit bond : ~3,25 tuiles = 1/8 de salle (2x moins que le geant) - RALENTI par la Lame visqueuse, meme en pleine action */
         if (en.lungeT <= 0) { en.wSteps = 0; en.walkAcc = 0; }
       } else if (dg.patinoireT > 0) {
         en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? -1 : 1) * 1.6 * dt));
@@ -5081,7 +5083,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.rollT > 0) {
       /* roulade = dash : file dans la direction figee au lancement, traverse les monstres (invincible) */
       dg.facing = dg.rollDir || 1;
-      dg.x = Math.min(23.5, Math.max(1.5, dg.x + dg.facing * 6.5 * dt)); /* roulade : distance FIXE de 1/8 de salle (~3,25 tuiles) */
+      dg.x = Math.min(23.5, Math.max(1.5, dg.x + dg.facing * 7.8 * dt)); /* roulade : 1/8 de salle + 20 % (~3,9 tuiles) */
     } else if (dir) {
       dg.facing = dir;
       dg.x = Math.min(23.5, Math.max(1.5, dg.x + dir * tot.spd * dt));

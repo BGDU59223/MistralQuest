@@ -144,6 +144,26 @@ describe("bosspattern — combat du boss (mode Étages)", () => {
     assert.equal(boss.bsStep, 2, "deuxième passage du pattern 1");
   });
 
+  it("TRAVERSÉE : direction VERROUILLÉE au départ et RALENTIE par la Lame visqueuse en pleine action", () => {
+    const T = app.T, d = T.dg();
+    const boss = enterBoss(d);
+    d.x = 5;
+    assert.ok(runUntil(app, () => boss.bsState === "cross"), "la traversée démarre");
+    const dirDepart = boss.bsDir;
+    assert.equal(dirDepart, -1, "le héros est à gauche : il traverse vers la GAUCHE");
+    boss.slowT = 3; /* effet de ralentissement actif pendant la traversée */
+    const x0 = boss.x;
+    tick(app, 0.05, 20); /* 1 s de traversée ralentie */
+    assert.equal(boss.bsState, "cross", "encore en pleine traversée");
+    assert.ok(boss.x < x0, "il continue vers la GAUCHE (direction d'origine)");
+    const lent = x0 - boss.x;
+    assert.ok(lent > 2.4 && lent < 3.4, "traversée RALENTIE (~2,96 tuiles/s au lieu de 7,4) : " + lent.toFixed(2));
+    d.x = 23; /* le héros passe de l'autre côté PENDANT la traversée */
+    tick(app, 0.05, 10);
+    assert.equal(boss.bsDir, dirDepart, "AUCUN recalcul de direction en pleine traversée");
+    assert.ok(boss.x < x0 - lent, "il continue dans le même sens");
+  });
+
   it("CYCLE COMPLET : P1 → traversée → P1 → téléport MILIEU → P2 (5 boules : G, D, haut, G, D) → nouveau cycle", () => {
     const T = app.T, d = T.dg();
     const boss = enterBoss(d);

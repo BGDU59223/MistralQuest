@@ -147,6 +147,22 @@ describe("waves — vagues de monstres (mode Étages)", () => {
     } finally { unstubRandom(app); }
   });
 
+  it("ÉTAGE 1 : salves de 3 max, 6 monstres max par salle (2 salves de 3)", () => {
+    const T = app.T, d = T.dg();
+    d.fl.miniBossDone = true;
+    let k = 0;
+    stubRandomWith(app, () => { k += 0.013; return k % 1; });
+    try {
+      for (let i = 0; i < 200; i++) {
+        const room = { type: i % 2 ? "chest" : "fight", skel: false };
+        const waves = T.dgFloorRoomWaves(room, 1);
+        const total = waves.reduce((a, w) => a + w.length, 0);
+        for (const w of waves) assert.ok(w.length >= 1 && w.length <= 3, "étage 1 : salve de " + w.length + " (max 3)");
+        assert.ok(total <= 6, "étage 1 : au plus 6 monstres par salle : " + total);
+      }
+    } finally { unstubRandom(app); }
+  });
+
   it("mini-boss : le Slime géant (3x le slime) prend la place du dernier monstre des grosses vagues", () => {
     const T = app.T;
     const comp = T.dgFloorWaveComp(1, 5, true);

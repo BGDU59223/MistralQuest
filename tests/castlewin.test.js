@@ -216,7 +216,7 @@ describe("castlewin — geometrie de combat & hitboxes", () => {
     const x0 = d.x;
     for (let i = 0; i < 10; i++) T.dungeonTick(0.05);
     const dist = d.x - x0;
-    assert.ok(dist > 3.0 && dist < 3.5, "roulade = 1/8 de salle (~3,25 tuiles) : " + dist.toFixed(2));
+    assert.ok(dist > 3.7 && dist < 4.1, "roulade = 1/8 de salle + 20 % (~3,9 tuiles) : " + dist.toFixed(2));
   });
 
   it("la roulade traverse les monstres sans degat (invincible)", () => {
