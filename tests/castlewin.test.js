@@ -194,16 +194,29 @@ describe("castlewin — geometrie de combat & hitboxes", () => {
     assert.ok(d.strikeCd > 0, "cadence engagee");
   });
 
-  it("la roulade : dash invincible 0,5 s, recharge 2,5 s", () => {
+  it("la roulade : dash invincible 0,5 s, recharge 1 s", () => {
     const d = startRun(app);
     T.dungeonRoll();
     assert.equal(d.rollT, 0.5);
-    assert.equal(d.rollCd, 2.5);
+    assert.equal(d.rollCd, 1);
     T.dungeonRoll();
     assert.equal(d.rollT, 0.5, "pas de double roulade");
     for (let i = 0; i < 10; i++) T.dungeonTick(0.05);
     assert.ok(d.rollT < 0.01, "roulade terminee : " + d.rollT);
-    assert.ok(d.rollCd > 0 && d.rollCd <= 2.05);
+    assert.ok(d.rollCd > 0 && d.rollCd <= 1.05);
+  });
+
+  it("la roulade parcourt une distance FIXE de 1/8 de salle (~3,25 tuiles), independante de la vitesse", () => {
+    const d = startRun(app);
+    if (d.loop) { app.win.clearInterval(d.loop); d.loop = null; } /* fige le loop temps reel : on mesure SOUS controle */
+    d.entities = [];
+    T.dungeonTick(0.05); /* tick d'echauffement : le 1er tick replace le heros sur son point d'entree */
+    d.x = 12.5;
+    T.dungeonRoll();
+    const x0 = d.x;
+    for (let i = 0; i < 10; i++) T.dungeonTick(0.05);
+    const dist = d.x - x0;
+    assert.ok(dist > 3.0 && dist < 3.5, "roulade = 1/8 de salle (~3,25 tuiles) : " + dist.toFixed(2));
   });
 
   it("la roulade traverse les monstres sans degat (invincible)", () => {
