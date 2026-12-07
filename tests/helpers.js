@@ -68,6 +68,8 @@ const PROBE = `
     COMBOS_BASE: COMBOS_BASE, dgFloorComboPair: dgFloorComboPair, dgFloorChooseCombo: dgFloorChooseCombo,
     dgFloorTakeItem: dgFloorTakeItem, dgFloorUnlockCombo: dgFloorUnlockCombo, dgComboNames: dgComboNames,
     dgFloorComboWait: dgFloorComboWait, dgFloorHoverHTML: dgFloorHoverHTML,
+    /* Labo developpeur */
+    devTestView: devTestView, devTestLaunch: devTestLaunch,
     /* Compétences permanentes + pièces + XP de run */
     HERO_SKILLS: HERO_SKILLS, skillSlotCount: skillSlotCount, skillIsUnlocked: skillIsUnlocked,
     dgSkillOn: dgSkillOn, skillToggle: skillToggle, skillsView: skillsView,
