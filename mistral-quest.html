@@ -4749,7 +4749,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function dungeonRoll() {
     if (!dg.active || dg.phase !== "fight" || dg.rollT > 0 || dg.rollCd > 0 || dg.chanT > 0) return;
-    dg.rollT = 0.5; dg.rollCd = 2.5; /* roulade : invincible 0,5 s, recharge 2,5 s, distance fixe 1/8 de salle (~3,25 tuiles) */
+    dg.rollT = 0.5; dg.rollCd = 1; /* roulade : invincible 0,5 s, recharge 1 s (demande joueur), distance fixe 1/8 de salle (~3,25 tuiles) */
     dg.rollDir = dg.holdMoving || dg.keyMoving || dg.facing || 1; /* dash dans la direction en cours */
     dungeonRender();
   }
@@ -5119,7 +5119,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           '<span><button class="btn btn-big" data-dg-up title="Coup vers le haut : touche les ennemis volants">⬆</button><span class="dg-ab-key">↑</span></span>' +
           '<span><button class="btn btn-big" data-dg-down title="Accroupi : la boule de feu passe au-dessus de ta tête">⭣</button><span class="dg-ab-key">↓</span></span>'
         : "") +
-      '<span><button class="btn dg-ability" data-action="dg-roll" data-dg-roll title="' + (dg.mode === "floors" ? "Roulade — dash invincible 0,5 s, recharge 2,5 s (touche A, ou tap court)" : "Roulade — dash invincible 0,5 s, recharge 2,5 s (Espace ou A, ou tap court)") + '">🌀<span class="dg-ab-cd" data-dg-roll-cd></span></button><span class="dg-ab-key">' + (dg.mode === "floors" ? "A" : "ESPACE") + '</span></span>' +
+      '<span><button class="btn dg-ability" data-action="dg-roll" data-dg-roll title="' + (dg.mode === "floors" ? "Roulade — dash invincible 0,5 s, recharge 1 s (touche A, ou tap court)" : "Roulade — dash invincible 0,5 s, recharge 1 s (Espace ou A, ou tap court)") + '">🌀<span class="dg-ab-cd" data-dg-roll-cd></span></button><span class="dg-ab-key">' + (dg.mode === "floors" ? "A" : "ESPACE") + '</span></span>' +
       /* tuiles de sorts : Z = actif / E = passif du combo choisi a l'entree ; R = sort special gagne apres un boss, perdu en fin de run */
       '<span class="dg-ab-wrap" style="display:none"><button class="btn dg-ability" data-action="dg-cast" data-slot="z" data-dg-ab="z" title="Sort"><span data-dg-ab-icon="z"></span><span class="dg-ab-cd" data-dg-ab-cd="z"></span></button><span class="dg-ab-key">Z</span></span>' +
       '<span class="dg-ab-wrap" style="display:none"><button class="btn dg-ability" data-action="dg-cast" data-slot="e" data-dg-ab="e" title="Sort"><span data-dg-ab-icon="e"></span><span class="dg-ab-cd" data-dg-ab-cd="e"></span></button><span class="dg-ab-key">E</span></span>' +
@@ -5146,7 +5146,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     return '<div class="panel dg-home">' +
       '<h2 class="panel-title">🏰 Le Château — PROD</h2>' +
-      '<p class="dg-pitch">Un roguelite en salles, vu de côté — <b>il s’ouvre en PLEIN ÉCRAN dans un onglet dédié qui se referme à la fin de la partie</b>. Tu apparaîs au milieu de chaque salle, ton héros <b>frappe automatiquement toutes les 1 s (⚡ vitesse d’attaque = coups plus rapides), dans la direction où il se déplace</b>, <b>Espace (ou tap court) = roulade</b> — dash invincible 0,5 s (recharge 2,5 s) pour traverser les monstres, et ça purge la salle, le <b>pillage annoncé tombe</b> et on enchaîne la salle suivante. <b>💀 Boss toutes les 5 salles (5, 10, 15…)</b> — il CLIGNOTE 1 s avant de cracher ses boules de feu : <b>contrées d’un coup d’épée bien timé, elles lui retournent dessus (−20 % PV)</b>. Après chaque boss, un <b>sort spécial de run</b> t’est confié : lance-le sur <b>R</b>, mais il est perdu à la fin de la partie. Ton <b>combo</b> choisi \u00e0 l\u2019entr\u00e9e te donne un <b>actif sur Z</b> et un <b>passif sur E</b> — leurs cooldowns ne se remettent pas à zéro entre les salles.<br>' +
+      '<p class="dg-pitch">Un roguelite en salles, vu de côté — <b>il s’ouvre en PLEIN ÉCRAN dans un onglet dédié qui se referme à la fin de la partie</b>. Tu apparaîs au milieu de chaque salle, ton héros <b>frappe automatiquement toutes les 1 s (⚡ vitesse d’attaque = coups plus rapides), dans la direction où il se déplace</b>, <b>Espace (ou tap court) = roulade</b> — dash invincible 0,5 s (recharge 1 s) pour traverser les monstres, et ça purge la salle, le <b>pillage annoncé tombe</b> et on enchaîne la salle suivante. <b>💀 Boss toutes les 5 salles (5, 10, 15…)</b> — il CLIGNOTE 1 s avant de cracher ses boules de feu : <b>contrées d’un coup d’épée bien timé, elles lui retournent dessus (−20 % PV)</b>. Après chaque boss, un <b>sort spécial de run</b> t’est confié : lance-le sur <b>R</b>, mais il est perdu à la fin de la partie. Ton <b>combo</b> choisi \u00e0 l\u2019entr\u00e9e te donne un <b>actif sur Z</b> et un <b>passif sur E</b> — leurs cooldowns ne se remettent pas à zéro entre les salles.<br>' +
       '<span class="lootbox-hint">Ton stuff de la boutique fait toute la différence (attaque, longueur d\'arme, vitesse d\'attaque, PV, déf, vitesse, loot). Le pillage tombe au sol si tu meurs, mais ton or de quêtes reste en banque et la retraite 🏠 le récupère.</span></p>' +
       '<div class="dg-record">' +
       '<span class="hud-badge">🕳️ Record : ' + dn.best + " salle(s) purgée(s)</span>" +
