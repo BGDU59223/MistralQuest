@@ -602,6 +602,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-plat-c { background: #2e3a2a; border-top-color: #55703f; box-shadow: inset 0 3px 0 #465c35; }
   .dgmap-cell.dgmap-boss { border-color: #ff5a4a; background: #2d0f0b; }
   .dg-hint { color: var(--muted); font-size: 12px; line-height: 1.5; }
+  /* LABO dev : les options de test ne utilisent JAMAIS .tabs (cache en mode app) — tap targets larges pour iPhone */
+  .dev-opts { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+  .dev-opts button.tab { font-size: 13px; padding: 12px 14px; }
+
 </style>
 </head>
 <body>
@@ -1472,12 +1476,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     return '<div class="panel dg-home">' +
       '<h2 class="panel-title">🧪 Labo d\u00e9veloppeur</h2>' +
       '<p class="dg-pitch">Banc d\u2019essai dev : choisis une <b>cible</b> et un <b>combo</b> (m\u00eame verrouill\u00e9), puis lance le combat directement. Aucune r\u00e9compense, aucun record \u2014 juste du test.</p>' +
-      '<div class="tabs">' +
+      '<div class="dev-opts">' +
       '<button class="tab' + (tgt === "boss" ? " tab-active" : "") + '" data-action="dev-pick" data-target="boss">💀 Boss de fin d\u2019\u00e9tage</button>' +
       '<button class="tab' + (tgt === "miniboss" ? " tab-active" : "") + '" data-action="dev-pick" data-target="miniboss">👑 Mini-boss (Slime g\u00e9ant)</button>' +
       "</div>" +
       '<p class="dg-pitch" style="margin:12px 0 4px"><b>Combo du h\u00e9ros :</b></p>' +
-      '<div class="tabs">' + grid + "</div>" +
+      '<div class="dev-opts">' + grid + "</div>" +
       '<div style="margin-top:14px"><button class="btn btn-big btn-accent" data-action="dev-launch">\u2694\uFE0F LANCER LE TEST</button></div>' +
       "</div>";
   }
@@ -3923,6 +3927,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
            7) retour au 1) — à 50 % de PV il devient ENRAGÉ (+30 % plus vite) et les immobilisations ne tiennent que 30 % de leur durée */
         en.bsT = (typeof en.bsT === "number" ? en.bsT : 0) - dt * (en.slowT > 0 ? 0.4 : 1);
         var bsRage = en.hp <= en.maxHp / 2 ? 1.3 : 1; /* ENRAGÉ à 50 % de PV : +30 % plus rapide */
+        var bsDmg = Math.max(1, Math.round(en.dmg * 0.75)); /* dégâts du BOSS baissés de 25 % (boules de feu + choc) */
         if (en.bsState === "tp") {
           if (en.bsT <= 0) {
             en.tpHide = false;
@@ -3937,7 +3942,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         } else if (en.bsState === "shot1") {
           if (en.bsT <= 0) {
             en.bsT = 1 / bsRage;
-            dg.projectiles.push({ x: en.x + en.bsDir * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: en.bsDir, spd: 7, hostile: true, dmg: en.dmg, grow: true });
+            dg.projectiles.push({ x: en.x + en.bsDir * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: en.bsDir, spd: 7, hostile: true, dmg: bsDmg, grow: true });
             en.bsShots -= 1;
             if (en.bsShots <= 0) {
               if (en.bsStep === 2) { en.bsState = "tp"; en.bsT = 0.6; en.bsNext = "p2"; en.tpHide = true; en.x = 13; } /* téléportation au MILIEU */
@@ -3948,7 +3953,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           en.x = Math.min(23.8, Math.max(1.2, en.x + en.bsDir * 7.4 * bsRage * dt)); /* ~22 tuiles en 3 s (plus vite enragé) */
           var vB = dg.y < dgMonBox(en) - 6;
           if (dg.rollT <= 0 && dg.icareT <= 0 && dg.gardeT <= 0 && vB && Math.abs(en.x - dg.x) * dgPxm() < dgMonBox(en) / 2 + DG_HERO_HALF) {
-            var cbD = Math.max(1, en.dmg - tot.def); if (dg.peauT > 0) cbD = Math.max(1, Math.ceil(cbD / 2));
+            var cbD = Math.max(1, bsDmg - tot.def); if (dg.peauT > 0) cbD = Math.max(1, Math.ceil(cbD / 2));
             if (dg.penitVulnT > 0) cbD *= 2;
             dg.hp -= cbD; dg.hurtFlash = 0.25; dgGardeTrigger(); soundHit();
           }
@@ -3960,8 +3965,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
             en.bsT = 0.5 / bsRage; /* rafale : 0,5 s entre chaque boule (plus vite enragé) */
             var bsi = 13 - en.bsShots; /* 13 boules de t = 0 à 6,0 s : tir en boucle gauche, droite, HAUT */
             var up2 = bsi % 3 === 2;
-            if (up2) dg.projectiles.push({ x: en.x, dir: 0, spd: 0, vy: 200, y: 0, hostile: true, dmg: en.dmg, grow: true });
-            else { var d2 = bsi % 3 === 0 ? -1 : 1; dg.projectiles.push({ x: en.x + d2 * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: d2, spd: 7, hostile: true, dmg: en.dmg, grow: true }); }
+            if (up2) dg.projectiles.push({ x: en.x, dir: 0, spd: 0, vy: 200, y: 0, hostile: true, dmg: bsDmg, grow: true });
+            else { var d2 = bsi % 3 === 0 ? -1 : 1; dg.projectiles.push({ x: en.x + d2 * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: d2, spd: 7, hostile: true, dmg: bsDmg, grow: true }); }
             en.bsShots -= 1;
             if (en.bsShots <= 0) { en.bsState = "tp"; en.bsT = 0.6; en.bsNext = "p1"; en.bsStep = 1; en.tpHide = true; en.x = dg.x < 13 ? 23.8 : 1.2; } /* nouveau cycle */
           }

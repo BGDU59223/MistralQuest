@@ -197,4 +197,24 @@ describe("bosspattern — combat du boss (mode Étages)", () => {
     assert.ok(boss.frozenT > 0 && boss.frozenT <= 1.6, "gel réduit à 1,5 s : " + (boss.frozenT || 0).toFixed(2));
     assert.ok(boss.stunT > 0 && boss.stunT <= 1.6, "immobilisation réduite à 1,5 s");
   });
+
+  it("dégâts du boss baissés de 25 % : boules de feu ET choc de la charge", () => {
+    const T = app.T, d = T.dg();
+    const boss = enterBoss(d);
+    d.x = 5;
+    const shots = [];
+    const origPush = d.projectiles.push.bind(d.projectiles);
+    d.projectiles.push = (p) => { shots.push(p); return origPush(p); };
+    runUntil(app, () => boss.bsState === "shot1");
+    tick(app, 0.05, 4);
+    assert.equal(shots.length, 1);
+    assert.equal(shots[0].dmg, Math.round(boss.dmg * 0.75), "boule de feu = 75 % des dégâts de base (" + boss.dmg + " -> " + shots[0].dmg + ")");
+    /* choc de la charge (traversée) : perte de PV = 75 % des dégâts - défense */
+    const hp0 = d.hp;
+    const tot = T.dungeonTotals();
+    const expected = Math.max(1, Math.round(boss.dmg * 0.75) - tot.def);
+    runUntil(app, () => d.hp < hp0, 1200);
+    const loss = hp0 - d.hp;
+    assert.equal(loss, expected, "choc = " + loss + " PV (attendu " + expected + " = 75 % de " + boss.dmg + " - def " + tot.def + ")");
+  });
 });

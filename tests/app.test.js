@@ -229,6 +229,13 @@ describe("app — mode ?app=1", () => {
     laboTile.dispatchEvent(new current.win.Event("click", { bubbles: true }));
     assert.equal(current.T.state().view, "devtest", "le tap sur la tuile Labo doit ouvrir la vue Labo");
     assert.ok(current.doc.body.innerHTML.includes("Labo développeur"), "la vue Labo ne se rend pas");
+    /* garde-fou iOS : les options boss/miniboss + combos ne doivent JAMAIS etre dans .tabs (cache en mode app) */
+    assert.ok(current.doc.querySelectorAll(".dev-opts").length >= 2, "cibles + combos dans des .dev-opts visibles");
+    assert.ok(!current.doc.querySelector(".panel .tabs"), "aucun .tabs dans la vue Labo");
+    current.doc.querySelector('[data-action="dev-pick"][data-target="miniboss"]').dispatchEvent(new current.win.Event("click", { bubbles: true }));
+    assert.equal(current.T.state().devTarget, "miniboss", "le tap sur la cible mini-boss fonctionne");
+    current.doc.querySelector('[data-action="dev-combo"][data-combo="aigle"]').dispatchEvent(new current.win.Event("click", { bubbles: true }));
+    assert.equal(current.T.state().devCombo, "aigle", "le tap sur un combo fonctionne");
   });
 
   it("exactement 5 onglets : Etages, Stuff, Boutique, Competences, Labo", () => {

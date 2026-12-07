@@ -94,7 +94,7 @@ function spyShots(d) {
 
 describe("appboss — le boss refait existe DANS l'app Castle Quest (fourche iPhone)", () => {
   it("la machine à états du boss est bien présente dans le fichier de l'app", () => {
-    for (const mark of ['bsState: "tp"', '"chan1"', '"shot1"', '"cross"', '"chan2"', '"shot2"', "grow: true", "vy: 200", 'r.type === "boss" && !r.conns.U', '? 2 : 1.5', 'bsRage', 'boss ? 0.3 : 1', 'bsShots = 13']) {
+    for (const mark of ['bsState: "tp"', '"chan1"', '"shot1"', '"cross"', '"chan2"', '"shot2"', "grow: true", "vy: 200", 'r.type === "boss" && !r.conns.U', '? 2 : 1.5', 'bsRage', 'boss ? 0.3 : 1', 'bsShots = 13', 'bsDmg', 'en.dmg * 0.75', 'dmg: bsDmg, grow: true']) {
       assert.ok(SOURCE.includes(mark), "marqueur manquant dans castle-quest/index.html : " + mark);
     }
   });
