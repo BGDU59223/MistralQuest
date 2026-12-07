@@ -4117,23 +4117,24 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
            3) TRAVERSÉE : file vers le coin opposé en ~3 s (dégâts au contact — la roulade passe), puis pause 1 s
            4) PATTERN 1 encore
            5) TÉLÉPORTATION au MILIEU de la salle
-           6) PATTERN 2 : canalisation 5 s, puis 5 boules espacées de 0,5 s, à tour de rôle : gauche, droite, verticale
-           7) retour au 1) */
+           6) PATTERN 2 : canalisation 2 s, puis 6 s de rafale — 13 boules espacées de 0,5 s en boucle gauche, droite, verticale
+           7) retour au 1) — à 50 % de PV il devient ENRAGÉ (+30 % plus vite) et les immobilisations ne tiennent que 30 % de leur durée */
         en.bsT = (typeof en.bsT === "number" ? en.bsT : 0) - dt * (en.slowT > 0 ? 0.4 : 1);
+        var bsRage = en.hp <= en.maxHp / 2 ? 1.3 : 1; /* ENRAGÉ à 50 % de PV : +30 % plus rapide */
         if (en.bsState === "tp") {
           if (en.bsT <= 0) {
             en.tpHide = false;
             en.bsState = en.bsNext === "p2" ? "chan2" : "chan1";
-            en.bsT = en.bsNext === "p2" ? 5 : 1.5; /* P1 : canalisation 1,5 s seulement */
+            en.bsT = en.bsNext === "p2" ? 2 : 1.5; /* canalisation : P2 2 s, P1 1,5 s */
             en.bsDir = (dg.x - en.x) >= 0 ? 1 : -1; /* pattern 1 : direction figée au début du pattern */
           }
         } else if (en.bsState === "chan1") {
           if (en.bsT <= 0) { en.bsState = "shot1"; en.bsShots = 3; en.bsT = 0; }
         } else if (en.bsState === "chan2") {
-          if (en.bsT <= 0) { en.bsState = "shot2"; en.bsShots = 5; en.bsT = 0; }
+          if (en.bsT <= 0) { en.bsState = "shot2"; en.bsShots = 13; en.bsT = 0; } /* 6 s de rafale */
         } else if (en.bsState === "shot1") {
           if (en.bsT <= 0) {
-            en.bsT = 1;
+            en.bsT = 1 / bsRage;
             dg.projectiles.push({ x: en.x + en.bsDir * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: en.bsDir, spd: 7, hostile: true, dmg: en.dmg, grow: true });
             en.bsShots -= 1;
             if (en.bsShots <= 0) {
@@ -4142,7 +4143,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
             }
           }
         } else if (en.bsState === "cross") {
-          en.x = Math.min(23.8, Math.max(1.2, en.x + en.bsDir * 7.4 * dt)); /* ~22 tuiles en 3 s */
+          en.x = Math.min(23.8, Math.max(1.2, en.x + en.bsDir * 7.4 * bsRage * dt)); /* ~22 tuiles en 3 s (plus vite enragé) */
           var vB = dg.y < dgMonBox(en) - 6;
           if (dg.rollT <= 0 && dg.icareT <= 0 && dg.gardeT <= 0 && vB && Math.abs(en.x - dg.x) * dgPxm() < dgMonBox(en) / 2 + DG_HERO_HALF) {
             var cbD = Math.max(1, en.dmg - tot.def); if (dg.peauT > 0) cbD = Math.max(1, Math.ceil(cbD / 2));
@@ -4154,10 +4155,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           if (en.bsT <= 0) { en.bsState = "chan1"; en.bsT = 1.5; en.bsDir = (dg.x - en.x) >= 0 ? 1 : -1; en.bsStep = 2; }
         } else if (en.bsState === "shot2") {
           if (en.bsT <= 0) {
-            en.bsT = 0.5;
-            var up2 = (5 - en.bsShots) % 3 === 2; /* à tour de rôle : gauche, droite, HAUT, gauche, droite */
+            en.bsT = 0.5 / bsRage; /* rafale : 0,5 s entre chaque boule (plus vite enragé) */
+            var bsi = 13 - en.bsShots; /* 13 boules de t = 0 à 6,0 s : tir en boucle gauche, droite, HAUT */
+            var up2 = bsi % 3 === 2;
             if (up2) dg.projectiles.push({ x: en.x, dir: 0, spd: 0, vy: 200, y: 0, hostile: true, dmg: en.dmg, grow: true });
-            else { var d2 = (5 - en.bsShots) % 3 === 0 ? -1 : 1; dg.projectiles.push({ x: en.x + d2 * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: d2, spd: 7, hostile: true, dmg: en.dmg, grow: true }); }
+            else { var d2 = bsi % 3 === 0 ? -1 : 1; dg.projectiles.push({ x: en.x + d2 * (dgMonBox(en) / 2 + 8) / dgPxm(), dir: d2, spd: 7, hostile: true, dmg: en.dmg, grow: true }); }
             en.bsShots -= 1;
             if (en.bsShots <= 0) { en.bsState = "tp"; en.bsT = 0.6; en.bsNext = "p1"; en.bsStep = 1; en.tpHide = true; en.x = dg.x < 13 ? 23.8 : 1.2; } /* nouveau cycle */
           }
@@ -4267,7 +4269,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           var gc3 = dg.entities[g3];
           if (gc3.hp > 0 && !gc3.ally && !gc3.tpHide && Math.abs(pj.x - gc3.x) * dgPxm() < dgMonBox(gc3) / 2 + 4) {
             gc3.hp -= Math.max(1, Math.round(tot.atk * 0.2));
-            gc3.stunT = 5; gc3.frozenT = 5; gc3.iceAcc = 0; gc3.hurt = 0.18;
+            var ccF3 = gc3.boss ? 0.3 : 1; /* le boss RÉSISTE : -70 % sur les immobilisations */
+            gc3.stunT = 5 * ccF3; gc3.frozenT = 5 * ccF3; gc3.iceAcc = 0; gc3.hurt = 0.18;
             dg.projectiles.splice(f, 1);
             soundHit();
             break;
@@ -4307,7 +4310,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           th.hitmap.push(te2);
           te2.hp -= atkT;
           te2.hurt = 0.18;
-          if (dg.slowT > 0) te2.slowT = 3;
+          if (dg.slowT > 0) te2.slowT = te2.boss ? 0.9 : 3; /* boss : ralenti -70 % */
           if (dg.poisonT > 0) te2.poisonT = 5;
           soundHit();
         }
@@ -4777,7 +4780,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           } else {
             en.hp -= dmg;
             en.hurt = 0.18;
-            if (dg.slowT > 0) en.slowT = 3; if (dg.poisonT > 0) en.poisonT = 5; /* interconnexion : Coup charge et Assassinat appliquent aussi les etats ennemis actifs (Lame visqueuse) */
+            if (dg.slowT > 0) en.slowT = en.boss ? 0.9 : 3; if (dg.poisonT > 0) en.poisonT = 5; /* interconnexion : Coup charge et Assassinat appliquent aussi les etats ennemis actifs (Lame visqueuse) */
           }
           hit = true; hitEn = true;
         }
@@ -4844,7 +4847,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     } else if (slot === "r" && sp.id === "soin") {
       dg.hp = Math.min(tot.maxHp, dg.hp + tot.maxHp * 0.5);
     } else if (sp.id === "intimidation") {
-      for (var iI = 0; iI < dg.entities.length; iI++) { var enI = dg.entities[iI]; if (enI.hp > 0) enI.stunT = 3; }
+      for (var iI = 0; iI < dg.entities.length; iI++) { var enI = dg.entities[iI]; if (enI.hp > 0) enI.stunT = enI.boss ? 0.9 : 3; } /* le boss ne reste figé que 30 % du temps */
     } else if (slot === "r" && sp.id === "icare") {
       dg.icareT = 5; dg.icareAcc = 0; dg.rain = [];
       dgIcareVolley(); /* premiere rangee immediate, puis une par seconde pendant les 5 s de vol */
@@ -5029,7 +5032,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           var gc3 = dg.entities[g3];
           if (gc3.hp > 0 && !gc3.ally && Math.abs(pj.x - gc3.x) * dgPxm() < dgMonBox(gc3) / 2 + 4) {
             gc3.hp -= Math.max(1, Math.round(tot.atk * 0.2));
-            gc3.stunT = 5; gc3.frozenT = 5; gc3.iceAcc = 0; gc3.hurt = 0.18;
+            var ccF3 = gc3.boss ? 0.3 : 1; /* le boss RÉSISTE : -70 % sur les immobilisations */
+            gc3.stunT = 5 * ccF3; gc3.frozenT = 5 * ccF3; gc3.iceAcc = 0; gc3.hurt = 0.18;
             dg.projectiles.splice(f, 1);
             soundHit();
             break;
@@ -5070,7 +5074,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           th.hitmap.push(te2);
           te2.hp -= atkT;
           te2.hurt = 0.18;
-          if (dg.slowT > 0) te2.slowT = 3; /* combo */
+          if (dg.slowT > 0) te2.slowT = te2.boss ? 0.9 : 3; /* boss : ralenti -70 % */ /* combo */
           if (dg.poisonT > 0) te2.poisonT = 5; /* combo poison */
           soundHit();
         }

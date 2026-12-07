@@ -117,7 +117,7 @@ describe("spellsall — lancement des sorts Z/E (combos actifs/passifs)", () => 
     const boss = d.entities[0];
     boss.x = 18.5;
     castSlot("e", "intimidation");
-    assert.equal(boss.stunT, 3);
+    assert.equal(boss.stunT, 0.9, "le boss RESISTE : -70 % (3 s -> 0,9 s)");
     app.T.dungeonTick(5.05);
     assert.equal(d.projectiles.filter((p) => p.hostile).length, 0);
   });
