@@ -649,7 +649,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     ["board", "🗺️ Quêtes"],
     ["dungeon", "🏰 Château Prod"],
     ["floors", "🧭 Étages"],
-    ["castletest", "🧪 Château Test"]
+    ["castletest", "🧪 Château Test"],
+    ["devtest", "🧪 Labo"]
   ];
   var SETTINGS_TABS = [["stats", "📊 Stat"], ["achievements", "🏆 Exploits"], ["archive", "🗄️ Archive"], ["theme", "🎨 Apparence"]];
   var EQUIP_SLOTS = [["arme", "⚔️ Arme"], ["armure", "🛡️ Armure"], ["tete", "🪖 Casque"], ["accessoire", "💍 Accessoire"], ["pieds", "🥾 Bottes"]];
@@ -924,6 +925,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       spellSlots: { z: null, e: null },
       skills: [],
       combo: "escargot",
+      devTarget: "boss", devCombo: "escargot",
       combosUnlocked: ["escargot", "rhino", "pingouin"],
       castleReset: 0,
       theme: "nuit", view: "board", hero: null, boardMode: "main"
@@ -956,11 +958,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     out.colSort = (s && s.colSort) ? { todo: s.colSort.todo || null, doing: s.colSort.doing || null, done: s.colSort.done || null } : { todo: null, doing: null, done: null };
     out.recFilter = out.recFilter || "all";
     out.boardMode = out.boardMode === "secondaire" ? "secondaire" : "main";
-    out.view = ["board", "dungeon", "floors", "castletest", "shop", "stuff", "skills", "magic"].indexOf(out.view) !== -1 ? out.view : "board";
+    out.view = ["board", "dungeon", "floors", "castletest", "devtest", "shop", "stuff", "skills", "magic"].indexOf(out.view) !== -1 ? out.view : "board";
     out.skills = Array.isArray(out.skills) ? out.skills.filter(function (id) { return !!HERO_SKILLS[id]; }) : [];
     out.spells = (out.spells || []).filter(function (id) { return /^(nova|soin|icare|penit)$/.test(id) === false; }); /* GARANTIE : seuls les sorts SPECIAUX de run (R) sont retires au rechargement — tout sort de Magie appris survit pour TOUJOURS (l'ancien filtre a 4 sorts effacait les nouveaux sorts) */
     out.spellSlots = (s && s.spellSlots) ? { z: s.spellSlots.z || null, e: s.spellSlots.e || null } : { z: null, e: null };
     out.combo = (s && typeof s.combo === "string") ? s.combo : "escargot"; /* combo selectionne (carte du Chateau) : valide au lancement */
+    out.devTarget = out.devTarget === "miniboss" ? "miniboss" : "boss"; /* Labo dev : cible du test (boss par defaut) */
+    out.devCombo = (typeof out.devCombo === "string" && out.devCombo) ? out.devCombo : "escargot"; /* Labo dev : tout combo est autorise, meme verrouille (validation runtime dans devTestLaunch) */
     out.combosUnlocked = (s && Array.isArray(s.combosUnlocked)) ? s.combosUnlocked.filter(function (cid) { return typeof cid === "string"; }) : COMBOS_BASE.slice(); /* combos jouables en PROD : le Chateau Test, lui, voit tout */
     for (var cbB = 0; cbB < COMBOS_BASE.length; cbB++) { if (out.combosUnlocked.indexOf(COMBOS_BASE[cbB]) === -1) out.combosUnlocked.push(COMBOS_BASE[cbB]); } /* les 3 combos de départ (Escargot, Rhinocéros, Pingouin) sont TOUJOURS débloqués */
     out.castleReset = (s && s.castleReset) ? 1 : 0; /* drapeau de la remise a zero one-shot de la progression du Chateau */
@@ -1455,6 +1459,58 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         dg.pendingMode = "floors"; dungeonStart();
       }
     } catch (eFw3) { dg.pendingMode = "floors"; dungeonStart(); }
+  }
+  /* --- LABO DEVELOPPEUR : tester directement un boss ou un mini-boss avec le combo de son choix.
+     Evolura au fil des sessions pour couvrir chaque nouveaute. Aucune recompense : pur banc d'essai. --- */
+  function devTestView() {
+    var tgt = state.devTarget === "miniboss" ? "miniboss" : "boss";
+    var grid = "";
+    for (var cid in COMBOS) {
+      var cb = COMBOS[cid];
+      grid += '<button class="tab' + (state.devCombo === cid ? " tab-active" : "") + '" data-action="dev-combo" data-combo="' + cid + '">' + cb.icon + " " + esc(cb.name) + "</button>";
+    }
+    return '<div class="panel dg-home">' +
+      '<h2 class="panel-title">🧪 Labo d\u00e9veloppeur</h2>' +
+      '<p class="dg-pitch">Banc d\u2019essai dev : choisis une <b>cible</b> et un <b>combo</b> (m\u00eame verrouill\u00e9), puis lance le combat directement. Aucune r\u00e9compense, aucun record \u2014 juste du test.</p>' +
+      '<div class="tabs">' +
+      '<button class="tab' + (tgt === "boss" ? " tab-active" : "") + '" data-action="dev-pick" data-target="boss">💀 Boss de fin d\u2019\u00e9tage</button>' +
+      '<button class="tab' + (tgt === "miniboss" ? " tab-active" : "") + '" data-action="dev-pick" data-target="miniboss">👑 Mini-boss (Slime g\u00e9ant)</button>' +
+      "</div>" +
+      '<p class="dg-pitch" style="margin:12px 0 4px"><b>Combo du h\u00e9ros :</b></p>' +
+      '<div class="tabs">' + grid + "</div>" +
+      '<div style="margin-top:14px"><button class="btn btn-big btn-accent" data-action="dev-launch">\u2694\uFE0F LANCER LE TEST</button></div>' +
+      "</div>";
+  }
+  function devTestLaunch() {
+    state.combo = COMBOS[state.devCombo] ? state.devCombo : "escargot"; /* le labo ouvre TOUT, meme les combos verrouilles */
+    dg.pendingMode = "floors"; state.view = "floors"; dungeonStart(); saveState();
+    if (!dg.active || dg.mode !== "floors" || !dg.fl) { renderAll(); return; }
+    /* combo impose : pas de cartes, portes ouvertes des l'entree ; sorts armes APRES dungeonStart
+       (le mode Etages remet les slots a zero au demarrage, comme un choix de combo en salle) */
+    var cbD = COMBOS[state.combo];
+    if (cbD) {
+      if (!state.spellSlots) state.spellSlots = { z: null, e: null };
+      state.spellSlots.z = cbD.z; state.spellSlots.e = cbD.e;
+    }
+    dg.prevSlots = null;
+    dg.fl.comboSpots = null; dg.fl.comboChosen = true; dg.fl.comboChoice = null; dg.fl.hover = null; dg.fl.nagT = 0;
+    var bossRoom = null, altRoom = null;
+    for (var iD = 0; iD < dg.fl.rooms.length; iD++) {
+      var rD = dg.fl.rooms[iD];
+      if (rD.type === "boss") bossRoom = rD;
+      else if (rD.type !== "start" && rD.type !== "boss" && !altRoom) altRoom = rD;
+    }
+    if (state.devTarget === "miniboss" && altRoom) {
+      floorEnter(altRoom.id, "L"); /* floorEnter a engendre une vague standard : on la vide et on pose le geant a la main */
+      dg.entities = []; dg.fl.waves = [];
+      dungeonFloorSpawnMonster(dg.fl.floor, 0, "miniboss", dg.x < 13 ? "R" : "L");
+      dg.fl.locked = true;
+      showToast("🧪 Labo : 👑 SLIME G\u00c9ANT invoqu\u00e9 \u2014 esquive \u00e0 la ROULADE !");
+    } else if (bossRoom) {
+      floorEnter(bossRoom.id, "L");
+      showToast("🧪 Labo : 💀 CHAMBRE DU BOSS \u2014 les portes se referment !");
+    }
+    renderAll();
   }
   function isFloorsWin() { return /[?&]floors=1/.test(String(location.search)); }
   var tqChan = null;
@@ -2192,6 +2248,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (state.view === "floors") return dg.active ? dungeonRunHTML() : dungeonFloorsHome();
     if (state.view === "skills") return skillsView();
     if (state.view === "castletest") return castleTestView();
+    if (state.view === "devtest") return devTestView();
     if (state.view === "shop") return shopView();
     if (state.view === "stuff") return stuffView();
     if (state.view === "magic") return magicView();
@@ -5156,6 +5213,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       }
       if (act === "dg-enter") { dungeonOpen(); return; }
       if (act === "dg-floor-enter") { dungeonFloorsOpen(); return; }
+      if (act === "dev-pick") { state.devTarget = el.getAttribute("data-target") === "miniboss" ? "miniboss" : "boss"; saveState(); renderAll(); return; }
+      if (act === "dev-combo") { var cbDev = COMBOS[el.getAttribute("data-combo")]; if (cbDev) { state.devCombo = cbDev.id; saveState(); renderAll(); } return; }
+      if (act === "dev-launch") { devTestLaunch(); return; }
       if (act === "dg-map") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.mapOpen = !dg.fl.mapOpen; dungeonFloorsRender(); } return; }
       if (act === "dg-floor-next") { dungeonFloorNext(); return; }
       if (act === "dg-floor-stay") { dg.phase = "fight"; dungeonFloorsRender(); return; }

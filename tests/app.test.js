@@ -23,7 +23,9 @@ const PROBE = `
     dgStickUpdate: dgStickUpdate,
     dgStickRelease: dgStickRelease,
     dgFloorPopTake: dgFloorPopTake,
-    dungeonEnd: dungeonEnd
+    dungeonEnd: dungeonEnd,
+    devTestLaunch: devTestLaunch,
+    COMBOS: COMBOS
   };
 `;
 const INIT_MARK = "if (isTimerWin()) { initTimerWindow(); return; }";
@@ -214,15 +216,44 @@ describe("app — mode ?app=1", () => {
     assert.ok(dg.fl.comboSpots === null, "les cartes combo auraient du disparaitre");
   });
 
-  it("exactement 4 onglets : Etages, Stuff, Boutique, Competences", () => {
+  it("exactement 5 onglets : Etages, Stuff, Boutique, Competences, Labo", () => {
     current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
     const tabs = [...current.doc.querySelectorAll("#tabs .tab")].map((b) => b.textContent.trim());
-    assert.equal(tabs.length, 4);
+    assert.equal(tabs.length, 5);
     assert.ok(tabs[0].includes("Étages"));
     assert.ok(tabs.some((t) => t.includes("Stuff")));
     assert.ok(tabs.some((t) => t.includes("Boutique")));
     assert.ok(tabs.some((t) => t.includes("Compétences")));
+    assert.ok(tabs.some((t) => t.includes("Labo")), "l'onglet Labo (test dev) doit exister en app");
     assert.ok(!tabs.some((t) => t.includes("Quêtes") || t.includes("Prod") || t.includes("Test")), "aucun onglet taches/chateau hors perimetre");
+  });
+
+  it("Labo : lance un mini-boss SEUL avec le combo choisi, directement dans la page", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.state().devTarget = "miniboss";
+    current.T.state().devCombo = "pingouin";
+    current.T.devTestLaunch();
+    const d = current.T.dg();
+    const st = current.T.state();
+    assert.equal(st.combo, "pingouin", "combo imposé par le labo");
+    assert.equal(d.entities.length, 1, "le géant doit être seul");
+    assert.equal(d.entities[0].t, "miniboss");
+    assert.equal(d.fl.waves.length, 0, "pas de deuxième vague en réserve");
+    assert.equal(d.fl.locked, true, "salle verrouillée");
+  });
+
+  it("Labo : lance le boss de fin d'étage en téléportation, combo verrouillé autorisé", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.state().devTarget = "boss";
+    current.T.state().devCombo = "araignee"; /* verrouillé en prod : le labo ouvre tout */
+    current.T.devTestLaunch();
+    const d = current.T.dg();
+    const boss = d.entities.find((e) => e.t === "boss");
+    assert.ok(boss, "aucun boss invoqué");
+    assert.equal(boss.bsState, "tp", "le boss démarre en téléportation");
+    assert.equal(boss.tpHide, true, "boss caché pendant la tp");
+    assert.equal(current.T.state().combo, "araignee", "combo verrouillé imposé par le labo");
+    assert.ok(d.fl.rooms[d.fl.cur].conns.U || d.fl.platforms.length === 0, "aucune passerelle dans la salle du boss (sauf sortie plafond)");
   });
 
   it("l'ecran de rotation paysage est present dans le DOM", () => {
