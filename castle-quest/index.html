@@ -2398,7 +2398,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<button class="btn btn-big btn-accent cq-menu-start" data-action="cq-gamemenu">▶ LANCER LE JEU</button>' +
       "</div>";
   }
-  function appGameMenuHTML() { /* menu principal : les 4 modes de l'app */
+  function appGameMenuHTML() { /* menu principal : les 5 modes de l'app */
     return '<div class="cq-menu-screen">' +
       '<button class="btn cq-menu-back" data-action="cq-menu-back" title="Retour à l’écran-titre">◀</button>' +
       '<h2 class="cq-menu-title2">CASTLE <em>QUEST</em></h2>' +
@@ -2407,6 +2407,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="stuff"><span class="cq-menu-icon">🎒</span><span class="cq-menu-name">Stuff</span><span class="cq-menu-sub2">Ton équipement</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="shop"><span class="cq-menu-icon">🛒</span><span class="cq-menu-name">Boutique</span><span class="cq-menu-sub2">Armes, armures, magie</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="skills"><span class="cq-menu-icon">🧠</span><span class="cq-menu-name">Compétences</span><span class="cq-menu-sub2">Slots de héros</span></button>' +
+      '<button class="cq-menu-tile" data-action="switch-tab" data-view="devtest"><span class="cq-menu-icon">🧪</span><span class="cq-menu-name">Labo</span><span class="cq-menu-sub2">Test boss / mini-boss</span></button>' +
       "</div></div>";
   }
   function appEndScreenHTML() { /* app : le GRAND ecran de resume (tete du heros, barre d'XP animee, salles, or) s'affiche DANS la page avant de revenir au menu */

@@ -126,7 +126,7 @@ describe("app — mode ?app=1", () => {
     assert.equal(current.T.SAVE_KEY, "castle-quest-save-v1");
   });
 
-  it("l'ecran-titre affiche CASTLE QUEST + Lancer le jeu, puis le menu a 4 options avec retour", () => {
+  it("l'ecran-titre affiche CASTLE QUEST + Lancer le jeu, puis le menu a 5 options avec retour", () => {
     current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
     const title = current.doc.querySelector(".cq-menu-title");
     assert.ok(title && /CASTLE/i.test(title.textContent), "titre du menu absent");
@@ -135,7 +135,7 @@ describe("app — mode ?app=1", () => {
     start.click();
     assert.equal(current.T.state().view, "gamemenu");
     const tiles = [...current.doc.querySelectorAll(".cq-menu-tile")].map((t) => t.getAttribute("data-view")).filter(Boolean).sort();
-    assert.deepEqual(tiles, ["shop", "skills", "stuff"], "Stuff/Boutique/Competences en acces direct");
+    assert.deepEqual(tiles, ["devtest", "shop", "skills", "stuff"], "Stuff/Boutique/Competences/Labo en acces direct");
     const floorsTile = current.doc.querySelector('[data-action="cq-floors"]');
     assert.ok(floorsTile, "tuile Etages absente");
     floorsTile.click();
@@ -214,6 +214,21 @@ describe("app — mode ?app=1", () => {
     current.T.dgFloorPopTake();
     assert.equal(dg.fl.comboChosen, true, "le combo n'a pas ete choisi par le tap sur la fiche");
     assert.ok(dg.fl.comboSpots === null, "les cartes combo auraient du disparaitre");
+  });
+
+  it("le MENU du jeu (grille de tuiles) propose la tuile 🧪 Labo — navigation réelle de l'app iPhone", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.state().view = "gamemenu";
+    current.T.renderAll();
+    const tiles = [...current.doc.querySelectorAll(".cq-menu-tile")].map((b) => b.textContent.trim());
+    assert.equal(tiles.length, 5, "5 tuiles au menu : " + JSON.stringify(tiles));
+    const laboTile = current.doc.querySelector('.cq-menu-tile[data-action="switch-tab"][data-view="devtest"]');
+    assert.ok(laboTile, "la tuile Labo manque dans le menu principal de l'app");
+    assert.ok(laboTile.textContent.includes("Labo"));
+    /* le tap sur la tuile ouvre bien la vue Labo */
+    laboTile.dispatchEvent(new current.win.Event("click", { bubbles: true }));
+    assert.equal(current.T.state().view, "devtest", "le tap sur la tuile Labo doit ouvrir la vue Labo");
+    assert.ok(current.doc.body.innerHTML.includes("Labo développeur"), "la vue Labo ne se rend pas");
   });
 
   it("exactement 5 onglets : Etages, Stuff, Boutique, Competences, Labo", () => {
