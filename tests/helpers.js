@@ -74,6 +74,7 @@ const PROBE = `
     HERO_SKILLS: HERO_SKILLS, skillSlotCount: skillSlotCount, skillIsUnlocked: skillIsUnlocked,
     dgSkillOn: dgSkillOn, skillToggle: skillToggle, skillsView: skillsView,
     dgFloorDropCoins: dgFloorDropCoins, dgFloorCheckChien: dgFloorCheckChien, dgGardeTrigger: dgGardeTrigger,
+    spawnShadowDog: spawnShadowDog,
     dgEndScreenHTML: dgEndScreenHTML, dungeonFinish: dungeonFinish
   };
 `;

@@ -286,8 +286,14 @@ describe("waves — Slime sauteur, chauve-souris ralentie, recharge au prochain 
     tick(app, 0.05, 10); /* 0,5 s de charge (6,5 tuiles à 14 tuiles/s) */
     assert.ok(g.x < xAvantCharge - 5, "il charge VERS le joueur (à gauche) : " + g.x.toFixed(1));
     assert.ok(g.x > xAvantCharge - 8, "la charge fait 1/4 de salle (6,5 tuiles), pas plus : " + g.x.toFixed(1));
+    for (let t = 0; t < 30 && g.mbState !== "mrest"; t++) tick(app, 0.05);
+    assert.equal(g.mbState, "mrest", "après la charge : PAUSE de 2 s (le temps de le frapper)");
+    const xMrest = g.x;
+    tick(app, 0.05, 20); /* 1 s de pause */
+    assert.equal(g.mbState, "mrest", "toujours en pause 1 s après la charge");
+    assert.equal(g.x, xMrest, "immobile pendant la pause post-charge");
     for (let t = 0; t < 30 && g.mbState !== "seq"; t++) tick(app, 0.05);
-    assert.equal(g.mbState, "seq", "après la charge : nouvelle série de sauts");
+    assert.equal(g.mbState, "seq", "après la pause de 2 s : nouvelle série de sauts");
     assert.equal(g.mbJumps, 0, "la série repart de zéro (le 1er saut re-visera le joueur)");
   });
 

@@ -48,7 +48,7 @@ describe("combos — catalogue des 8 combos", () => {
     assert.deepEqual(plain(cds), {
       jet2: 4, visqueuse: 10, volee: 12, fureur: 20, intimidation: 10, devlame: 15,
       assass: 2, poison: 10, charge: 3, peau: 10, double: 7, aimant: 15,
-      serviteur: 20, meute: 20, glace: 10, patinoire: 20,
+      serviteur: 15, meute: 30, glace: 10, patinoire: 20,
     });
   });
 
@@ -173,12 +173,12 @@ describe("combos — effets Z/E de chaque combo", () => {
     assert.equal(d.aimantT, 4);
   });
 
-  it("chien : Z = Serviteur de l'ombre (affute), E = Meute (30 s)", () => {
+  it("chien : Z = Serviteur de l'ombre (fenetre 5 s), E = Mode de l'ombre (5 s)", () => {
     const d = startRun(app, "chien");
     app.T.dungeonCast("z");
-    assert.equal(d.raiseNext, true);
+    assert.equal(d.servT, 5);
     app.T.dungeonCast("e");
-    assert.equal(d.meuteT, 30);
+    assert.equal(d.ombreT, 5);
   });
 
   it("pingouin : Z = Prison de glace (glacon projectile), E = Patinoire (sol gele 5 s)", () => {

@@ -1,0 +1,218 @@
+/* Suite "salles" : spécificités des monstres EN SALLE (mode Étages) et rework du Chien de l'ombre.
+   - Anti-superposition : les spawns ne se collent ni ne se superposent jamais
+   - Slime vert : 3 avances -> concentration 1,5 s (il clignote) -> petit bond de 1/8 de salle
+   - Slime bleu : 3 bonds rapides puis LE MÊME petit saut que le vert
+   - Squelette dès l'étage 1 : salles marquées, os projectiles gênants mais peu dammageables
+   - Mini-boss : PAUSE de 2 s après sa charge (fenêtre de tir du joueur)
+   - Chien de l'ombre : les monstres peuvent tuer les serviteurs ; la salle se purge malgré eux */
+import { describe, it, beforeEach, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { loadApp, closeApp, heroState } from "./helpers.js";
+
+function startFloors(app) {
+  const T = app.T;
+  const prev = T.dg();
+  if (prev.active) {
+    prev.active = false;
+    if (prev.loop) { app.win.clearInterval(prev.loop); prev.loop = null; }
+  }
+  const s = T.state();
+  T.setState({ ...s, hero: s.hero || heroState().hero, combo: s.combo || "escargot" });
+  T.dungeonFloorsStart();
+  const d = T.dg();
+  if (d.loop) { app.win.clearInterval(d.loop); d.loop = null; }
+  return d;
+}
+
+function tick(app, dt = 0.05, n = 1) {
+  for (let i = 0; i < n; i++) app.T.dungeonFloorsTick(dt);
+}
+
+describe("salles — anti-superposition des spawns (mode Étages)", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("les monstres au sol ne sont jamais collés ni superposés (écart >= 2,2 tuiles)", () => {
+    const T = app.T, d = T.dg();
+    d.x = 13; d.y = 0;
+    for (let i = 0; i < 6; i++) T.dungeonFloorSpawnMonster(d.fl.floor, i, "slime", "R");
+    assert.equal(d.entities.length, 6);
+    for (let a = 0; a < d.entities.length; a++) {
+      for (let b = a + 1; b < d.entities.length; b++) {
+        const gap = Math.abs(d.entities[a].x - d.entities[b].x);
+        assert.ok(gap >= 2.2, "écart " + gap.toFixed(2) + " entre les monstres " + a + " et " + b + " : trop collés");
+      }
+      assert.ok(Math.abs(d.entities[a].x - 13) >= 4, "jamais sur le héros");
+    }
+  });
+
+  it("un volant et un monstre au sol ne partagent pas non plus la même colonne", () => {
+    const T = app.T, d = T.dg();
+    d.x = 13; d.y = 0;
+    T.dungeonFloorSpawnMonster(d.fl.floor, 0, "slime", "R");
+    for (let i = 0; i < 6; i++) T.dungeonFloorSpawnMonster(d.fl.floor, i + 1, "bat", "R");
+    const slime = d.entities.find((e) => e.t === "slime");
+    for (const b of d.entities) {
+      if (b === slime) continue;
+      assert.ok(Math.abs(b.x - slime.x) >= 1.5, "écart " + Math.abs(b.x - slime.x).toFixed(2) + " : superposition refusée");
+    }
+  });
+});
+
+describe("salles — le Slime vert concentre puis fait un petit bond", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("3 avances -> concentration 1,5 s (immobile, il clignote) -> bond de ~1/8 de salle vers le héros", () => {
+    const T = app.T, d = T.dg();
+    const s = { t: "slime", x: 20, hp: 60, maxHp: 60, dmg: 3, gold: 2, spd: 1.1, cd: 0, hurt: 0, waitT: 0 };
+    d.entities = [s];
+    d.x = 5; d.y = 0; d.hp = 100;
+    for (let t = 0; t < 300 && (s.focusT || 0) <= 0; t++) tick(app, 0.05); /* ~4,9 s : 3 avances de 1,8 tuile */
+    assert.ok((s.focusT || 0) > 0, "après 3 avances, il se concentre");
+    const x0 = s.x;
+    tick(app, 0.05, 10); /* 0,5 s de concentration */
+    assert.equal(s.x, x0, "immobile pendant sa concentration");
+    let blink = false;
+    for (let i = 0; i < 30 && !blink; i++) {
+      T.dungeonFloorsRender();
+      blink = app.doc.getElementById("dg-viewport").innerHTML.indexOf("opacity:.3") !== -1;
+      tick(app, 0.05);
+    }
+    assert.ok(blink, "il CLIGNOTE pendant sa concentration");
+    for (let t = 0; t < 60 && (s.lungeT || 0) <= 0; t++) tick(app, 0.05);
+    assert.ok((s.lungeT || 0) > 0, "après la concentration : le petit bond part");
+    const x1 = s.x;
+    for (let t = 0; t < 10 && (s.lungeT || 0) > 0; t++) tick(app, 0.05);
+    const bond = x1 - s.x;
+    assert.ok(s.x < x1, "il bondit VERS le héros (à gauche)");
+    assert.ok(bond > 2.8 && bond < 4.2, "bond de 1/8 de salle (~3,25 tuiles), pas 1/4 : " + bond.toFixed(2));
+    assert.equal(s.wSteps, 0, "le compteur d'avances repart de zéro");
+  });
+});
+
+describe("salles — le Slime bleu enchaîne 3 bonds rapides puis le même petit saut", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("3 bonds -> au sol il déclenche le petit bond (pas un 4e rebond)", () => {
+    const T = app.T, d = T.dg();
+    const h = { t: "hop", x: 20, hp: 60, maxHp: 60, dmg: 3, gold: 3, spd: 1.0, cd: 0, hurt: 0, waitT: 0 };
+    d.entities = [h];
+    d.x = 5; d.y = 0; d.hp = 100;
+    for (let t = 0; t < 400 && (h.lungeT || 0) <= 0; t++) tick(app, 0.05);
+    assert.ok((h.lungeT || 0) > 0, "après 3 bonds rapides : le petit saut part");
+    assert.ok((h.hopN || 0) < 3, "il ne rebondit pas une 4e fois avant son saut");
+    const x1 = h.x;
+    for (let t = 0; t < 10 && (h.lungeT || 0) > 0; t++) tick(app, 0.05);
+    const bond = x1 - h.x;
+    assert.ok(h.x < x1, "il saute VERS le héros");
+    assert.ok(bond > 2.8 && bond < 4.2, "LE MÊME petit saut que le vert (~3,25 tuiles) : " + bond.toFixed(2));
+  });
+});
+
+describe("salles — le Squelette dès l'étage 1 : salles marquées + os", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("chaque étage marque 1 à 2 salles 'skel' (les plus lointaines)", () => {
+    const T = app.T, d = T.dg();
+    for (let i = 0; i < 12; i++) {
+      T.floorGenerate(1 + (i % 3));
+      const marked = d.fl.rooms.filter((r) => r.skel);
+      assert.ok(marked.length >= 1 && marked.length <= 2, "1 à 2 salles squelettes par étage : " + marked.length);
+    }
+  });
+
+  it("une salle marquée 'skel' force un squelette dans la première vague (même à l'étage 1)", () => {
+    const T = app.T;
+    const waves = T.dgFloorRoomWaves({ type: "fight", skel: true }, 1);
+    assert.ok(waves.length >= 1);
+    assert.ok(waves[0].includes("skeleton"), "vague : " + JSON.stringify(waves[0]));
+  });
+
+  it("en avançant, le squelette lance des os : projectiles gênants mais à 50 % de ses dégâts", () => {
+    const T = app.T, d = T.dg();
+    const sk = { t: "skeleton", x: 20, hp: 60, maxHp: 60, dmg: 4, gold: 6, spd: 1.3, cd: 0, hurt: 0, waitT: 0 };
+    d.entities = [sk];
+    d.x = 5; d.y = 0; d.hp = 100;
+    d.projectiles = [];
+    for (let t = 0; t < 100 && d.projectiles.length === 0; t++) tick(app, 0.05);
+    assert.ok(d.projectiles.length > 0, "il lance un os");
+    const bone = d.projectiles[0];
+    assert.equal(bone.bone, true);
+    assert.equal(bone.hostile, true);
+    assert.equal(bone.dmg, Math.max(1, Math.round(sk.dmg * 0.5)), "os : 50 % des dégâts du squelette");
+    assert.equal(bone.dir, -1, "l'os part vers le héros (à gauche)");
+    T.dungeonFloorsRender();
+    assert.ok(app.doc.getElementById("dg-viewport").innerHTML.indexOf("dg-bone") !== -1, "l'os est rendu avec sa classe dédiée");
+  });
+});
+
+describe("salles — mini-boss : PAUSE de 2 s après sa charge", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("charge finie -> mrest 2 s (immobile) -> nouvelle série de sauts", () => {
+    const d = app.T.dg();
+    const g = { t: "miniboss", x: 15, hp: 500, maxHp: 500, dmg: 8, gold: 12, spd: 1.2, cd: 0, hurt: 0, waitT: 0, mbState: "charge", mbDir: -1, mbLeft: 0.2 };
+    d.entities = [g];
+    d.x = 5; d.y = 0; d.hp = 200;
+    for (let t = 0; t < 30 && g.mbState !== "mrest"; t++) tick(app, 0.05);
+    assert.equal(g.mbState, "mrest", "après sa charge : pause de 2 s");
+    const x0 = g.x;
+    tick(app, 0.05, 20); /* 1 s */
+    assert.equal(g.mbState, "mrest", "toujours en pause à 1 s");
+    assert.equal(g.x, x0, "immobile : le joueur peut le frapper");
+    for (let t = 0; t < 30 && g.mbState !== "seq"; t++) tick(app, 0.05);
+    assert.equal(g.mbState, "seq", "après 2 s de pause : nouvelle série");
+    assert.equal(g.mbJumps, 0);
+  });
+});
+
+describe("salles — Chien de l'ombre : les serviteurs sont mortels, la salle se purge", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("un monstre au contact frappe le serviteur ; à 0 PV il disparaît", () => {
+    const d = app.T.dg();
+    const mon = { t: "slime", x: 10, hp: 60, maxHp: 60, dmg: 4, gold: 2, spd: 1.1, cd: 0, hurt: 0, waitT: 0 };
+    const dog = { t: "chien", x: 10.2, ally: true, summoned: true, hp: 5, maxHp: 5, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0, waitT: 0, allyT: 0 };
+    d.entities = [mon, dog];
+    d.x = 20; d.y = 0; d.hp = 100;
+    tick(app, 0.05);
+    assert.ok(dog.hp < 5, "le monstre a frappé le chien : " + dog.hp);
+    for (let t = 0; t < 40 && d.entities.indexOf(dog) !== -1; t++) tick(app, 0.05);
+    assert.ok(d.entities.indexOf(dog) === -1, "le chien à 0 PV disparaît (les monstres peuvent le tuer)");
+  });
+
+  it("le serviteur immortel ne bloque JAMAIS la purge de la salle", () => {
+    const d = app.T.dg();
+    d.entities = [];
+    d.entities.push({ t: "chien", x: 10, ally: true, summoned: true, hp: 10, maxHp: 10, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0, waitT: 0, allyT: 0 });
+    d.fl.locked = true;
+    d.fl.waves = [];
+    tick(app, 0.05, 3);
+    assert.equal(d.fl.locked, false, "tous les adversaires sont morts : la salle est purgée malgré le chien");
+  });
+
+  it("le clone du Mode de l'ombre se dissipe après ses 5 s (le vrai serviteur reste)", () => {
+    const d = app.T.dg();
+    d.entities = [];
+    d.entities.push({ t: "chien", x: 10, ally: true, summoned: true, hp: 10, maxHp: 10, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0, waitT: 0, allyT: 0 });
+    d.entities.push({ t: "slime", x: 24, hp: 9999, maxHp: 9999, dmg: 0, gold: 2, spd: 0, cd: 0, hurt: 0, waitT: 0 });
+    app.T.state().spellSlots.e = "meute";
+    app.T.dungeonCast("e"); /* Mode de l'ombre */
+    assert.equal(d.ombreT, 5);
+    assert.equal(d.entities.filter((e) => e.ally).length, 2, "le serviteur est dédoublé");
+    for (let t = 0; t < 110 && d.ombreT > 0; t++) tick(app, 0.05);
+    assert.equal(d.ombreT, 0);
+    assert.equal(d.entities.filter((e) => e.ally).length, 1, "le clone est dissipé, le vrai reste");
+  });
+});

@@ -31,8 +31,8 @@ describe("spellsall — catalogue de sorts", () => {
     for (const id in T.MAGIC_SPELLS) cds[id] = T.MAGIC_SPELLS[id].cd;
     assert.deepEqual(plain(cds), {
       fureur: 20, jet: 4, intimidation: 10, visqueuse: 10, double: 7, charge: 3, assass: 2,
-      serviteur: 20, glace: 10, jet2: 4, volee: 12, poison: 10, devlame: 15, peau: 10,
-      aimant: 15, meute: 20, patinoire: 20,
+      serviteur: 15, glace: 10, jet2: 4, volee: 12, poison: 10, devlame: 15, peau: 10,
+      aimant: 15, meute: 30, patinoire: 20,
     });
   });
 
@@ -176,40 +176,84 @@ describe("spellsall — lancement des sorts Z/E (combos actifs/passifs)", () => 
     assert.equal(e.hp, 20);
   });
 
-  it("Serviteur de l'ombre : le monstre tue renait allie 5 s", () => {
-    const d = startRun(app);
+  it("Serviteur de l'ombre : tue pendant la fenetre de 5 s = renaissance IMMORTELLE + Chien spectral", () => {
+    const d = startRun(app, "chien");
     d.entities = [];
     const e = makeEnemy(app, 12.5 + 1.5, 6);
     e.hp = 1;
     castSlot("z", "serviteur");
-    assert.equal(d.raiseNext, true);
+    assert.equal(d.servT, 5);
     app.T.dungeonStrike();
     app.T.dungeonTick(0.05);
-    assert.equal(d.entities.length, 1);
+    assert.equal(d.entities.length, 2, "l'ennemi ressuscite + le chien spectral");
     assert.equal(d.entities[0].ally, true);
-    assert.ok(d.entities[0].allyT > 4.9 && d.entities[0].allyT <= 5, "allie 5 s : " + d.entities[0].allyT);
-    assert.equal(d.raiseNext, false);
+    assert.equal(d.entities[0].allyT, 0, "le serviteur ressuscite est immortel (allyT 0)");
+    assert.equal(d.entities[1].t, "chien", "un chien spectral surgit a ses cotes");
+    assert.equal(d.entities[1].ally, true);
+    const tot = app.T.dungeonTotals();
+    assert.equal(d.entities[1].hp, Math.max(1, Math.round(d.maxHp * 0.7)), "chien : 70 % des PV max du joueur");
+    assert.equal(d.entities[1].dmg, Math.max(1, Math.round(tot.atk * 0.7)), "chien : 70 % des degats du joueur");
+    assert.equal(d.servT, 0, "la fenetre est consume");
   });
 
-  it("Serviteur : l'allie fonce sur l'ennemi le plus proche et le frappe", () => {
+  it("Serviteur de l'ombre : fenetre expiree sans kill = un Chien surgit quand meme", () => {
+    const d = startRun(app, "chien");
+    d.entities = [];
+    makeEnemy(app, 2, 9999, { spd: 0 }); /* un ennemi immobile hors de portee : la salle ne se vide pas pendant la fenetre */
+    castSlot("z", "serviteur");
+    for (let i = 0; i < 101; i++) app.T.dungeonTick(0.05); /* 5,05 s : la fenetre expire */
+    assert.equal(d.servT, 0);
+    const chiens = d.entities.filter((e2) => e2.t === "chien" && e2.ally);
+    assert.equal(chiens.length, 1, "un Chien spectral surgit malgre tout");
+    assert.equal(chiens[0].ally, true);
+  });
+
+  it("Serviteur : l'allie fonce sur l'ennemi le plus proche et le frappe (70 % de l'attaque)", () => {
     const d = startRun(app);
     d.entities = [];
-    d.entities.push({ t: "slime", x: 17.5, ally: true, summoned: true, allyT: 5, hp: 10, maxHp: 10, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0 });
-    const foe = makeEnemy(app, 17.9, 10);
+    d.entities.push({ t: "slime", x: 17.5, ally: true, summoned: true, allyT: 0, hp: 10, maxHp: 10, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0 });
+    const foe = makeEnemy(app, 17.9, 100);
     app.T.dungeonTick(0.05);
-    assert.ok(foe.hp <= 10 - 5, "l'allie (et lui seul) a frappe : " + foe.hp);
+    const atk = Math.round(app.T.dungeonTotals().atk * 0.7);
+    assert.ok(foe.hp <= 100 - Math.max(1, atk), "l'allie (et lui seul) a frappe a 70 % : " + foe.hp);
   });
 
-  it("Meute de l'ombre : 30 s d'aura, chaque kill du serviteur rend +5 s", () => {
+  it("Mode de l'ombre : 5 s d'aura, serviteur dedouble (x2), clones temporaires 5 s", () => {
     const d = startRun(app);
     d.entities = [];
-    d.entities.push({ t: "slime", x: 17.5, ally: true, summoned: true, allyT: 5, hp: 10, maxHp: 10, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0 });
-    const foe = makeEnemy(app, 17.9, 1);
+    d.entities.push({ t: "slime", x: 17.5, ally: true, summoned: true, allyT: 0, hp: 10, maxHp: 10, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0 });
     castSlot("e", "meute");
-    assert.equal(d.meuteT, 30);
+    assert.equal(d.ombreT, 5);
+    assert.equal(d.entities.length, 2, "le serviteur est dedouble");
+    assert.equal(d.entities[1].ally, true);
+    assert.equal(d.entities[1].allyT, 5, "le clone est temporaire (5 s)");
+  });
+
+  it("Mode de l'ombre : vitesse +100 % et degats a 100 % pendant l'aura", () => {
+    const d = startRun(app);
+    d.entities = [];
+    /* VITESSE : ennemi loin, l'allie court deux fois plus vite pendant l'aura */
+    d.entities.push({ t: "slime", x: 10, ally: true, summoned: true, allyT: 0, hp: 10, maxHp: 10, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0 });
+    makeEnemy(app, 20, 500);
+    castSlot("e", "meute");
     app.T.dungeonTick(0.05);
-    assert.ok(d.entities[0].allyT > 5, "presence rallongee : " + d.entities[0].allyT);
-    assert.ok(foe.hp <= 0);
+    const xOmbre = d.entities[0].x;
+    d.ombreT = 0; /* meme situation SANS l'aura */
+    d.entities[0].x = 10;
+    app.T.dungeonTick(0.05);
+    assert.ok(Math.abs((xOmbre - 10) - 2 * (d.entities[0].x - 10)) < 0.01, "vitesse doublee : " + (xOmbre - 10) + " vs " + (d.entities[0].x - 10));
+    /* DEGATS : ennemi adjacent — 100 % dans l'aura, 70 % hors aura */
+    d.entities[0].x = 17.5;
+    d.entities[0].cd = 0;
+    const foe = makeEnemy(app, 17.9, 500);
+    d.ombreT = 5;
+    app.T.dungeonTick(0.05);
+    assert.equal(foe.hp, 500 - Math.max(1, Math.round(app.T.dungeonTotals().atk)), "degats 100 % du joueur en Mode de l'ombre");
+    d.ombreT = 0;
+    d.entities[0].cd = 0;
+    foe.hp = 500;
+    app.T.dungeonTick(0.05);
+    assert.equal(foe.hp, 500 - Math.max(1, Math.round(app.T.dungeonTotals().atk * 0.7)), "hors aura : 70 %");
   });
 
   it("Prison de glace : le glaçon file, premier ennemi gele 5 s + 10 % attaque/s", () => {
