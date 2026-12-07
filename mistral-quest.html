@@ -3908,7 +3908,6 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     /* — timers & effets (mêmes règles que le mode linéaire) — */
     if (dg.strikeCd > 0) dg.strikeCd = Math.max(0, dg.strikeCd - dt);
-    if (dg.rollT > 0) dg.rollT = Math.max(0, dg.rollT - dt);
     if (dg.rollCd > 0) dg.rollCd = Math.max(0, dg.rollCd - dt);
     if (dg.hasteT > 0) { dg.hasteT -= dt; if (dg.hasteT <= 0.02) dg.hasteT = 0; }
     if (dg.slowT > 0) { dg.slowT -= dt; if (dg.slowT <= 0.02) dg.slowT = 0; }
@@ -4278,6 +4277,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (dg.x >= 25.25 && r.conns.R) { if (comboWait) { dg.x = 25.1; dgFloorComboNag(); } else { floorEnter(r.conns.R.to, "L"); return; } }
       if (r.conns.U && dg.y >= 296 && Math.abs(dg.x - r.conns.U.hx) <= 1.1) { if (comboWait) dgFloorComboNag(); else { floorEnter(r.conns.U.to, "D"); return; } } /* sauté dans le trou du plafond */
     }
+    if (dg.rollT > 0) dg.rollT = Math.max(0, dg.rollT - dt); /* decremente EN FIN de tick : invincible pendant TOUTE la roulade, du depart a l'arrivee (aucun degat possible, meme sur le dernier tick) */
     if (dg.phase === "fight") dungeonRender();
   }
   function dgFloorMapHTML() {
@@ -4790,7 +4790,6 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dg.walkT += dt;
     }
     if (dg.strikeCd > 0) dg.strikeCd = Math.max(0, dg.strikeCd - dt);
-    if (dg.rollT > 0) dg.rollT = Math.max(0, dg.rollT - dt);
     if (dg.rollCd > 0) dg.rollCd = Math.max(0, dg.rollCd - dt);
     if (dg.hasteT > 0) { dg.hasteT -= dt; if (dg.hasteT <= 0.02) dg.hasteT = 0; } /* Fureur : +50 % de vitesse d'attaque temporaire */
     if (dg.slowT > 0) { dg.slowT -= dt; if (dg.slowT <= 0.02) dg.slowT = 0; } /* Lame visqueuse : aura de 5 s — tout ce que tu touches pendant ce temps ralentit 3 s */
@@ -4953,6 +4952,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.hp <= 0) { soundDeath(); dungeonEnd(false); return; }
     if (dg.phase === "fight" && dg.entities.length === 0) dungeonCleared();
     /* phase "choose" : écran figé (aucun re-rendu) — sinon les boutons de porte sont recréés toutes les 50 ms et le clic du navigateur n'aboutit jamais */
+    if (dg.rollT > 0) dg.rollT = Math.max(0, dg.rollT - dt); /* decremente EN FIN de tick : invincible pendant TOUTE la roulade, du depart a l'arrivee */
     if (dg.phase === "fight") dungeonRender();
   }
   /* Tuiles d'aptitudes des sorts (style LoL) : icone, grissee + decompte pendant la recharge, cachee si aucun sort */

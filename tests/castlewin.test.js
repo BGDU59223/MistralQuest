@@ -229,6 +229,21 @@ describe("castlewin — geometrie de combat & hitboxes", () => {
     assert.equal(d.hp, 20);
   });
 
+  it("la roulade est invincible du DEPART a l'ARRIVEE : aucun degat sur toute la duree, meme sur le monstre du point d'arrivee", () => {
+    const d = startRun(app);
+    if (d.loop) { app.win.clearInterval(d.loop); d.loop = null; }
+    T.dungeonTick(0.05); /* echauffement : le 1er tick replace le heros sur son point d'entree */
+    d.entities = [];
+    d.hp = 50;
+    const x0 = d.x;
+    makeEnemy(app, x0, 20);          /* monstre AU point de depart */
+    makeEnemy(app, x0 + 3.9, 20);    /* monstre AU point d'arrivee (~3,9 tuiles) */
+    T.dungeonRoll();
+    for (let i = 0; i < 10; i++) T.dungeonTick(0.05);
+    assert.ok(d.rollT <= 0.02, "roulade terminee (residu flottant tolere)");
+    assert.equal(d.hp, 50, "aucun degat pendant TOUTE la roulade, y compris au point d'arrivee");
+  });
+
   after(() => closeApp(app));
 });
 

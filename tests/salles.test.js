@@ -239,7 +239,24 @@ describe("salles — équilibrage : direction verrouillée du bond, roulade racc
     assert.ok(s.x > xConc, "il bondit quand même vers la DROITE (direction d\'origine)");
   });
 
-  it("la roulade du joueur parcourt 1/8 de salle (~3,25 tuiles) en mode Étages aussi", () => {
+
+  it("la roulade rend INVINCIBLE du départ à l'arrivée : aucun dégât sur les 10 ticks, même sur le monstre du point d'arrivée (vulnérable juste après)", () => {
+    const T = app.T, d = T.dg();
+    d.entities = [];
+    d.x = 12.5; d.y = 0; d.onGround = true; d.hp = 100;
+    T.dungeonRoll();
+    const x0 = d.x;
+    const mk = (x) => ({ t: "slime", x: x, hp: 60, maxHp: 60, dmg: 5, gold: 2, spd: 0, cd: 0, hurt: 0, waitT: 0 });
+    d.entities.push(mk(x0));        /* un monstre AU point de départ */
+    d.entities.push(mk(x0 + 3.9));  /* un monstre AU point d'arrivée */
+    tick(app, 0.05, 10);            /* toute la roulade */
+    assert.ok(d.rollT <= 0.02, "roulade terminée (résidu flottant toléré)");
+    assert.equal(d.hp, 100, "aucun dégât pendant TOUTE la roulade, y compris au point d'arrivée");
+    tick(app, 0.05, 2);             /* juste après : il redevient vulnérable */
+    assert.ok(d.hp < 100, "vulnérable à nouveau une fois la roulade finie (hp = " + d.hp + ")");
+  });
+
+  it("la roulade du joueur parcourt 1/8 de salle + 20 % (~3,9 tuiles) en mode Étages aussi", () => {
     const T = app.T, d = T.dg();
     d.entities = [];
     d.x = 13; d.y = 0; d.onGround = true;
