@@ -605,6 +605,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   /* LABO dev : les options de test ne utilisent JAMAIS .tabs (cache en mode app) — tap targets larges pour iPhone */
   .dev-opts { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
   .dev-opts button.tab { font-size: 13px; padding: 12px 14px; }
+  .dg-fb.dg-bone { border-radius: 3px; background: #ddd3c2; box-shadow: 0 0 4px 1px rgba(0,0,0,.35); } /* os du squelette : genant mais peu dammageable */
 
 </style>
 </head>
@@ -1620,7 +1621,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     double: { id: "double", name: "D\u00e9doublement de l\u2019\u00e2me", icon: "\uD83E\uDE9E", desc: "Pendant 5 s, ta lame est doubl\u00e9e par magie : tu frappes des deux c\u00f4t\u00e9s \u00e0 la fois", cd: 7, cost: 0 },
     charge: { id: "charge", name: "Coup charg\u00e9", icon: "\uD83D\uDCA5", desc: "Le prochain coup port\u00e9 \u00e0 un ennemi inflige le DOUBLE de d\u00e9g\u00e2ts", cd: 3, cost: 0 },
     assass: { id: "assass", name: "Assassinat", icon: "\uD83D\uDDE1\uFE0F", desc: "La prochaine lame qui touche : ennemi \u00e0 10 % de ses PV ou moins = mort sur le coup, sinon le coup manque (aucun d\u00e9g\u00e2t)", cd: 2, cost: 0 },
-    serviteur: { id: "serviteur", name: "Serviteur de l\u2019ombre", icon: "\uD83D\uDC7B", desc: "Le prochain monstre que tu tues RENA\u00ceT \u00e0 ton service : il ne t\u2019attaque plus et frappe les autres ennemis pendant 5 s", cd: 20, cost: 0 },
+    serviteur: { id: "serviteur", name: "Serviteur de l\u2019ombre", icon: "\uD83D\uDC7B", desc: "Fen\u00eatre de 5 s : tue un ennemi pendant ce temps et il RENA\u00ceT \u00e0 ton service (immortel) ET un Chien spectral surgit \u00e0 ses c\u00f4t\u00e9s ; si tu ne tues personne, un Chien surgit quand m\u00eame", cd: 15, cost: 0 },
     glace: { id: "glace", name: "Prison de glace", icon: "\u2744\uFE0F", desc: "Un gla\u00e7on file : 20 % de tes d\u00e9g\u00e2ts au PREMIER ennemi touch\u00e9, gel\u00e9 5 s (immobilis\u00e9) et perd 10 % de ton attaque par seconde", cd: 10, cost: 0 },
     jet2: { id: "jet2", name: "Lancer d\u2019arme renforc\u00e9", icon: "\u2694\uFE0F", desc: "Ta lame file et transperce chaque ennemi \u00e0 100 % de tes d\u00e9g\u00e2ts (l\u2019arme classique fait 60 %) \u2014 tes coups automatiques continuent", cd: 4, cost: 0 },
     volee: { id: "volee", name: "Vol\u00e9e de lames", icon: "\uD83C\uDF00", desc: "Pendant 3 s, chaque frappe \u00e9jecte une lame magique qui file et traverse TOUT le champ : 50 % de tes d\u00e9g\u00e2ts par ennemi travers\u00e9", cd: 12, cost: 0 },
@@ -1628,7 +1629,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     devlame: { id: "devlame", name: "D\u00e9veloppement de la lame", icon: "\uD83C\uDF31", desc: "Tu canalises 4 s (immobile) : jusqu\u2019\u00e0 la fin de la salle, ta lame DOUBLE de longueur et inflige +10 % de d\u00e9g\u00e2ts", cd: 15, cost: 0 },
     peau: { id: "peau", name: "Peau de pierre", icon: "\uD83E\uDEA8", desc: "Tu subis moiti\u00e9 moins de d\u00e9g\u00e2ts pendant 5 s", cd: 10, cost: 0 },
     aimant: { id: "aimant", name: "Effet aimant", icon: "\uD83E\uDDF2", desc: "Pendant 4 s, tous les ennemis sont attir\u00e9s contre toi (ils s\u2019entassent sur ta lame) mais ils ne peuvent PAS te toucher", cd: 15, cost: 0 },
-    meute: { id: "meute", name: "Meute de l\u2019ombre", icon: "\uD83D\uDC15", desc: "Pendant 30 s, chaque ennemi tu\u00e9 par ton serviteur lui rend +5 s de pr\u00e9sence : il fonce aussit\u00f4t sur le suivant, jamais immobile", cd: 20, cost: 0 },
+    meute: { id: "meute", name: "Mode de l\u2019ombre", icon: "\uD83C\uDF11", desc: "Pendant 5 s, tous tes serviteurs (chien + ressuscit\u00e9s) sont multipli\u00e9s par DEUX, filent deux fois plus vite et frappent \u00e0 100 % de tes d\u00e9g\u00e2ts (au lieu de 70 %)", cd: 30, cost: 0 },
     patinoire: { id: "patinoire", name: "Patinoire", icon: "\u26F8\uFE0F", desc: "Le sol g\u00e8le 5 s : les ennemis glissent \u00e0 l\u2019oppos\u00e9 du joueur (ceux de gauche partent \u00e0 gauche, ceux de droite \u00e0 droite)", cd: 20, cost: 0 }
   };
   /* Sorts SPECIAUX de run : gagnes uniquement apres avoir vaincu un boss, perdus a la fin de la partie (touche R). */
@@ -1649,7 +1650,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     araignee: { id: "araignee", name: "Araign\u00e9e venimeuse", icon: "\uD83D\uDD77\uFE0F", z: "assass", e: "poison", pitch: "Un assassinat-finisher qui revient toutes les 2 s, et un poison qui ronge 5 % de la vie max des touch\u00e9s." },
     rhino: { id: "rhino", name: "Rhinoc\u00e9ros blind\u00e9", icon: "\uD83E\uDD8F", z: "charge", e: "peau", pitch: "Coup charg\u00e9 massif toutes les 3 s, et peau de pierre : tu encaisses moiti\u00e9 moins de d\u00e9g\u00e2ts." },
     mante: { id: "mante", name: "Mante religieuse", icon: "\uD83E\uDD77", z: "double", e: "aimant", pitch: "Deux lames IDENTIQUES frappent des deux c\u00f4t\u00e9s \u00e0 la fois, et l\u2019aimant entasse les ennemis dessus sans qu\u2019ils te touchent." },
-    chien: { id: "chien", name: "Chien de l\u2019ombre", icon: "\uD83D\uDC15", z: "serviteur", e: "meute", pitch: "Ton serviteur de l\u2019ombre traque sans rel\u00e2che : chaque ennemi qu\u2019il abat lui rend +5 s de pr\u00e9sence." },
+    chien: { id: "chien", name: "Chien de l\u2019ombre", icon: "\uD83D\uDC15", z: "serviteur", e: "meute", pitch: "Serviteur de l\u2019ombre (15 s) : tue un ennemi en 5 s et il rena\u00eet \u00e0 ton service avec un Chien spectral (70 % de tes PV et d\u00e9g\u00e2ts). Mode de l\u2019ombre (30 s) : ils se d\u00e9doublent, filent deux fois plus vite et frappent \u00e0 100 % pendant 5 s." },
     pingouin: { id: "pingouin", name: "Pingouin glaciaire", icon: "\uD83D\uDC27", z: "glace", e: "patinoire", pitch: "Un gla\u00e7on stoppe net le premier ennemi, puis le sol g\u00e8le et toute la salle glisse loin de toi." }
   };
   var dgTestWeapon = "baton"; /* Chateau TEST : arme choisie a l'ecran de lancement, vaut pour la run SANS toucher a l'equipement */
@@ -2998,7 +2999,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     hop:      { name: "Slime sauteur", hp: function (r) { return 4 + r * 2; },  spd: 1.0, dmg: function (r) { return 3 + r; }, gold: function (r) { return 3 + r; }, cell: "5px" },
     miniboss: { name: "Slime géant",   hp: function (r) { return 12 + r * 4; }, spd: 1.2, dmg: function (r) { return 8 + r * 2; }, gold: function (r) { return 10 + r * 2; }, cell: "15px" },
     bat:      { name: "Chauve-souris", hp: function (r) { return 3 + r * 2; },  spd: 2.6, dmg: function (r) { return 2 + r; }, gold: function (r) { return 3 + r; }, cell: "4px", fly: true },
-    skeleton: { name: "Squelette",     hp: function (r) { return 10 + r * 3; }, spd: 1.3, dmg: function (r) { return 4 + r; }, gold: function (r) { return 6 + r; }, cell: "5px" }
+    skeleton: { name: "Squelette",     hp: function (r) { return 10 + r * 3; }, spd: 1.3, dmg: function (r) { return 4 + r; }, gold: function (r) { return 6 + r; }, cell: "5px" },
+    chien:    { name: "Chien de l'ombre", hp: function (r) { return 6 + r * 2; },  spd: 2.0, dmg: function (r) { return 2 + r; }, gold: function (r) { return 0; }, cell: "5px" }
   };
   var DG_SPRITES = {
     slime: [
@@ -3031,6 +3033,16 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       "LLLLLLLLLL",
       ".LLLLLLLL.",
       ".kk.kk.kk."
+    ],
+    chien: [
+      "U........U.",
+      "UU......UU.",
+      ".UUUUUUUU..",
+      ".UUkUUkUU..",
+      ".UUUUUUUU..",
+      ".UUWWWWUU..",
+      ".UUUUUUUU..",
+      "..U....U..."
     ],
     bat: [
       "U..........U",
@@ -3124,7 +3136,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   ];
   var dg = { active: false, loop: null, x: 3, y: 0, vy: 0, onGround: true, crouch: false, jumpHeld: false, downHeld: false, upHeld: false, mode: "linear", pendingMode: null, fl: null, room: 1, phase: "fight", hp: 0, maxHp: 0, purse: 0, kills: 0,
     entities: [], projectiles: [], strikeCd: 0, strikeDur: 1, rollT: 0, rollCd: 0, rollDir: 0, keyMoving: 0, holdMoving: 0, hurtFlash: 0, walkT: 0, lastResult: null,
-    spellCd: { z: 0, e: 0, r: 0 }, hasteT: 0, slowT: 0, twinT: 0, chargeNext: false, assassNext: false, raiseNext: false, thrown: null, runSpellId: null, pendingRunSpell: null, icareT: 0, icareAcc: 0, penitT: 0, penitVulnT: 0, rain: [], chanT: 0, longBlade: false, peauT: 0, aimantT: 0, patinoireT: 0, volleyT: 0, poisonT: 0, meuteT: 0, comboPick: false, prevSlots: null, newCombos: null, coins: [], bossKills: 0, miniBossKills: 0, gardeT: 0, gardeCd: 0, endScreen: false };
+    spellCd: { z: 0, e: 0, r: 0 }, hasteT: 0, slowT: 0, twinT: 0, chargeNext: false, assassNext: false, servT: 0, ombreT: 0, thrown: null, runSpellId: null, pendingRunSpell: null, icareT: 0, icareAcc: 0, penitT: 0, penitVulnT: 0, rain: [], chanT: 0, longBlade: false, peauT: 0, aimantT: 0, patinoireT: 0, volleyT: 0, poisonT: 0, comboPick: false, prevSlots: null, newCombos: null, coins: [], bossKills: 0, miniBossKills: 0, gardeT: 0, gardeCd: 0, endScreen: false };
   function dungeonTotals() {
     var g = gearStats();
     var dgt = {
@@ -3174,7 +3186,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.strikeCd = 0; dg.keyMoving = 0; dg.holdMoving = 0; dg.hurtFlash = 0; dg.walkT = 0; dg.rollT = 0; dg.rollCd = 0; dg.rollDir = 0;
     dg.spellCd = { z: 0, e: 0, r: 0 }; /* cooldowns de sorts remis a zero au DEMARRAGE de la run uniquement (pas entre les salles) */
     dg.hasteT = 0; dg.thrown = null; dg.runSpellId = null; dg.pendingRunSpell = null;
-    dg.icareT = 0; dg.icareAcc = 0; dg.penitT = 0; dg.penitVulnT = 0; dg.rain = []; dg.slowT = 0; dg.twinT = 0; dg.chargeNext = false; dg.assassNext = false; dg.raiseNext = false; dg.chanT = 0; dg.longBlade = false; dg.peauT = 0; dg.aimantT = 0; dg.patinoireT = 0; dg.volleyT = 0; dg.poisonT = 0; dg.meuteT = 0;
+    dg.icareT = 0; dg.icareAcc = 0; dg.penitT = 0; dg.penitVulnT = 0; dg.rain = []; dg.slowT = 0; dg.twinT = 0; dg.chargeNext = false; dg.assassNext = false; dg.servT = 0; dg.ombreT = 0; dg.chanT = 0; dg.longBlade = false; dg.peauT = 0; dg.aimantT = 0; dg.patinoireT = 0; dg.volleyT = 0; dg.poisonT = 0; dg.servT = 0; dg.ombreT = 0;
     dg.lastResult = null; dg.endScreen = false;
     state.view = dg.mode === "floors" ? "floors" : "dungeon";
     soundBoss();
@@ -3250,7 +3262,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.entities = [];
     dg.projectiles = []; /* les boules de feu du boss ne survivent pas a la salle */
     dg.thrown = null; /* la lame lancee ne traverse pas les salles */
-    dg.icareT = 0; dg.icareAcc = 0; dg.penitT = 0; dg.penitVulnT = 0; dg.rain = []; dg.slowT = 0; dg.twinT = 0; dg.chargeNext = false; dg.assassNext = false; dg.raiseNext = false; dg.chanT = 0; dg.longBlade = false; dg.peauT = 0; dg.aimantT = 0; dg.patinoireT = 0; dg.volleyT = 0; dg.poisonT = 0; dg.meuteT = 0; /* les EFFETS de sorts (Icare, Penitence, Ame visqueuse) se reinitialisent au changement de salle — les COOLDOWNS, eux, continuent */
+    dg.icareT = 0; dg.icareAcc = 0; dg.penitT = 0; dg.penitVulnT = 0; dg.rain = []; dg.slowT = 0; dg.twinT = 0; dg.chargeNext = false; dg.assassNext = false; dg.servT = 0; dg.ombreT = 0; dg.chanT = 0; dg.longBlade = false; dg.peauT = 0; dg.aimantT = 0; dg.patinoireT = 0; dg.volleyT = 0; dg.poisonT = 0; dg.servT = 0; dg.ombreT = 0; /* les EFFETS de sorts (Icare, Penitence, Ame visqueuse) se reinitialisent au changement de salle — les COOLDOWNS, eux, continuent */
     if (room % 5 === 0) {
       var hp = 60 + room * 15, dd = 10 + room;
       dg.entities.push({ t: "boss", boss: true, x: 18.5, hp: hp, maxHp: hp, dmg: dd, gold: 60 + room * 10, spd: 1.9, cd: 0, hurt: 0, spellCd: 5 });
@@ -3422,6 +3434,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       /* culs-de-sac : toujours un objet a gagner (une impasse n’est jamais inutile) */
       var deads = rooms.filter(function (r) { return r.type === "fight" && Object.keys(r.conns).length === 1; });
       for (var dk = 0; dk < deads.length; dk++) deads[dk].type = dk % 2 === 0 ? "chest" : "ped";
+      /* SQUELETTES dès l'étage 1 : 1 à 2 salles par étage (les plus lointaines = les plus dures) accueillent un squelette qui lance des os */
+      var skelPool = rooms.filter(function (r) { return r.type === "fight" || r.type === "chest" || r.type === "ped"; });
+      skelPool.sort(function (a, b) { return (dist[b.id] || 0) - (dist[a.id] || 0); });
+      var skelN = 1 + (Math.random() < 0.5 ? 1 : 0);
+      for (var sk = 0; sk < skelN && sk < skelPool.length; sk++) skelPool[sk].skel = true;
       dg.fl.rooms = rooms;
       dg.fl.start = 0;
       return rooms;
@@ -3615,7 +3632,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.entities = [];
     dg.projectiles = [];
     dg.thrown = null;
-    dg.icareT = 0; dg.icareAcc = 0; dg.penitT = 0; dg.penitVulnT = 0; dg.rain = []; dg.slowT = 0; dg.twinT = 0; dg.chargeNext = false; dg.assassNext = false; dg.raiseNext = false; dg.chanT = 0; dg.longBlade = false; dg.peauT = 0; dg.aimantT = 0; dg.patinoireT = 0; dg.volleyT = 0; dg.poisonT = 0; dg.meuteT = 0;
+    dg.icareT = 0; dg.icareAcc = 0; dg.penitT = 0; dg.penitVulnT = 0; dg.rain = []; dg.slowT = 0; dg.twinT = 0; dg.chargeNext = false; dg.assassNext = false; dg.servT = 0; dg.ombreT = 0; dg.chanT = 0; dg.longBlade = false; dg.peauT = 0; dg.aimantT = 0; dg.patinoireT = 0; dg.volleyT = 0; dg.poisonT = 0; dg.servT = 0; dg.ombreT = 0;
     dg.y = 0; dg.vy = 0; dg.onGround = true; dg.crouch = false; dg.rollT = 0; dg.upHeld = false;
     dg.fl.platforms = (r.type === "boss" && !r.conns.U) ? [] : floorRoomPlatforms(r); /* salle du BOSS : aucune passerelle — impossible de se mettre a l'abri des boules en hauteur (gardees seulement si une sortie au plafond l'exige) */
     dg.fl.loot = null;
@@ -3693,19 +3710,46 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (n === 5 && !dg.fl.miniBossDone && Math.random() < 0.12) { dg.fl.miniBossDone = true; waves.push(["miniboss"]); return waves; } /* ou une salle géant, lui aussi tout seul (UN par étage) */
       waves.push(dgFloorWaveComp(fl, n, false));
     }
+    if (r.skel) { /* salle SQUELETTE (marquee a la generation) : un squelette force la compagnie dans la 1re vague */
+      var w0 = waves[0];
+      if (w0 && w0.length) {
+        var skI = -1;
+        for (var sk2 = 0; sk2 < w0.length; sk2++) { if (w0[sk2] !== "bat") { skI = sk2; break; } }
+        w0[skI < 0 ? 0 : skI] = "skeleton";
+      }
+    }
     return waves;
   }
   function dgFloorSpawnWave(comp, side) {
     for (var i = 0; i < comp.length; i++) dungeonFloorSpawnMonster(dg.fl.floor, i, comp[i], side);
   }
   function dungeonFloorSpawnX(idx, fly, side) {
-    /* spawn dispersé SELON LA PORTE D'ENTRÉE : jamais dans le coin d'où arrive le héros */
-    var x, tries = 0;
-    if (side === "L") x = fly ? 9 + Math.random() * 15 : 14.5 + Math.random() * 9.5;
-    else if (side === "R") x = fly ? 2 + Math.random() * 15 : 0.8 + Math.random() * 9.5;
-    else if (side === "D" || side === "U") x = fly ? 2 + Math.random() * 21 : (idx % 2 === 0 ? 2 + Math.random() * 6.5 : 17 + Math.random() * 7);
-    else x = fly ? (idx % 2 === 0 ? 2 + Math.random() * 3.5 : 19.5 + Math.random() * 3.5) : (idx % 2 === 0 ? 2 + Math.random() * 7 : 16 + Math.random() * 7);
-    while (Math.abs(x - dg.x) < 4 && tries++ < 20) x = fly ? 2 + Math.random() * 21 : (dg.x < 13 ? 14 + Math.random() * 10 : 0.8 + Math.random() * 10);
+    /* spawn dispers\u00e9 SELON LA PORTE D'ENTR\u00c9E : jamais dans le coin d'o\u00f9 arrive le h\u00e9ros.
+       ANTI-SUPERPOSITION : jamais deux monstres coll\u00e9s ni superpos\u00e9s (2,2 tuiles au sol, 1,5 en vol). */
+    var x = 13, tries = 0, gap = fly ? 1.5 : 2.2, ok = false;
+    while (!ok && tries++ < 40) {
+      if (side === "L") x = fly ? 9 + Math.random() * 15 : 14.5 + Math.random() * 9.5;
+      else if (side === "R") x = fly ? 2 + Math.random() * 15 : 0.8 + Math.random() * 9.5;
+      else if (side === "D" || side === "U") x = fly ? 2 + Math.random() * 21 : (idx % 2 === 0 ? 2 + Math.random() * 6.5 : 17 + Math.random() * 7);
+      else x = fly ? (idx % 2 === 0 ? 2 + Math.random() * 3.5 : 19.5 + Math.random() * 3.5) : (idx % 2 === 0 ? 2 + Math.random() * 7 : 16 + Math.random() * 7);
+      ok = Math.abs(x - dg.x) >= 4;
+      if (ok) {
+        for (var ei = 0; ei < dg.entities.length; ei++) {
+          if (Math.abs(dg.entities[ei].x - x) < gap) { ok = false; break; }
+        }
+      }
+    }
+    /* filet : salle saturee -> on cherche la place la PLUS ELOIGNEE des autres (jamais sur le heros) */
+    if (!ok) {
+      var bestX = null, bestScore = -1;
+      for (var cx = 0.8; cx <= 24.4001; cx += 0.4) {
+        if (Math.abs(cx - dg.x) < 4) continue;
+        var minD = 1e9;
+        for (var ci = 0; ci < dg.entities.length; ci++) minD = Math.min(minD, Math.abs(dg.entities[ci].x - cx));
+        if (minD > bestScore) { bestScore = minD; bestX = cx; }
+      }
+      if (bestX != null) x = bestX;
+    }
     return Math.min(24.4, Math.max(0.8, x));
   }
   function dungeonFloorSpawnMonster(fl, idx, type, side) {
@@ -3725,6 +3769,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var en = { t: type, x: x, hp: hp, maxHp: hp, dmg: m.dmg(fl), gold: m.gold(fl), spd: m.spd, cd: 0, hurt: 0, waitT: 0.7 };
     if (m.fly) en.flyY = 90 + Math.random() * 70; /* hauteur de vol (px au-dessus du sol) : un saut pour l'atteindre */
     dg.entities.push(en);
+  }
+  function spawnShadowDog(x) {
+    /* Chien de l'ombre : 70 % des PV max du joueur et 70 % de ses degats — les monstres adverses doivent pouvoir le tuer */
+    var totD = dungeonTotals();
+    var hpD = Math.max(1, Math.round(dg.maxHp * 0.7));
+    dg.entities.push({ t: "chien", ally: true, summoned: true, hp: hpD, maxHp: hpD, dmg: Math.max(1, Math.round(totD.atk * 0.7)), spd: 2.0, gold: 0, cd: 0, hurt: 0, waitT: 0.5, allyT: 0, x: Math.min(24.4, Math.max(0.8, x)) });
   }
   function dungeonFloorCleared() {
     var r = dg.fl.rooms[dg.fl.cur];
@@ -3805,11 +3855,12 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         } else {
           dgFloorDropCoins(dd, 1, dd.t === "skeleton" ? "silver" : "bronze"); /* slime / sauteur / chauve-souris : bronze, squelette : argent */
         }
-        if (dg.raiseNext && !dd.boss && !dd.summoned) {
-          dg.raiseNext = false;
-          dd.ally = true; dd.summoned = true; dd.allyT = 5; dd.hp = dd.maxHp; dd.cd = 0.8;
+        if (dg.servT > 0 && !dd.boss && !dd.summoned) {
+          dg.servT = 0;
+          dd.ally = true; dd.summoned = true; dd.allyT = 0; dd.hp = dd.maxHp; dd.cd = 0.8;
           dd.stunT = 0; dd.slowT = 0; dd.frozenT = 0;
-          showToast("👻 Un serviteur renait à ton service !");
+          spawnShadowDog(dd.x + (dd.x < 13 ? 1.4 : -1.4)); /* renaissance + Chien spectral a ses cotes */
+          showToast("👻 L'ennemi renait à ton service + 🐕 Chien spectral !");
         } else {
           dg.entities.splice(j, 1);
         }
@@ -3864,7 +3915,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.patinoireT > 0) { dg.patinoireT -= dt; if (dg.patinoireT <= 0.02) dg.patinoireT = 0; }
     if (dg.volleyT > 0) { dg.volleyT -= dt; if (dg.volleyT <= 0.02) dg.volleyT = 0; }
     if (dg.poisonT > 0) { dg.poisonT -= dt; if (dg.poisonT <= 0.02) dg.poisonT = 0; }
-    if (dg.meuteT > 0) { dg.meuteT -= dt; if (dg.meuteT <= 0.02) dg.meuteT = 0; }
+    if (dg.servT > 0) {
+      dg.servT -= dt;
+      if (dg.servT <= 0.02) { dg.servT = 0; spawnShadowDog(dg.x < 13 ? dg.x + 2.2 : dg.x - 2.2); showToast("\U0001F415 L'Ombre n'a rien fauch\u00e9 : un Chien spectral surgit !"); } /* fenetre expiree : chien quand meme */
+    }
+    if (dg.ombreT > 0) { dg.ombreT -= dt; if (dg.ombreT <= 0.02) dg.ombreT = 0; } /* Mode de l'ombre */
     if (dg.chanT > 0) {
       dg.chanT -= dt;
       if (dg.chanT <= 0.02) { dg.chanT = 0; dg.longBlade = true; showToast("🌱 Canalisation réussie : ta lame DOUBLE de longueur jusqu'à la fin de la salle !"); }
@@ -3886,7 +3941,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     for (var i = 0; i < dg.entities.length; i++) {
       var en = dg.entities[i];
       if (en.ally) {
-        en.allyT -= dt;
+        if (en.hp <= 0) { dg.entities.splice(i, 1); i--; showToast("\ud83d\udc15 Un serviteur de l'ombre tombe au combat..."); continue; } /* les monstres peuvent TUER les serviteurs */
+        if ((en.allyT || 0) > 0) { en.allyT -= dt; if (en.allyT <= 0.02) { dg.entities.splice(i, 1); i--; continue; } } /* clones temporaires (Mode de l'ombre) : se dissipent apres 5 s — les vrais serviteurs (allyT 0) sont immortels */
         if (en.cd > 0) en.cd = Math.max(0, en.cd - dt);
         var allTgt = null, allDist = 1e9;
         for (var ta = 0; ta < dg.entities.length; ta++) {
@@ -3894,11 +3950,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           if (allE !== en && !allE.ally && !allE.tpHide && allE.hp > 0) { var allD = Math.abs(allE.x - en.x); if (allD < allDist) { allDist = allD; allTgt = allE; } }
         }
         if (allTgt) {
-          if (allDist * dgPxm() > 13) en.x = Math.min(23.8, Math.max(1, en.x + (allTgt.x > en.x ? 1 : -1) * en.spd * dt));
-          if (allDist * dgPxm() <= 16 && en.cd <= 0) { allTgt.hp -= Math.max(1, en.dmg); allTgt.hurt = 0.18; en.cd = 1.15; soundHit(); }
-          if (allTgt.hp <= 0 && dg.meuteT > 0) { en.allyT += 5; showToast("🐕 Meute : le serviteur renforce sa présence (+5 s) !"); }
+          if (allDist * dgPxm() > 13) en.x = Math.min(23.8, Math.max(1, en.x + (allTgt.x > en.x ? 1 : -1) * en.spd * (dg.ombreT > 0 ? 2 : 1) * dt)); /* Mode de l'ombre : vitesse +100 % */
+          if (allDist * dgPxm() <= 16 && en.cd <= 0) { allTgt.hp -= Math.max(1, Math.round(dungeonTotals().atk * (dg.ombreT > 0 ? 1 : 0.7))); allTgt.hurt = 0.18; en.cd = 1.15; soundHit(); } /* 70 % des degats du joueur (100 % en Mode de l'ombre) */
         }
-        if (en.allyT <= 0) { dg.entities.splice(i, 1); i--; continue; }
         continue;
       }
       en.cd = Math.max(0, en.cd - dt * (en.slowT > 0 ? 0.4 : 1));
@@ -3985,7 +4039,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         if (en.mbState === "charge") {
           en.x = Math.min(24.3, Math.max(0.7, en.x + (en.mbDir || 1) * mbCharge * dt));
           en.mbLeft = (en.mbLeft || 0) - mbCharge * dt;
-          if (en.mbLeft <= 0 || en.x <= 0.7 || en.x >= 24.3) { en.mbState = "seq"; en.mbJumps = 0; } /* charge finie : nouvelle série de sauts */
+          if (en.mbLeft <= 0 || en.x <= 0.7 || en.x >= 24.3) { en.mbState = "mrest"; en.mbT = 2; } /* charge finie : PAUSE de 2 s — le temps de le frapper */
+        } else if (en.mbState === "mrest") {
+          en.mbT = (en.mbT || 0) - dt; /* immobile 2 s apres sa charge : fenetre de tir du joueur */
+          if (en.mbT <= 0) { en.mbState = "seq"; en.mbJumps = 0; }
         } else if (en.mbState === "wind") {
           en.mbT = (en.mbT || 0) - dt; /* il clignotte jusqu'à la charge (rendu) */
           if (en.mbT <= 0) { en.mbState = "charge"; en.mbDir = dg.x >= en.x ? 1 : -1; en.mbLeft = 6.5; } /* direction figée au départ de la charge */
@@ -4013,9 +4070,14 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           en.zv -= 1900 * dt;
           en.z += en.zv * dt;
           en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? 1 : -1) * hopSpd * dt)); /* VERS le heros : le signe negatif est essentiel, sinon l'ami saute vers le mur et rebondit sur place */
-          if (en.z <= 0) { en.z = 0; en.zv = 0; en.groundT = 0.3; }
+          if (en.z <= 0) { en.z = 0; en.zv = 0; en.groundT = 0.3; en.hopN = (en.hopN || 0) + 1; }
         } else if ((en.groundT || 0) > 0) {
           en.groundT = Math.max(0, en.groundT - dt);
+          if (en.groundT <= 0 && (en.hopN || 0) >= 3) { en.hopN = 0; en.lungeT = 0.35; en.lungeDir = dist > 0 ? -1 : 1; } /* Slime bleu SPECIFIQUE : 3 bonds rapides puis LE MEME petit saut que le vert (1/8 de salle) */
+        } else if ((en.lungeT || 0) > 0) {
+          en.lungeT = Math.max(0, en.lungeT - dt);
+          en.x = Math.min(24.3, Math.max(0.7, en.x + (en.lungeDir || 1) * 9.3 * dt));
+          if (en.lungeT <= 0) en.hopN = 0;
         } else if (dg.patinoireT > 0) {
           en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? -1 : 1) * 1.6 * dt));
         } else {
@@ -4030,18 +4092,42 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         en.x = Math.min(24.5, Math.max(0.5, en.x + dirB * (shy ? -1 : 1) * tot.spd * (shy ? 0.8 : 0.55) * (en.slowT > 0 ? 0.4 : 1) * dt));
         var tgtY = Math.max(14, Math.min(252, dg.y + (shy ? 96 : 38) + Math.sin(en.ph) * 5));
         en.flyY += (tgtY - en.flyY) * Math.min(1, dt * 3);
+      } else if (en.t === "slime" && (en.focusT || 0) > 0) {
+        /* Slime vert SPECIFIQUE : apres 3 avances, il se CONCENTRE 1,5 s (il clignote) puis fait un PETIT bond de 1/8 de salle */
+        en.focusT = Math.max(0, en.focusT - dt);
+        if (en.focusT <= 0) { en.lungeT = 0.35; en.lungeDir = dg.x >= en.x ? 1 : -1; }
+      } else if (en.t === "slime" && (en.lungeT || 0) > 0) {
+        en.lungeT = Math.max(0, en.lungeT - dt);
+        en.x = Math.min(24.3, Math.max(0.7, en.x + (en.lungeDir || 1) * 9.3 * dt)); /* petit bond : ~3,25 tuiles = 1/8 de salle (2x moins que le geant) */
+        if (en.lungeT <= 0) { en.wSteps = 0; en.walkAcc = 0; }
       } else if (dg.patinoireT > 0) {
         en.x = Math.min(24.3, Math.max(0.7, en.x - (dist > 0 ? -1 : 1) * 1.6 * dt));
       } else if (dg.aimantT > 0 && Math.abs(dist) * dgPxm() > dgMonBox(en) / 2 + DG_HERO_HALF + 4) {
         en.x = Math.min(23.8, Math.max(1, en.x + (dist > 0 ? -1 : 1) * 2.4 * (en.slowT > 0 ? 0.4 : 1) * dt));
       } else if (Math.abs(dist) > stopGap) {
         en.x = Math.min(23.8, Math.max(1, en.x - (dist > 0 ? 1 : -1) * en.spd * (en.slowT > 0 ? 0.4 : 1) * dt)); /* les monstres traversent TOUTE la salle : plus de sentinelle figée au fond */
+        if (en.t === "slime") { /* Slime vert : on compte ses avances — 3 mouvements -> concentration 1,5 s -> petit bond */
+          en.walkAcc = (en.walkAcc || 0) + en.spd * dt;
+          if (en.walkAcc >= 1.8) { en.walkAcc = 0; en.wSteps = (en.wSteps || 0) + 1; if (en.wSteps >= 3) { en.wSteps = 0; en.focusT = 1.5; } }
+        }
+        if (en.t === "skeleton") { /* Squelette : en avançant, il LANCE DES OS — genants mais peu dammageables */
+          en.boneCd = (en.boneCd == null ? 1.2 : en.boneCd) - dt;
+          if (en.boneCd <= 0) { en.boneCd = 2.5; dg.projectiles.push({ x: en.x, dir: dist > 0 ? -1 : 1, spd: 5, hostile: true, dmg: Math.max(1, Math.round(en.dmg * 0.5)), bone: true, size: 9 }); soundHit(); }
+        }
       }
       /* attaque au contact : horizontal ET vertical (on peut sauter par-dessus un monstre) */
       var vOverlap = en.flyY != null
         ? Math.abs((en.flyY + dgMonBox(en) / 2) - (dg.y + 35)) < dgMonBox(en) / 2 + 30
         : dg.y < dgMonBox(en) - 6;
-      if (dg.rollT <= 0 && dg.icareT <= 0 && dg.penitT <= 0 && dg.aimantT <= 0 && dg.gardeT <= 0 && vOverlap && Math.abs(dist) * dgPxm() < dgMonBox(en) / 2 + DG_HERO_HALF + 1 && en.cd <= 0) {
+      /* riposte : les monstres frappent AUSSI les serviteurs au contact (le Chien de l'ombre n'est pas immortel face a eux) */
+      var aTgt2 = null;
+      for (var aS2 = 0; aS2 < dg.entities.length; aS2++) {
+        var aAl2 = dg.entities[aS2];
+        if (aAl2 !== en && aAl2.ally && aAl2.hp > 0 && Math.abs(aAl2.x - en.x) * dgPxm() < dgMonBox(en) / 2 + dgMonBox(aAl2) / 2 + 3) { aTgt2 = aAl2; break; }
+      }
+      if (aTgt2 && en.cd <= 0) {
+        aTgt2.hp -= Math.max(1, en.dmg); aTgt2.hurt = 0.18; en.cd = 1.15; soundHit();
+      } else if (dg.rollT <= 0 && dg.icareT <= 0 && dg.penitT <= 0 && dg.aimantT <= 0 && dg.gardeT <= 0 && vOverlap && Math.abs(dist) * dgPxm() < dgMonBox(en) / 2 + DG_HERO_HALF + 1 && en.cd <= 0) {
         var hitD = Math.max(1, en.dmg - tot.def); if (dg.peauT > 0) hitD = Math.max(1, Math.ceil(hitD / 2));
         if (dg.penitVulnT > 0) hitD *= 2;
         en.cd = 1.15;
@@ -4125,7 +4211,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (th.x < 0.2 || th.x > 25.8) dg.thrown = null;
     }
     if (dg.hp <= 0) { soundDeath(); dungeonEnd(false); return; }
-    if (dg.phase === "fight" && dg.fl.locked && dg.entities.length === 0) {
+    if (dg.phase === "fight" && dg.fl.locked && !dg.entities.some(function (eC2) { return !eC2.ally && eC2.hp > 0; })) { /* salle vide = tous les ADVERSAIRES morts (les serviteurs ne bloquent pas) */
       if (dg.fl.waves && dg.fl.waves.length) { dgFloorSpawnWave(dg.fl.waves.shift(), null); showToast("⚔️ Une deuxième vague surgit !"); }
       else dungeonFloorCleared();
     }
@@ -4284,13 +4370,14 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var ebot2 = (mon2 && mon2.fly) ? 46 + (en2.flyY || 0) : 44 + (en2.z || 0); /* sauteurs et géant : z = hauteur du rebond */
       if (en2.tpHide && (en2.bsT || 0) > 0.35) continue; /* TÉLÉPORTATION : le boss n'est pas encore matérialisé */
       var mbWind2 = en2.t === "miniboss" && en2.mbState === "wind" && Math.floor((en2.mbT || 0) * 12) % 2 === 0; /* il CLIGNOTE jusqu'à sa charge */
+      var slFocus2 = en2.t === "slime" && (en2.focusT || 0) > 0 && Math.floor((en2.focusT || 0) * 8) % 2 === 0; /* Slime vert : clignote pendant sa CONCENTRATION */
       var bossCast2 = en2.boss && dg.phase === "fight" && (en2.bsState === "chan1" || en2.bsState === "chan2") && Math.floor((en2.bsT || 0) * 10) % 2 === 0; /* CANALISATION : le boss clignotte jusqu'au tir */
       var tpOp2 = en2.tpHide ? Math.max(0.12, 1 - (en2.bsT || 0) / 0.35) : 1; /* matérialisation rapide à la fin de la téléportation */
       var sp2 = (en2.waitT || 0) > 0 ? Math.max(0, 1 - en2.waitT / 0.7) : 1; /* APPARITION : pendant la grâce d'entrée, le monstre se matérialise (grossit depuis le sol) */
       var inner2 = '<div class="dg-ename">' + (en2.ally ? "👻 SERVITEUR" : en2.boss ? "💀 BOSS" : en2.t === "miniboss" ? "👑 " + esc(mon2.name) : esc(mon2.name)) + "</div>" + bar2 +
         spriteHTML(DG_SPRITES[en2.t], en2.boss ? "6px" : mon2.cell, PAL);
       if (sp2 < 1) inner2 = '<div class="dg-spawn" style="opacity:' + (0.15 + 0.85 * sp2).toFixed(2) + ';transform:scale(' + (0.25 + 0.75 * sp2).toFixed(2) + '">' + inner2 + "</div>";
-      html += '<div class="dg-entity' + (en2.ally ? " dg-ally" : "") + (en2.hurt > 0 ? " dg-hurt" : "") + (en2.stunT > 0 ? " dg-stun" : "") + (en2.slowT > 0 && en2.stunT <= 0 ? " dg-slow" : "") + (en2.frozenT > 0 ? " dg-frozen" : "") + (bossCast2 ? " dg-cast" : "") + '" style="left:' + (en2.x * pxm) + 'px;bottom:' + ebot2 + 'px' + (bossCast2 ? ";opacity:.35" : "") + (mbWind2 ? ";opacity:.3" : "") + (tpOp2 < 1 ? ";opacity:" + tpOp2.toFixed(2) : "") + '">' + inner2 + "</div>";
+      html += '<div class="dg-entity' + (en2.ally ? " dg-ally" : "") + (en2.hurt > 0 ? " dg-hurt" : "") + (en2.stunT > 0 ? " dg-stun" : "") + (en2.slowT > 0 && en2.stunT <= 0 ? " dg-slow" : "") + (en2.frozenT > 0 ? " dg-frozen" : "") + (bossCast2 ? " dg-cast" : "") + '" style="left:' + (en2.x * pxm) + 'px;bottom:' + ebot2 + 'px' + (bossCast2 ? ";opacity:.35" : "") + ((mbWind2 || slFocus2) ? ";opacity:.3" : "") + (tpOp2 < 1 ? ";opacity:" + tpOp2.toFixed(2) : "") + '">' + inner2 + "</div>";
     }
     /* coffre et piédestaux + cartes de combo (1re salle) */
     if (dg.fl.chest) {
@@ -4316,7 +4403,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     /* projectiles et pluie */
     for (var f3 = 0; f3 < dg.projectiles.length; f3++) {
-      html += '<div class="dg-fb' + (dg.projectiles[f3].hostile ? "" : " dg-fb-def") + '" style="left:' + (dg.projectiles[f3].x * pxm) + 'px;bottom:' + (74 + (dg.projectiles[f3].y || 0)) + 'px;width:' + Math.round(dg.projectiles[f3].size || 13) + 'px;height:' + Math.round(dg.projectiles[f3].size || 13) + 'px"></div>';
+      html += '<div class="dg-fb' + (dg.projectiles[f3].hostile ? "" : " dg-fb-def") + (dg.projectiles[f3].bone ? " dg-bone" : "") + '" style="left:' + (dg.projectiles[f3].x * pxm) + 'px;bottom:' + (74 + (dg.projectiles[f3].y || 0)) + 'px;width:' + Math.round(dg.projectiles[f3].size || 13) + 'px;height:' + Math.round(dg.projectiles[f3].size || 13) + 'px"></div>';
     }
     if (dg.thrown) html += '<div class="dg-thrown" style="left:' + (dg.thrown.x * pxm) + 'px;bottom:' + (64 + (dg.thrown.y || 0)) + 'px">⚔️</div>'; /* vole à la hauteur du héros */
     for (var ra2 = 0; ra2 < dg.rain.length; ra2++) {
@@ -4625,7 +4712,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     } else if (sp.id === "assass") {
       dg.assassNext = true; /* affute pour le prochain coup : execution si 10 % PV ou moins */
     } else if (sp.id === "serviteur") {
-      dg.raiseNext = true;
+      dg.servT = 5; /* fenetre de 5 s : tue un ennemi maintenant pour le ressusciter + un Chien spectral */
     } else if (sp.id === "glace") {
       dg.projectiles.push({ x: dg.x + (dg.facing || 1), dir: dg.facing || 1, spd: 14, hostile: false, ice: true }); /* le glaçon ne traverse pas : il s'arrete au premier ennemi */
     } else if (sp.id === "jet2") {
@@ -4641,7 +4728,18 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     } else if (sp.id === "aimant") {
       dg.aimantT = 4;
     } else if (sp.id === "meute") {
-      dg.meuteT = 30;
+      dg.ombreT = 5; /* Mode de l'ombre : 5 s de clones, vitesse +100 % et degats a 100 % */
+      var omClones = [];
+      for (var omC = 0; omC < dg.entities.length; omC++) {
+        var omAl = dg.entities[omC];
+        if (omAl.ally && omAl.hp > 0) {
+          var omCl = JSON.parse(JSON.stringify(omAl));
+          omCl.allyT = 5; /* le clone est temporaire : il se dissipe apres 5 s */
+          omCl.x = Math.min(24.4, Math.max(0.8, omAl.x + (omAl.x < 13 ? 1.2 : -1.2)));
+          omClones.push(omCl);
+        }
+      }
+      for (var omP = 0; omP < omClones.length; omP++) dg.entities.push(omClones[omP]);
     } else if (sp.id === "patinoire") {
       dg.patinoireT = 5;
     }
@@ -4664,12 +4762,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         dg.purse += Math.max(1, Math.round(dd.gold * tot.loot));
         dg.kills += 1;
         if (dd.boss) { state.stats.bossKills = (state.stats.bossKills || 0) + 1; soundBoss(); }
-        if (dg.raiseNext && !dd.boss && !dd.summoned) {
-          /* Serviteur : le monstre que tu viens de tuer RENAIT a ton service pendant 5 s */
-          dg.raiseNext = false;
-          dd.ally = true; dd.summoned = true; dd.allyT = 5; dd.hp = dd.maxHp; dd.cd = 0.8;
+        if (dg.servT > 0 && !dd.boss && !dd.summoned) {
+          /* Serviteur de l'ombre : pendant la fenetre de 5 s, l'ennemi tue RENAIT a ton service + un Chien spectral surgit */
+          dg.servT = 0;
+          dd.ally = true; dd.summoned = true; dd.allyT = 0; dd.hp = dd.maxHp; dd.cd = 0.8;
           dd.stunT = 0; dd.slowT = 0; dd.frozenT = 0;
-          showToast("\U0001F47B Un serviteur renait \u00e0 ton service !");
+          spawnShadowDog(dd.x + (dd.x < 13 ? 1.4 : -1.4));
+          showToast("\U0001F47B L'ennemi renait \u00e0 ton service + \U0001F415 Chien spectral !");
         } else {
           dg.entities.splice(j, 1);
         }
@@ -4698,7 +4797,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.patinoireT > 0) { dg.patinoireT -= dt; if (dg.patinoireT <= 0.02) dg.patinoireT = 0; } /* Patinoire : sol gele */
     if (dg.volleyT > 0) { dg.volleyT -= dt; if (dg.volleyT <= 0.02) dg.volleyT = 0; } /* Volee de lames */
     if (dg.poisonT > 0) { dg.poisonT -= dt; if (dg.poisonT <= 0.02) dg.poisonT = 0; } /* Poison : aura sur tes coups */
-    if (dg.meuteT > 0) { dg.meuteT -= dt; if (dg.meuteT <= 0.02) dg.meuteT = 0; } /* Meute de l'ombre */
+    if (dg.servT > 0) {
+      dg.servT -= dt;
+      if (dg.servT <= 0.02) { dg.servT = 0; spawnShadowDog(dg.x < 13 ? dg.x + 2.2 : dg.x - 2.2); showToast("\U0001F415 L'Ombre n'a rien fauche : un Chien spectral surgit !"); } /* fenetre expiree : chien quand meme */
+    }
+    if (dg.ombreT > 0) { dg.ombreT -= dt; if (dg.ombreT <= 0.02) dg.ombreT = 0; } /* Mode de l'ombre */
     if (dg.chanT > 0) { /* Developpement de la lame : canalisation = le heros reste immobile */
       dg.chanT -= dt;
       if (dg.chanT <= 0.02) { dg.chanT = 0; dg.longBlade = true; showToast("\U0001F331 Canalisation reussie : ta lame DOUBLE de longueur jusqu'a la fin de la salle !"); }
@@ -4719,8 +4822,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.hurtFlash > 0) dg.hurtFlash = Math.max(0, dg.hurtFlash - dt);
     for (var i = 0; i < dg.entities.length; i++) {
       var en = dg.entities[i];
-      if (en.ally) { /* Serviteur reanimate : il NE TOUCHE PAS le heros, fonce sur l'ennemi le plus proche et le frappe */
-        en.allyT -= dt;
+      if (en.ally) { /* Serviteur de l'ombre : il NE TOUCHE PAS le heros, fonce sur l'ennemi le plus proche et le frappe */
+        if (en.hp <= 0) { dg.entities.splice(i, 1); i--; showToast("\U0001F415 Un serviteur de l'ombre tombe au combat..."); continue; } /* les monstres peuvent TUER les serviteurs */
+        if ((en.allyT || 0) > 0) { en.allyT -= dt; if (en.allyT <= 0.02) { dg.entities.splice(i, 1); i--; continue; } } /* clones temporaires (Mode de l'ombre) : se dissipent apres 5 s — les vrais serviteurs (allyT 0) sont immortels */
         if (en.cd > 0) en.cd = Math.max(0, en.cd - dt);
         var allTgt = null, allDist = 1e9;
         for (var ta = 0; ta < dg.entities.length; ta++) {
@@ -4728,10 +4832,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           if (allE !== en && !allE.ally && allE.hp > 0) { var allD = Math.abs(allE.x - en.x); if (allD < allDist) { allDist = allD; allTgt = allE; } }
         }
         if (allTgt) {
-          if (allDist * dgPxm() > 13) en.x = Math.min(23.8, Math.max(1, en.x + (allTgt.x > en.x ? 1 : -1) * en.spd * dt));
-          if (allDist * dgPxm() <= 16 && en.cd <= 0) { allTgt.hp -= Math.max(1, en.dmg); allTgt.hurt = 0.18; en.cd = 1.15; soundHit(); }
-          if (allTgt.hp <= 0 && dg.meuteT > 0) { en.allyT += 5; showToast("\U0001F415 Meute : le serviteur renforce sa presence (+5 s) !"); } /* Chien de l'ombre : chaque kill du serviteur allonge sa presence */        }
-        if (en.allyT <= 0) { dg.entities.splice(i, 1); i--; continue; } /* l'allié se dissipe apres ses 5 s */
+          if (allDist * dgPxm() > 13) en.x = Math.min(23.8, Math.max(1, en.x + (allTgt.x > en.x ? 1 : -1) * en.spd * (dg.ombreT > 0 ? 2 : 1) * dt)); /* Mode de l'ombre : vitesse +100 % */
+          if (allDist * dgPxm() <= 16 && en.cd <= 0) { allTgt.hp -= Math.max(1, Math.round(dungeonTotals().atk * (dg.ombreT > 0 ? 1 : 0.7))); allTgt.hurt = 0.18; en.cd = 1.15; soundHit(); } /* 70 % des degats du joueur (100 % en Mode de l'ombre) */
+        }
         continue;
       }
       en.cd = Math.max(0, en.cd - dt * (en.slowT > 0 ? 0.4 : 1)); /* Ame visqueuse : frappe moins souvent quand il est ralenti */
@@ -4915,7 +5018,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (state.equipment.pieds) dgpal.k = PAL.B;
     var hx = dg.x * pxm;
     for (var f3 = 0; f3 < dg.projectiles.length; f3++) {
-      html += '<div class="dg-fb' + (dg.projectiles[f3].hostile ? "" : " dg-fb-def") + '" style="left:' + (dg.projectiles[f3].x * pxm) + 'px;bottom:74px"></div>'; /* boules de feu : centre a hauteur de la lame (74 + 6,5 = 80,5 px) */
+      html += '<div class="dg-fb' + (dg.projectiles[f3].hostile ? "" : " dg-fb-def") + (dg.projectiles[f3].bone ? " dg-bone" : "") + '" style="left:' + (dg.projectiles[f3].x * pxm) + 'px;bottom:74px"></div>'; /* boules de feu : centre a hauteur de la lame (74 + 6,5 = 80,5 px) */
     }
     if (dg.thrown) {
       /* lame lancee (Lancer d'arme) : file a hauteur de lame, transperce les ennemis */
@@ -4935,7 +5038,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       : dg.twinT > 0 ? '<div class="dg-roll-badge">🪞</div>'
       : dg.chargeNext ? '<div class="dg-roll-badge">💥</div>'
       : dg.assassNext ? '<div class="dg-roll-badge">🗡️</div>'
-      : dg.raiseNext ? '<div class="dg-roll-badge">👻</div>' : dg.chanT > 0 ? '<div class="dg-roll-badge">⏳</div>' : dg.aimantT > 0 ? '<div class="dg-roll-badge">🧲</div>' : dg.patinoireT > 0 ? '<div class="dg-roll-badge">⛸️</div>' : dg.peauT > 0 ? '<div class="dg-roll-badge">🫨</div>' : dg.volleyT > 0 ? '<div class="dg-roll-badge">🌀</div>' : dg.poisonT > 0 ? '<div class="dg-roll-badge">🧪</div>' : dg.meuteT > 0 ? '<div class="dg-roll-badge">🐕</div>' : '';
+      : dg.servT > 0 ? '<div class="dg-roll-badge">👻</div>' : dg.chanT > 0 ? '<div class="dg-roll-badge">⏳</div>' : dg.aimantT > 0 ? '<div class="dg-roll-badge">🧲</div>' : dg.patinoireT > 0 ? '<div class="dg-roll-badge">⛸️</div>' : dg.peauT > 0 ? '<div class="dg-roll-badge">🫨</div>' : dg.volleyT > 0 ? '<div class="dg-roll-badge">🌀</div>' : dg.poisonT > 0 ? '<div class="dg-roll-badge">🧪</div>' : dg.ombreT > 0 ? '<div class="dg-roll-badge">\ud83c\udf11</div>' : '';
     html += '<div class="dg-hero' + (dg.hurtFlash > 0 ? " dg-hurt" : "") + (rolling ? " dg-roll" : "") + (dg.penitVulnT > 0 ? " dg-penitVuln" : "") + '" style="left:' + hx + 'px;bottom:' + (46 + hbob * 2 + flyOff) + 'px' + (rollBlink ? ";opacity:.15" : "") + '">' +
       '<div class="dg-hero-body' + ((dg.facing || 1) < 0 ? " dg-face-l" : "") + '">' + spriteHTML(hgrid, "5px", dgpal) + "</div>" + heroBadge + "</div>";
     if (bladeCol !== ".") { /* la VRAIE lame : couche ancree EXACTEMENT sur la hitbox [15 ; 15+5L] px du centre du corps — la meme distance des deux cotes */
