@@ -94,7 +94,7 @@ function spyShots(d) {
 
 describe("appboss — le boss refait existe DANS l'app Castle Quest (fourche iPhone)", () => {
   it("la machine à états du boss est bien présente dans le fichier de l'app", () => {
-    for (const mark of ['bsState: "tp"', '"chan1"', '"shot1"', '"cross"', '"chan2"', '"shot2"', "grow: true", "vy: 200", 'r.type === "boss" && !r.conns.U']) {
+    for (const mark of ['bsState: "tp"', '"chan1"', '"shot1"', '"cross"', '"chan2"', '"shot2"', "grow: true", "vy: 200", 'r.type === "boss" && !r.conns.U', '? 2 : 1.5', 'bsRage', 'boss ? 0.3 : 1', 'bsShots = 13']) {
       assert.ok(SOURCE.includes(mark), "marqueur manquant dans castle-quest/index.html : " + mark);
     }
   });
@@ -145,8 +145,8 @@ describe("appboss — le boss refait existe DANS l'app Castle Quest (fourche iPh
     assert.equal(boss.x, 13, "au milieu de la salle");
     const shots = spyShots(d);
     assert.ok(runUntil(() => boss.bsState === "chan2"), "canalisation 5 s du pattern 2");
-    tick(0.05, 60); /* 3 s de canalisation : aucun tir */
-    assert.equal(boss.bsState, "chan2", "longue canalisation (5 s)");
+    tick(0.05, 30); /* 1,5 s de canalisation (2 s au total) : aucun tir */
+    assert.equal(boss.bsState, "chan2", "canalisation courte (2 s)");
     assert.equal(shots.length, 0);
     assert.ok(runUntil(() => boss.bsState === "shot2"), "fin de canalisation");
     tick(0.05, 4);
@@ -159,6 +159,7 @@ describe("appboss — le boss refait existe DANS l'app Castle Quest (fourche iPh
     assert.deepEqual(dirs, [-1, 1, "up", -1, 1], "gauche, droite, HAUT, gauche, droite — " + JSON.stringify(dirs));
     assert.ok(shots[2].vy > 0, "la boule du haut MONTE");
     assert.ok(runUntil(() => boss.tpHide && boss.bsNext === "p1" && boss.bsStep === 1), "le cycle REPART");
+    assert.equal(shots.length, 13, "6 s de rafale : 13 boules");
     assert.ok(boss.x === 23.8 || boss.x === 1.2, "téléporté dans un coin");
   });
 });

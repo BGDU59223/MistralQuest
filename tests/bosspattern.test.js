@@ -156,8 +156,8 @@ describe("bosspattern — combat du boss (mode Étages)", () => {
     const origPush = d.projectiles.push.bind(d.projectiles);
     d.projectiles.push = (p) => { shots.push(p); return origPush(p); };
     runUntil(app, () => boss.bsState === "chan2");
-    tick(app, 0.05, 60); /* 3 s de canalisation : aucun tir */
-    assert.equal(boss.bsState, "chan2", "longue canalisation de 5 s");
+    tick(app, 0.05, 30); /* 1,5 s de canalisation (2 s au total) : aucun tir */
+    assert.equal(boss.bsState, "chan2", "canalisation courte de 2 s");
     assert.equal(shots.length, 0);
     runUntil(app, () => boss.bsState === "shot2");
     tick(app, 0.05, 4);
@@ -170,6 +170,31 @@ describe("bosspattern — combat du boss (mode Étages)", () => {
     assert.deepEqual(dirs, [-1, 1, "up", -1, 1], "à tour de rôle : gauche, droite, HAUT, gauche, droite — " + JSON.stringify(dirs));
     assert.ok(shots[2].vy > 0, "la boule du haut MONTE");
     assert.ok(runUntil(app, () => boss.tpHide && boss.bsNext === "p1" && boss.bsStep === 1), "le cycle REPART : nouvelle téléportation dans le coin opposé");
+    assert.equal(shots.length, 13, "6 s de rafale : 13 boules tirées au total");
     assert.ok(boss.x === 23.8 || boss.x === 1.2, "dans un coin de la salle");
+  });
+  it("ENRAGE à 50 % de PV : le boss tire +30 % plus vite (2e boule avant 0,9 s au lieu de 1 s)", () => {
+    const T = app.T, d = T.dg();
+    const boss = enterBoss(d);
+    d.x = 5;
+    const shots = [];
+    const origPush = d.projectiles.push.bind(d.projectiles);
+    d.projectiles.push = (p) => { shots.push(p); return origPush(p); };
+    boss.hp = Math.floor(boss.maxHp / 2); /* seuil d'enrage atteint */
+    runUntil(app, () => boss.bsState === "shot1");
+    tick(app, 0.05, 4);
+    assert.equal(shots.length, 1);
+    tick(app, 0.05, 18); /* 0,9 s : un boss enragé a DÉJÀ tiré sa 2e boule (intervalle ~0,77 s) */
+    assert.equal(shots.length, 2, "enragé : 2e boule partie avant 0,9 s");
+  });
+
+  it("le boss RÉSISTE aux immobilisations : -70 % de durée (Prison de glace 5 s -> 1,5 s)", () => {
+    const T = app.T, d = T.dg();
+    const boss = enterBoss(d);
+    runUntil(app, () => !boss.tpHide);
+    d.projectiles.push({ x: boss.x, dir: 1, spd: 0, ice: true, dmg: 1 }); /* projectile de Prison de glace */
+    tick(app, 0.05, 2);
+    assert.ok(boss.frozenT > 0 && boss.frozenT <= 1.6, "gel réduit à 1,5 s : " + (boss.frozenT || 0).toFixed(2));
+    assert.ok(boss.stunT > 0 && boss.stunT <= 1.6, "immobilisation réduite à 1,5 s");
   });
 });
