@@ -31,6 +31,8 @@ describe("devtest — onglet 🧪 Labo développeur", () => {
     const combos = [...current.doc.querySelectorAll('[data-action="dev-combo"]')];
     assert.equal(combos.length, Object.keys(current.T.COMBOS).length, "la grille doit proposer TOUS les combos (labo = tout d\u00e9bloqu\u00e9)");
     assert.ok(current.doc.querySelector('[data-action="dev-launch"]'), "bouton LANCER LE TEST absent");
+    assert.ok(current.doc.querySelector(".dev-opts"), "les options doivent utiliser .dev-opts (.tabs est cache en mode app)");
+    assert.ok(!current.doc.querySelector(".panel .tabs"), "aucun conteneur .tabs dans la vue Labo (invisible sur iPhone)");
   });
 
   it("devTestLaunch boss : entit\u00e9 boss en t\u00e9l\u00e9portation (bsState tp + tpHide), combo impos\u00e9, portes ouvertes", () => {
