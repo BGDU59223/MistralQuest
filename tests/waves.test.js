@@ -60,14 +60,14 @@ describe("waves — vagues de monstres (mode Étages)", () => {
   beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
   afterEach(() => closeApp(app));
 
-  it("salle de passage : UNE seule vague de 3 à 5 monstres ; purge = portes rouvertes direct", () => {
+  it("salle de passage : UNE seule vague de 3 à 4 monstres (SALVE LIMITÉE À 4) ; purge = portes rouvertes direct", () => {
     const T = app.T, d = T.dg();
     stubRandom(app, [0.5]);
     const fight = fightRoom(app, d);
     T.floorEnter(fight.id, "L");
     unstubRandom(app);
     assert.equal(d.fl.locked, true);
-    assert.ok(d.entities.length >= 3 && d.entities.length <= 5, "vague de 3 à 5 : " + d.entities.length);
+    assert.ok(d.entities.length >= 3 && d.entities.length <= 4, "vague de 3 à 4 (jamais 5) : " + d.entities.length);
     assert.equal(d.fl.waves.length, 0, "pas de deuxième vague en attente");
     d.fl.waves = []; d.entities = [];
     tick(app);
@@ -75,20 +75,20 @@ describe("waves — vagues de monstres (mode Étages)", () => {
     assert.equal(fight.cleared, true);
   });
 
-  it("salle à objet (coffre) : 2 vagues — la 2e surgit quand la 1re est tombée ; jamais plus de 5 en même temps", () => {
+  it("salle à objet (coffre) : 2 vagues — la 2e surgit quand la 1re est tombée ; SALVES LIMITÉES À 4", () => {
     const T = app.T, d = T.dg();
     stubRandom(app, [0.9, 0.9, 0.9]); /* pas de geant : 2 vagues classiques */
     const chestRoom = d.fl.rooms.find((r) => r.type === "chest");
     T.floorEnter(chestRoom.id, "R");
     unstubRandom(app);
     assert.equal(d.fl.locked, true);
-    assert.ok(d.entities.length >= 3 && d.entities.length <= 5, "vague 1 de 3 à 5 : " + d.entities.length);
+    assert.ok(d.entities.length >= 3 && d.entities.length <= 4, "vague 1 de 3 à 4 : " + d.entities.length);
     assert.equal(d.fl.waves.length, 1, "une deuxième vague en attente");
     assert.equal(d.fl.chest.open, false, "coffre encore fermé");
     d.entities = [];
     tick(app);
     assert.equal(d.fl.locked, true, "encore verrouillé : la vague 2 est là");
-    assert.ok(d.entities.length >= 3 && d.entities.length <= 5, "vague 2 de 3 à 5 : " + d.entities.length);
+    assert.ok(d.entities.length >= 3 && d.entities.length <= 4, "vague 2 de 3 à 4 : " + d.entities.length);
     assert.equal(d.fl.waves.length, 0, "plus de vague en attente");
     assert.equal(d.fl.chest.open, false, "coffre toujours fermé");
     d.entities = [];
@@ -109,7 +109,7 @@ describe("waves — vagues de monstres (mode Étages)", () => {
         continue;
       }
       assert.ok(d.entities.length >= 3, "au moins 3 monstres en même temps");
-      assert.ok(d.entities.length <= 5, "jamais plus de 5 en même temps : " + d.entities.length);
+      assert.ok(d.entities.length <= 4, "SALVE LIMITÉE À 4 : " + d.entities.length);
       assert.ok(total <= 7, "au plus 7 monstres au total sur la salle : " + total);
     }
   });
@@ -127,6 +127,24 @@ describe("waves — vagues de monstres (mode Étages)", () => {
     assert.ok(allBat >= 1, "au moins une vague 100 % volante sur 80 tirages");
     assert.ok(noBat >= 1, "au moins une vague 100 % au sol sur 80 tirages");
     assert.ok(withHop >= 1, "le slime sauteur (bleu) apparaît dans les mélanges");
+  });
+
+  it("SALVES LIMITÉES À 4 : aucune vague ne dépasse jamais 4 monstres (200 tirages, passage + coffre)", () => {
+    const T = app.T, d = T.dg();
+    d.fl.miniBossDone = true; /* hors salles géant : on teste les vagues classiques */
+    let k = 0;
+    stubRandomWith(app, () => { k += 0.017; return k % 1; }); /* pseudo-aléatoire déterministe */
+    try {
+      for (let i = 0; i < 200; i++) {
+        const room = { type: i % 2 ? "chest" : "fight", skel: false };
+        const waves = T.dgFloorRoomWaves(room, 1 + (i % 3));
+        for (const w of waves) {
+          assert.ok(w.length >= 1 && w.length <= 4, "salve de " + w.length + " monstres : la limite est 4");
+        }
+        const total = waves.reduce((a, w) => a + w.length, 0);
+        assert.ok(total <= 7, "au plus 7 monstres sur une salle à objet : " + total);
+      }
+    } finally { unstubRandom(app); }
   });
 
   it("mini-boss : le Slime géant (3x le slime) prend la place du dernier monstre des grosses vagues", () => {

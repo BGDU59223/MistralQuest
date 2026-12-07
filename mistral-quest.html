@@ -3706,8 +3706,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       waves.push(dgFloorWaveComp(fl, n1, false)); /* salle à objet : 2 vagues, 7 monstres max sur la salle */
       waves.push(dgFloorWaveComp(fl, Math.min(3 + Math.floor(Math.random() * 2), 7 - n1), false));
     } else {
-      var n = 3 + Math.floor(Math.random() * 3); /* salle de passage : une seule vague de 3 à 5 */
+      var n = 3 + Math.floor(Math.random() * 3); /* tirage 3-5 : le 5 declenche la salle geant ; la vague est plafonnee a 4 */
       if (n === 5 && !dg.fl.miniBossDone && Math.random() < 0.12) { dg.fl.miniBossDone = true; waves.push(["miniboss"]); return waves; } /* ou une salle géant, lui aussi tout seul (UN par étage) */
+      if (n > 4) n = 4; /* SALVES LIMITEES A 4 : jamais plus de 4 monstres par vague */
       waves.push(dgFloorWaveComp(fl, n, false));
     }
     if (r.skel) { /* salle SQUELETTE (marquee a la generation) : un squelette force la compagnie dans la 1re vague */
@@ -3876,7 +3877,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var lo = dg.fl.locked ? 0.9 : 0.55, hi = dg.fl.locked ? 25.1 : 25.45;
     if (dg.rollT > 0) {
       dg.facing = dg.rollDir || 1;
-      dg.x = Math.min(hi, Math.max(lo, dg.x + dg.facing * tot.spd * 2.6 * dt));
+      dg.x = Math.min(hi, Math.max(lo, dg.x + dg.facing * 6.5 * dt)); /* roulade : distance FIXE de 1/8 de salle (~3,25 tuiles), comme le petit bond des slimes */
     } else if (dir) {
       dg.facing = dir;
       dg.x = Math.min(hi, Math.max(lo, dg.x + dir * tot.spd * dt));
@@ -4095,7 +4096,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       } else if (en.t === "slime" && (en.focusT || 0) > 0) {
         /* Slime vert SPECIFIQUE : apres 3 avances, il se CONCENTRE 1,5 s (il clignote) puis fait un PETIT bond de 1/8 de salle */
         en.focusT = Math.max(0, en.focusT - dt);
-        if (en.focusT <= 0) { en.lungeT = 0.35; en.lungeDir = dg.x >= en.x ? 1 : -1; }
+        if (en.focusT <= 0) { en.lungeT = 0.35; } /* lungeDir deja fige au DEBUT de la concentration : pas de recalcul */
       } else if (en.t === "slime" && (en.lungeT || 0) > 0) {
         en.lungeT = Math.max(0, en.lungeT - dt);
         en.x = Math.min(24.3, Math.max(0.7, en.x + (en.lungeDir || 1) * 9.3 * dt)); /* petit bond : ~3,25 tuiles = 1/8 de salle (2x moins que le geant) */
@@ -4108,7 +4109,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         en.x = Math.min(23.8, Math.max(1, en.x - (dist > 0 ? 1 : -1) * en.spd * (en.slowT > 0 ? 0.4 : 1) * dt)); /* les monstres traversent TOUTE la salle : plus de sentinelle figée au fond */
         if (en.t === "slime") { /* Slime vert : on compte ses avances — 3 mouvements -> concentration 1,5 s -> petit bond */
           en.walkAcc = (en.walkAcc || 0) + en.spd * dt;
-          if (en.walkAcc >= 1.8) { en.walkAcc = 0; en.wSteps = (en.wSteps || 0) + 1; if (en.wSteps >= 3) { en.wSteps = 0; en.focusT = 1.5; } }
+          if (en.walkAcc >= 1.8) { en.walkAcc = 0; en.wSteps = (en.wSteps || 0) + 1; if (en.wSteps >= 3) { en.wSteps = 0; en.focusT = 1.5; en.lungeDir = dg.x >= en.x ? 1 : -1; } } /* direction du bond VERROUILLEE des l'amorce de la concentration */
         }
         if (en.t === "skeleton") { /* Squelette : en avançant, il LANCE DES OS — genants mais peu dammageables */
           en.boneCd = (en.boneCd == null ? 1.2 : en.boneCd) - dt;
@@ -4748,7 +4749,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function dungeonRoll() {
     if (!dg.active || dg.phase !== "fight" || dg.rollT > 0 || dg.rollCd > 0 || dg.chanT > 0) return;
-    dg.rollT = 0.5; dg.rollCd = 2.5; /* roulade : invincible 0,5 s, recharge 2,5 s (retour joueur : 1 s c'etait trop spamme) */
+    dg.rollT = 0.5; dg.rollCd = 2.5; /* roulade : invincible 0,5 s, recharge 2,5 s, distance fixe 1/8 de salle (~3,25 tuiles) */
     dg.rollDir = dg.holdMoving || dg.keyMoving || dg.facing || 1; /* dash dans la direction en cours */
     dungeonRender();
   }
@@ -4780,7 +4781,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.rollT > 0) {
       /* roulade = dash : file dans la direction figee au lancement, traverse les monstres (invincible) */
       dg.facing = dg.rollDir || 1;
-      dg.x = Math.min(23.5, Math.max(1.5, dg.x + dg.facing * tot.spd * 2.6 * dt));
+      dg.x = Math.min(23.5, Math.max(1.5, dg.x + dg.facing * 6.5 * dt)); /* roulade : distance FIXE de 1/8 de salle (~3,25 tuiles) */
     } else if (dir) {
       dg.facing = dir;
       dg.x = Math.min(23.5, Math.max(1.5, dg.x + dir * tot.spd * dt));

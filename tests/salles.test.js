@@ -216,3 +216,36 @@ describe("salles — Chien de l'ombre : les serviteurs sont mortels, la salle se
     assert.equal(d.entities.filter((e) => e.ally).length, 1, "le clone est dissipé, le vrai reste");
   });
 });
+
+describe("salles — équilibrage : direction verrouillée du bond, roulade raccourcie", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("slime vert : la direction du bond est VERROUILLÉE dès l\'amorce de la concentration (le héros change de côté pendant : le bond ne suit pas)", () => {
+    const T = app.T, d = T.dg();
+    const s = { t: "slime", x: 13, hp: 60, maxHp: 60, dmg: 3, gold: 2, spd: 1.1, cd: 0, hurt: 0, waitT: 0 };
+    d.entities = [s];
+    d.x = 25; d.y = 0; d.hp = 100; /* le héros est à DROITE du slime */
+    for (let t = 0; t < 300 && (s.focusT || 0) <= 0; t++) tick(app, 0.05);
+    assert.ok((s.focusT || 0) > 0, "il se concentre après 3 avances");
+    assert.equal(s.lungeDir, 1, "direction figée vers la DROITE (où était le héros à l\'amorce)");
+    const xConc = s.x;
+    d.x = 5; /* le héros passe de l\'autre côté PENDANT la concentration */
+    for (let t = 0; t < 60 && (s.lungeT || 0) <= 0; t++) tick(app, 0.05);
+    assert.equal(s.lungeDir, 1, "AUCUN recalcul à la fin de la concentration");
+    for (let t = 0; t < 10 && (s.lungeT || 0) > 0; t++) tick(app, 0.05);
+    assert.ok(s.x > xConc, "il bondit quand même vers la DROITE (direction d\'origine)");
+  });
+
+  it("la roulade du joueur parcourt 1/8 de salle (~3,25 tuiles) en mode Étages aussi", () => {
+    const T = app.T, d = T.dg();
+    d.entities = [];
+    d.x = 13; d.y = 0; d.onGround = true;
+    T.dungeonRoll();
+    const x0 = d.x;
+    tick(app, 0.05, 10);
+    const dist = d.x - x0;
+    assert.ok(dist > 3.0 && dist < 3.5, "roulade = 1/8 de salle (~3,25 tuiles) : " + dist.toFixed(2));
+  });
+});

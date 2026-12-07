@@ -206,6 +206,19 @@ describe("castlewin — geometrie de combat & hitboxes", () => {
     assert.ok(d.rollCd > 0 && d.rollCd <= 2.05);
   });
 
+  it("la roulade parcourt une distance FIXE de 1/8 de salle (~3,25 tuiles), independante de la vitesse", () => {
+    const d = startRun(app);
+    if (d.loop) { app.win.clearInterval(d.loop); d.loop = null; } /* fige le loop temps reel : on mesure SOUS controle */
+    d.entities = [];
+    T.dungeonTick(0.05); /* tick d'echauffement : le 1er tick replace le heros sur son point d'entree */
+    d.x = 12.5;
+    T.dungeonRoll();
+    const x0 = d.x;
+    for (let i = 0; i < 10; i++) T.dungeonTick(0.05);
+    const dist = d.x - x0;
+    assert.ok(dist > 3.0 && dist < 3.5, "roulade = 1/8 de salle (~3,25 tuiles) : " + dist.toFixed(2));
+  });
+
   it("la roulade traverse les monstres sans degat (invincible)", () => {
     const d = startRun(app);
     d.entities = [];
