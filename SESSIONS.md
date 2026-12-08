@@ -65,4 +65,23 @@
 
 | 42 | ⚖️ **Équilibrage des salles : roulade, salves, bond verrouillé** | 3 ajustements demandés après test : **roulade du joueur** — distance FIXE de 1/8 de salle + 20 % (~3,9 tuiles), indépendante de la vitesse d'équipement (invincibilité 0,5 s inchangée et GARANTIE sur toute l'animation — le timer de roulade est décrémenté EN FIN de tick, après toute la phase de dégâts : aucun coup ne peut passer, ni au départ ni au point d'arrivée ; recharge ramenée de 2,5 à 1 s — la roulade revient toutes les secondes) ; **SALVES LIMITÉES** — étage 1 : salves de 3 max et 6 monstres max par salle (2 salves de 3) ; étages suivants : 4 max par vague, total ≤ 7 conservé (le tirage « 5 » sert uniquement de déclencheur de la salle géant) ; **direction du bond VERROUILLÉE à l'amorce de la charge** — le slime vert fige la direction de son petit bond DÈS LE DÉBUT de sa concentration de 1,5 s (plus aucun recalcul à la fin : il bondit là où était le joueur au moment où il s'est mis à charger, même s'il change de côté pendant), le slime bleu verrouillait déjà la sienne au déclenchement ; **ralentissement en pleine action** — le bond des slimes (vert et bleu) et la traversée du boss sont désormais RALENTIS par la Lame visqueuse même pendant l'action (mini-boss déjà affecté) ; **charges 100 % verrouillées** — vérifié et testé : mini-boss, slimes et boss (traversée) gardent TOUS la direction prise au moment où la charge démarre | `mistral-quest.html` + `castle-quest/index.html` (2 blocs roulade, `dungeonRoll`, `dgFloorRoomWaves`, IA slime vert ×2 sites), `tests/waves.test.js` (plages 3-4 + test 200 tirages), `tests/salles.test.js` (2 nouveaux tests), `tests/castlewin.test.js` (1 nouveau test) | 41 | S | fait |
 
+## Session suivante — « Confort & ambiance du premier étage » (validée le 2026-12-08, à prioriser)
+
+Idées de l'utilisateur (retour après les PR #43/#44 : « c'est vraiment pas mal comme ça ») + propositions validées en direct :
+
+1. **TUTO INTÉGRÉ JOUÉ** — dans la première salle, des toasts/indicateurs guident pas à pas (bouger, sauter, roulade, frappe auto, accroupi, Z/E) et s'adaptent à ce que le joueur fait déjà ; une seule fois (flag de session, plus jamais après).
+2. **EXPLICATIONS DÉTAILLÉES DES SORTS** — trois emplacements :
+   - la fiche de choix de combo garde son explication actuelle + **deux petites fiches en dessous** (coin gauche = sort Z, coin droit = sort E) avec l'explication du sort ;
+   - un **écran d'aide « Sorts & combos »** accessible à tout moment (pause/menu) listant tout ;
+   - **app iPhone** : **maintenir le doigt appuyé sur le bouton du sort** fait apparaître une **pop-up au-dessus du cercle d'activation** avec l'explication du sort (long-press, se ferme au relâchement).
+3. **MEILLEUR RESSENTI DE RÉCOMPENSE (les 4 validés)** — jingle/fanfare triomphante à chaque déblocage ou fin d'étage (prévoir l'autorisation audio au premier tap sur iOS) ; **écran de fin festif** (confettis, défilement animé des récompenses) ; **bandeau doré animé en jeu** quand un combo/passif/compétence se débloque ; **progression visible** (prochain déblocage à X kills, prochaine compétence à Y niveaux).
+4. **MUSIQUE + THÈME PAR BOSS / MINI-BOSS** — musique d'ambiance générale + un thème dédié pour le boss de fin d'étage et un pour le mini-boss Slime géant ; prévoir génération WebAudio (chiptune, aucun fichier externe) et la coupable/reprise propre entre les salles.
+5. **DÉCORS DE FOND VARIABLES** — les salles se ressemblent mais des éléments de décor changent (jouer avec la taille des fenêtres/lucarnes, bannières, toiles, meubles, fissures… au moins plusieurs variantes aléatoires pour l'étage 1).
+6. **DESIGN DÉDIÉ SALLES BOSS / MINI-BOSS** — au moins un design différent et reconnaissable pour la chambre du boss et la salle du géant (ambiance distincte du reste de l'étage).
+7. **EFFETS D'IMPACT (« juice »)** — micro-pause à l'impact, flash blanc des monstres touchés, léger tremblement d'écran sur les gros coups ; zéro nouveau contenu, pur ressenti de frappe.
+8. **SONS DE SALLE** — un son distinct par action clé : purge de salle, ouverture de coffre, prise d'objet, roulade, os du squelette.
+9. **LISIBILITÉ DU DANGER** — écran d'aide récapitulant ce qui tue le plus (monstres, boules de feu, charges) avec la parade pour chacun.
+
+Note technique : tout est à porter dans les DEUX fichiers (`mistral-quest.html` + `castle-quest/index.html`) ; l'audio iOS ne démarre qu'après une interaction utilisateur.
+
 **Ordre recommandé** : 1 → 2 → 3 → 4 → 5 (socle autonome) ; 6-8 indépendantes, à prendre dans l'ordre qui arrange ; 9-12 = chantiers gameplay sous réserve de tes retours de test + décisions sur les rangés ; **13 puis 14** terminent le projet sur la bascule Godot.
