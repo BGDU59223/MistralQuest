@@ -25,7 +25,9 @@ const PROBE = `
     dgFloorPopTake: dgFloorPopTake,
     dungeonEnd: dungeonEnd,
     devTestLaunch: devTestLaunch,
-    COMBOS: COMBOS
+    COMBOS: COMBOS,
+    dgAbLongPress: dgAbLongPress,
+    dgAbHidePop: dgAbHidePop
   };
 `;
 const INIT_MARK = "if (isTimerWin()) { initTimerWindow(); return; }";
@@ -126,7 +128,7 @@ describe("app — mode ?app=1", () => {
     assert.equal(current.T.SAVE_KEY, "castle-quest-save-v1");
   });
 
-  it("l'ecran-titre affiche CASTLE QUEST + Lancer le jeu, puis le menu a 5 options avec retour", () => {
+  it("l'ecran-titre affiche CASTLE QUEST + Lancer le jeu, puis le menu a 6 options avec retour", () => {
     current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
     const title = current.doc.querySelector(".cq-menu-title");
     assert.ok(title && /CASTLE/i.test(title.textContent), "titre du menu absent");
@@ -135,12 +137,31 @@ describe("app — mode ?app=1", () => {
     start.click();
     assert.equal(current.T.state().view, "gamemenu");
     const tiles = [...current.doc.querySelectorAll(".cq-menu-tile")].map((t) => t.getAttribute("data-view")).filter(Boolean).sort();
-    assert.deepEqual(tiles, ["devtest", "shop", "skills", "stuff"], "Stuff/Boutique/Competences/Labo en acces direct");
+    assert.deepEqual(tiles, ["devtest", "dghelp", "shop", "skills", "stuff"], "Stuff/Boutique/Competences/Sorts & combos/Labo en acces direct");
     const floorsTile = current.doc.querySelector('[data-action="cq-floors"]');
     assert.ok(floorsTile, "tuile Etages absente");
     floorsTile.click();
     assert.equal(current.T.dg().active, true, "la tuile Etages doit LANCER la partie, pas afficher le vieux hub");
     assert.equal(current.T.dg().mode, "floors");
+  });
+
+  it("long-press sur le bouton du sort : pop-up d'explication au-dessus, fermée au relâchement", async () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    const T = current.T;
+    T.dungeonFloorsOpen();
+    assert.ok(current.doc.querySelector(".dg-controls-touch"), "run non demarrée");
+    const s = T.state();
+    s.spellSlots = { z: "jet2", e: "visqueuse", r: null };
+    const btn = current.doc.querySelector('[data-dg-ab="z"]');
+    assert.ok(btn, "bouton du sort Z absent de l'overlay tactile");
+    T.dgAbLongPress(btn, 1);
+    await new Promise((r) => setTimeout(r, 600));
+    const pop = current.doc.querySelector("#dg-ab-pop");
+    assert.ok(pop, "pop-up absente après un long-press de 450 ms");
+    assert.ok(pop.textContent.includes("Lancer d’arme renforcé"), "nom du sort absent de la pop-up");
+    assert.ok(pop.textContent.includes("transperce"), "explication du sort absente de la pop-up");
+    T.dgAbHidePop();
+    assert.ok(!current.doc.querySelector("#dg-ab-pop"), "la pop-up doit se fermer au relâchement");
   });
 
   it("en fin de run (retraite), le GRAND ecran de resume s'affiche, puis Terminer ramene au menu", () => {
@@ -221,7 +242,14 @@ describe("app — mode ?app=1", () => {
     current.T.state().view = "gamemenu";
     current.T.renderAll();
     const tiles = [...current.doc.querySelectorAll(".cq-menu-tile")].map((b) => b.textContent.trim());
-    assert.equal(tiles.length, 5, "5 tuiles au menu : " + JSON.stringify(tiles));
+    assert.equal(tiles.length, 6, "6 tuiles au menu : " + JSON.stringify(tiles));
+    const helpTile = current.doc.querySelector('.cq-menu-tile[data-action="switch-tab"][data-view="dghelp"]');
+    assert.ok(helpTile, "la tuile Sorts & combos manque dans le menu principal de l'app");
+    helpTile.dispatchEvent(new current.win.Event("click", { bubbles: true }));
+    assert.equal(current.T.state().view, "dghelp", "le tap sur la tuile Sorts & combos doit ouvrir l'aide");
+    assert.ok(current.doc.body.textContent.includes("Sorts & combos"), "l'écran d'aide Sorts & combos ne se rend pas");
+    current.T.state().view = "gamemenu";
+    current.T.renderAll();
     const laboTile = current.doc.querySelector('.cq-menu-tile[data-action="switch-tab"][data-view="devtest"]');
     assert.ok(laboTile, "la tuile Labo manque dans le menu principal de l'app");
     assert.ok(laboTile.textContent.includes("Labo"));
