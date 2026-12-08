@@ -129,7 +129,8 @@ describe("salles — le Squelette dès l'étage 1 : salles marquées + os", () =
   });
 
   it("une salle marquée 'skel' force un squelette dans la première vague (même à l'étage 1)", () => {
-    const T = app.T;
+    const T = app.T, d = T.dg();
+    d.fl.miniBossDone = true; /* hors salle géant : on teste le forçage du squelette, pas le tirage du géant */
     const waves = T.dgFloorRoomWaves({ type: "fight", skel: true }, 1);
     assert.ok(waves.length >= 1);
     assert.ok(waves[0].includes("skeleton"), "vague : " + JSON.stringify(waves[0]));
@@ -238,7 +239,24 @@ describe("salles — équilibrage : direction verrouillée du bond, roulade racc
     assert.ok(s.x > xConc, "il bondit quand même vers la DROITE (direction d\'origine)");
   });
 
-  it("la roulade du joueur parcourt 1/8 de salle (~3,25 tuiles) en mode Étages aussi", () => {
+
+  it("la roulade rend INVINCIBLE du départ à l'arrivée : aucun dégât sur les 10 ticks, même sur le monstre du point d'arrivée (vulnérable juste après)", () => {
+    const T = app.T, d = T.dg();
+    d.entities = [];
+    d.x = 12.5; d.y = 0; d.onGround = true; d.hp = 100;
+    T.dungeonRoll();
+    const x0 = d.x;
+    const mk = (x) => ({ t: "slime", x: x, hp: 60, maxHp: 60, dmg: 5, gold: 2, spd: 0, cd: 0, hurt: 0, waitT: 0 });
+    d.entities.push(mk(x0));        /* un monstre AU point de départ */
+    d.entities.push(mk(x0 + 3.9));  /* un monstre AU point d'arrivée */
+    tick(app, 0.05, 10);            /* toute la roulade */
+    assert.ok(d.rollT <= 0.02, "roulade terminée (résidu flottant toléré)");
+    assert.equal(d.hp, 100, "aucun dégât pendant TOUTE la roulade, y compris au point d'arrivée");
+    tick(app, 0.05, 2);             /* juste après : il redevient vulnérable */
+    assert.ok(d.hp < 100, "vulnérable à nouveau une fois la roulade finie (hp = " + d.hp + ")");
+  });
+
+  it("la roulade du joueur parcourt 1/8 de salle + 20 % (~3,9 tuiles) en mode Étages aussi", () => {
     const T = app.T, d = T.dg();
     d.entities = [];
     d.x = 13; d.y = 0; d.onGround = true;
@@ -246,6 +264,37 @@ describe("salles — équilibrage : direction verrouillée du bond, roulade racc
     const x0 = d.x;
     tick(app, 0.05, 10);
     const dist = d.x - x0;
-    assert.ok(dist > 3.0 && dist < 3.5, "roulade = 1/8 de salle (~3,25 tuiles) : " + dist.toFixed(2));
+    assert.ok(dist > 3.7 && dist < 4.1, "roulade = 1/8 de salle + 20 % (~3,9 tuiles) : " + dist.toFixed(2));
+  });
+});
+
+describe("salles — équilibrage 2 : bond ralenti en pleine action, slime bleu verrouillé", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("slime vert : son bond est RALENTI par la Lame visqueuse PENDANT l\'action", () => {
+    const d = app.T.dg();
+    const s = { t: "slime", x: 13, hp: 60, maxHp: 60, dmg: 3, gold: 2, spd: 1.1, cd: 0, hurt: 0, waitT: 0, lungeT: 0.35, lungeDir: 1, slowT: 3 };
+    d.entities = [s];
+    d.x = 5; d.y = 0; d.hp = 100;
+    const x0 = s.x;
+    for (let t = 0; t < 10 && (s.lungeT || 0) > 0; t++) tick(app, 0.05);
+    const bond = s.x - x0;
+    assert.ok(bond > 1.0 && bond < 1.7, "bond ralenti (9,3 x 0,4 x 0,35 s ≈ 1,3 tuile) : " + bond.toFixed(2));
+  });
+
+  it("slime bleu : la direction de son petit saut est VERROUILLÉE au déclenchement (le héros bouge pendant : le saut ne suit pas)", () => {
+    const d = app.T.dg();
+    const h = { t: "hop", x: 13, hp: 60, maxHp: 60, dmg: 3, gold: 2, spd: 1.1, cd: 0, hurt: 0, waitT: 0, z: 0, zv: 0, hopN: 3, groundT: 0.05 };
+    d.entities = [h];
+    d.x = 25; d.y = 0; d.hp = 100; /* le héros est à DROITE */
+    for (let t = 0; t < 30 && (h.lungeT || 0) <= 0; t++) tick(app, 0.05);
+    assert.ok((h.lungeT || 0) > 0, "le petit saut part après le 3e bond");
+    assert.equal(h.lungeDir, 1, "direction figée vers la DROITE (où était le héros)");
+    d.x = 5; /* le héros passe de l\'autre côté PENDANT le saut */
+    const x0 = h.x;
+    for (let t = 0; t < 10 && (h.lungeT || 0) > 0; t++) tick(app, 0.05);
+    assert.ok(h.x > x0, "il saute quand même vers la DROITE (direction d\'origine)");
   });
 });
