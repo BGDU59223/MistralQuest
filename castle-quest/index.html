@@ -591,6 +591,39 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-pop-name { font-weight: bold; color: var(--accent); font-size: 12px; margin: 2px 0 4px; }
   .dg-pop-line { font-size: 10px; color: var(--muted); }
   .dg-pop-desc { font-size: 10px; color: var(--text); margin: 4px 0 6px; }
+  .dg-pop-spells { display: flex; gap: 6px; margin-top: 6px; }
+  .dg-pop-spell { flex: 1; min-width: 0; background: rgba(255,112,0,.08); border: 1px solid rgba(255,112,0,.45); border-radius: 8px; padding: 5px 6px; text-align: left; }
+  .dg-pop-spell b { display: block; font-size: 10px; color: var(--accent); margin-bottom: 2px; }
+  .dg-pop-spell span { font-size: 9px; color: var(--text); line-height: 1.35; display: block; }
+  .dg-tuto { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 15; background: rgba(10,8,14,.92); border: 2px solid #ffd75e; border-radius: 999px; padding: 7px 16px; font-size: 12px; color: #ffd75e; box-shadow: 0 0 14px rgba(255,215,94,.35); white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+  .dg-tuto small { color: var(--muted); margin-left: 8px; }
+  .dg-banner { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px; background: linear-gradient(100deg,#7a5a12,#ffd75e 30%,#fff3b0 50%,#ffd75e 70%,#7a5a12); background-size: 220% 100%; color: #241a02; border: 2px solid #7a5a12; border-radius: 12px; padding: 10px 20px; font-weight: bold; font-size: 14px; box-shadow: 0 0 24px rgba(255,215,94,.55); animation: dg-banner-in .45s ease-out, dg-banner-shine 1.6s linear infinite; pointer-events: none; white-space: nowrap; }
+  .dg-banner small { font-weight: normal; font-size: 11px; }
+  @keyframes dg-banner-in { from { transform: translate(-50%,-24px); opacity: 0; } to { transform: translate(-50%,0); opacity: 1; } }
+  @keyframes dg-banner-shine { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+  .dg-helpover .panel { max-height: 84vh; overflow-y: auto; max-width: 640px; text-align: left; }
+  .dg-help-sec { margin: 12px 0 2px; color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+  .dg-help-row { display: flex; gap: 8px; align-items: flex-start; border-bottom: 1px solid rgba(255,255,255,.08); padding: 6px 0; font-size: 12px; }
+  .dg-help-row .ic { font-size: 18px; }
+  .dg-help-close { margin-top: 12px; }
+  .dg-festif { position: relative; overflow: hidden; }
+  .dg-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+  .dg-confetti i { position: absolute; top: -14px; width: 8px; height: 12px; opacity: .9; animation: dg-conf-fall linear infinite; }
+  @keyframes dg-conf-fall { to { transform: translateY(110vh) rotate(660deg); } }
+  .dg-endscreen .dg-res-stat { opacity: 0; animation: dg-res-pop .4s ease-out forwards; }
+  .dg-endscreen .dg-res-stat:nth-child(1) { animation-delay: .15s; }
+  .dg-endscreen .dg-res-stat:nth-child(2) { animation-delay: .45s; }
+  .dg-endscreen .dg-res-stat:nth-child(3) { animation-delay: .75s; }
+  .dg-endscreen .dg-res-stat:nth-child(4) { animation-delay: 1.05s; }
+  .dg-endscreen .dg-res-stat:nth-child(5) { animation-delay: 1.35s; }
+  .dg-endscreen .dg-res-stat:nth-child(6) { animation-delay: 1.65s; }
+  @keyframes dg-res-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .dg-ab-pop { position: fixed; z-index: 80; max-width: 260px; background: rgba(10,8,14,.96); border: 2px solid var(--accent); border-radius: 12px; padding: 10px 12px; text-align: left; box-shadow: 0 0 18px rgba(255,112,0,.4); animation: dg-res-pop .18s ease-out; }
+  .dg-ab-pop b { display: block; color: var(--accent); font-size: 12px; margin-bottom: 4px; }
+  .dg-ab-pop span { display: block; font-size: 11px; line-height: 1.4; }
+  .dg-ab-pop small { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+  .dg-end-combos { animation: dg-combo-pulse 1.2s ease-in-out infinite; }
+  @keyframes dg-combo-pulse { 50% { text-shadow: 0 0 12px rgba(255,215,94,.9); } }
   .dg-crouch .pixel-sprite { transform: scaleY(.55); transform-origin: bottom; }
   .dg-mapover { position: absolute; inset: 0; z-index: 12; background: rgba(5,4,8,.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
   .dgmap-title { font-size: 14px; color: var(--accent); }
@@ -1020,6 +1053,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<span class="hud-badge">🧠 Slots : ' + eq.length + " / " + slots + '</span>' +
       '<span class="hud-badge">⭐ Niveau : ' + state.level + '</span>' +
       '<span class="hud-badge">🗡️ Kills : ' + kills + "</span>" +
+      dgNextUnlockHTML() +
       "</div>" + cards + "</div>";
   }
 
@@ -1043,6 +1077,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       devTarget: "boss", devCombo: "escargot",
       combosUnlocked: ["escargot", "rhino", "pingouin"],
       castleReset: 0,
+      dgTuto: false,
       theme: "nuit", view: "board", hero: null, boardMode: "main"
     };
   }
@@ -1082,7 +1117,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     out.devCombo = (typeof out.devCombo === "string" && out.devCombo) ? out.devCombo : "escargot"; /* Labo dev : tout combo est autorise, meme verrouille (validation runtime dans devTestLaunch) */
     out.combosUnlocked = (s && Array.isArray(s.combosUnlocked)) ? s.combosUnlocked.filter(function (cid) { return typeof cid === "string"; }) : COMBOS_BASE.slice(); /* combos jouables en PROD : le Chateau Test, lui, voit tout */
     for (var cbB = 0; cbB < COMBOS_BASE.length; cbB++) { if (out.combosUnlocked.indexOf(COMBOS_BASE[cbB]) === -1) out.combosUnlocked.push(COMBOS_BASE[cbB]); } /* les 3 combos de départ (Escargot, Rhinocéros, Pingouin) sont TOUJOURS débloqués */
-    out.castleReset = (s && s.castleReset) ? 1 : 0; /* drapeau de la remise a zero one-shot de la progression du Chateau */
+    out.castleReset = (s && s.castleReset) ? 1 : 0;
+    out.dgTuto = !!(s && s.dgTuto); /* tuto intégré joué : une seule fois, plus jamais après */ /* drapeau de la remise a zero one-shot de la progression du Chateau */
     out.consumableLast = out.consumableLast || {};
     out.timerFloat = (s && s.timerFloat) ? {
       hidden: !!s.timerFloat.hidden,
@@ -1208,6 +1244,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function soundHit() { playTone(150, 0, 0.06, "sawtooth", 0.06); }
   function soundBoss() { playTone(392, 0, 0.12); playTone(523.25, 0.12, 0.12); playTone(659.25, 0.24, 0.3); }
   function soundDeath() { playTone(440, 0, 0.15); playTone(349.23, 0.15, 0.15); playTone(261.63, 0.3, 0.4); }
+
   function stopEntityTimer(x) {
     if (!x || !x.timerStart) return 0;
     var sec = Math.max(0, Math.round((Date.now() - x.timerStart) / 1000));
@@ -1827,6 +1864,117 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (showToast._t) clearTimeout(showToast._t);
     showToast._t = setTimeout(function () { el.classList.add("hidden"); }, 2600);
   }
+  function dgGoldBanner(icon, title, sub) { /* bandeau dore anime en jeu : deblocage de combo / competence, boss vaincu, tuto */
+    var old = document.getElementById("dg-banner"); if (old) old.remove();
+    var el = document.createElement("div");
+    el.id = "dg-banner"; el.className = "dg-banner";
+    el.innerHTML = '<span>' + icon + "</span><span>" + esc(title) + (sub ? " <small>" + esc(sub) + "</small>" : "") + "</span>";
+    document.body.appendChild(el);
+    setTimeout(function () { var b = document.getElementById("dg-banner"); if (b) b.remove(); }, 4000);
+  }
+  function dgSkillProgress() { /* progression visible : prochaine competence (X kills) + prochain slot (Y niveaux) */
+    var kills = ((state.dungeon && state.dungeon.kills) || 0) + (dg.active ? (dg.kills || 0) : 0);
+    var next = null;
+    for (var id in HERO_SKILLS) { var sk = HERO_SKILLS[id]; if (kills < sk.need && (!next || sk.need < next.need)) next = sk; }
+    var slots = skillSlotCount(), nextLvl = 0;
+    if (slots < 3) nextLvl = slots < 1 ? 2 : slots < 2 ? 5 : 10;
+    return { kills: kills, next: next, nextLvl: nextLvl };
+  }
+  function dgNextUnlockHTML() {
+    var p = dgSkillProgress(), bits = "";
+    if (p.next) bits += '<span class="hud-badge">🔒 Prochaine compétence : ' + esc(p.next.name) + " à " + p.next.need + " kills (" + (p.next.need - p.kills) + " restants)</span>";
+    if (p.nextLvl) bits += '<span class="hud-badge">🧠 Prochain slot de compétence au niveau ' + p.nextLvl + "</span>";
+    return bits;
+  }
+  function dgKnownSkills() {
+    var ks = [], kills = ((state.dungeon && state.dungeon.kills) || 0) + (dg.kills || 0);
+    for (var id in HERO_SKILLS) { if (HERO_SKILLS[id].need <= kills) ks.push(id); }
+    return ks;
+  }
+  function dgCheckSkillUnlocks() { /* au fil des kills : competences qui viennent de se debloquer = fanfare + bandeau dore */
+    if (isTestCastleWin()) return;
+    var now = dgKnownSkills();
+    if (!dg.knownSkills) { dg.knownSkills = now; return; }
+    for (var i = 0; i < now.length; i++) {
+      if (dg.knownSkills.indexOf(now[i]) !== -1) continue;
+      var sk = HERO_SKILLS[now[i]];
+      soundFanfare();
+      dgGoldBanner(sk.icon, "Compétence débloquée : " + sk.name, "À équiper dans l'écran 🧠 Compétences");
+    }
+    dg.knownSkills = now;
+  }
+  var DG_CONF_COLORS = ["#ffd75e", "#ff7000", "#9be0ff", "#ff5a4a", "#8dff70", "#e8e3d0"];
+  function dgConfettiHTML(n) { /* confettis de l'ecran de fin festif */
+    var out = '<div class="dg-confetti">';
+    for (var i = 0; i < (n || 36); i++) {
+      out += "<i style=\"left:" + Math.round(Math.random() * 100) + "%;animation-duration:" + (2.2 + Math.random() * 2.2).toFixed(2) + "s;animation-delay:" + (Math.random() * 2.4).toFixed(2) + "s;background:" + DG_CONF_COLORS[i % DG_CONF_COLORS.length] + "\"></i>";
+    }
+    return out + "</div>";
+  }
+  function dgHelpRow(icon, title, sub) {
+    return '<div class="dg-help-row"><span class="ic">' + icon + "</span><div><b>" + esc(title) + "</b>" + (sub ? "<br>" + esc(sub) : "") + "</div></div>";
+  }
+  function dgHelpHTML(inRun, closeAction) { /* écran d'aide « Sorts & combos » : tout est listé, accessible à tout moment */
+    var rows = "", cb = COMBOS[state.combo];
+    if (cb) {
+      var sz = MAGIC_SPELLS[cb.z], se = MAGIC_SPELLS[cb.e];
+      rows += dgHelpRow(cb.icon, cb.name + " — ton combo", cb.pitch);
+      if (sz) rows += dgHelpRow(sz.icon, "Z — " + sz.name + " (recharge " + sz.cd + " s)", sz.desc);
+      if (se) rows += dgHelpRow(se.icon, "E — " + se.name + " (recharge " + se.cd + " s)", se.desc);
+    }
+    var rs = dg.runSpellId ? RUN_SPELLS[dg.runSpellId] : null;
+    if (rs) rows += dgHelpRow(rs.icon, "R — " + rs.name + " (recharge " + rs.cd + " s)", rs.desc + " — perdu à la fin de la partie");
+    var others = "";
+    for (var cid in COMBOS) {
+      if (cid === state.combo || !comboIsUnlocked(cid)) continue;
+      var c2 = COMBOS[cid], z2 = MAGIC_SPELLS[c2.z], e2 = MAGIC_SPELLS[c2.e];
+      others += dgHelpRow(c2.icon, c2.name, "Z : " + (z2 ? z2.name : "?") + " · E : " + (e2 ? e2.name : "?") + " — " + c2.pitch);
+    }
+    var sk = "";
+    for (var id2 in HERO_SKILLS) { var s3 = HERO_SKILLS[id2]; sk += dgHelpRow(s3.icon, s3.name + (skillIsUnlocked(id2) ? " — débloquée" : " — 🔒 " + s3.need + " kills"), s3.desc); }
+    return '<div class="' + (inRun ? "dg-mapover " : "") + 'dg-helpover"><div class="panel">' +
+      '<h2 class="panel-title">❓ Sorts & combos</h2>' + rows +
+      (others ? '<div class="dg-help-sec">Autres combos débloqués</div>' + others : "") +
+      '<div class="dg-help-sec">Compétences (kills de toutes tes parties)</div>' + sk +
+      '<button class="btn dg-help-close" data-action="' + (closeAction || "dg-help") + '">✕ Fermer</button>' +
+      "</div></div>";
+  }
+  /* --- TUTO INTEGRE JOUE : premiere salle de l'etage 1, pas a pas, s'adapte a ce que le joueur fait deja,
+     une seule fois (flag persiste state.dgTuto — plus jamais apres) --- */
+  var DG_TUTO_STEPS = [
+    { txt: "◀ ▶ Cours ! (ou le stick / moitié d'écran)", done: "bouge" },
+    { txt: "⤒ Saute ! Maintiens pour sauter plus haut.", done: "saute" },
+    { txt: "🌀 Roulade (A ou bouton) : un dash INVINCIBLE !", done: "roule" },
+    { txt: "🃏 Marche sur une carte combo pour lire sa fiche.", done: "fiche" },
+    { txt: "⬇ Accroupis-toi sur la carte pour choisir ton combo.", done: "combo" },
+    { txt: "⚡ Z / E = les sorts de ton combo. Ton héros frappe aussi TOUT SEUL !", done: "sort" }
+  ];
+  function dgTutoStart() { dg.tuto = { step: 0, seen: {} }; showToast("🎓 Nouveau ? Suis les conseils dorés — ils ne reviendront plus !"); }
+  function dgTutoSay() { showToast("🎓 " + DG_TUTO_STEPS[dg.tuto.step].txt); }
+  function dgTutoMark(ev) { /* le tuto s'adapte : ce qui est deja fait est saute automatiquement */
+    var t = dg.tuto;
+    if (!t || t.step >= DG_TUTO_STEPS.length) return;
+    t.seen[ev] = true;
+    var advanced = false;
+    while (t.step < DG_TUTO_STEPS.length && t.seen[DG_TUTO_STEPS[t.step].done]) { t.step += 1; advanced = true; }
+    if (!advanced) return;
+    if (t.step >= DG_TUTO_STEPS.length) { dgTutoDone(); return; }
+    soundQuestCreate();
+    dgTutoSay();
+  }
+  function dgTutoDone() {
+    dg.tuto = null;
+    state.dgTuto = true;
+    saveState();
+    soundFanfare();
+    dgGoldBanner("🎓", "Tuto terminé !", "Bonne chance dans le Château");
+  }
+  function dgTutoHTML() {
+    var t = dg.tuto;
+    if (!t || t.step >= DG_TUTO_STEPS.length) return "";
+    var marks = DG_TUTO_STEPS.map(function (s, i) { return i < t.step ? "✅" : i === t.step ? "🎯" : "·"; }).join("");
+    return '<div class="dg-tuto">🎓 ' + esc(DG_TUTO_STEPS[t.step].txt) + "<small>" + marks + "</small></div>";
+  }
   function grantReward(s, xp, gold) {
     var next = { ...s, xp: Math.round(s.xp + xp), gold: s.gold + gold };
     while (next.xp >= xpNeeded(next.level)) {
@@ -2412,6 +2560,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="stuff"><span class="cq-menu-icon">🎒</span><span class="cq-menu-name">Stuff</span><span class="cq-menu-sub2">Ton équipement</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="shop"><span class="cq-menu-icon">🛒</span><span class="cq-menu-name">Boutique</span><span class="cq-menu-sub2">Armes, armures, magie</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="skills"><span class="cq-menu-icon">🧠</span><span class="cq-menu-name">Compétences</span><span class="cq-menu-sub2">Slots de héros</span></button>' +
+      '<button class="cq-menu-tile" data-action="switch-tab" data-view="dghelp"><span class="cq-menu-icon">❓</span><span class="cq-menu-name">Sorts & combos</span><span class="cq-menu-sub2">Aide du jeu</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="devtest"><span class="cq-menu-icon">🧪</span><span class="cq-menu-name">Labo</span><span class="cq-menu-sub2">Test boss / mini-boss</span></button>' +
       "</div></div>";
   }
@@ -2505,6 +2654,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (state.view === "shop") return shopView();
     if (state.view === "stuff") return isAppMode() ? appStuffHTML() : stuffView();
     if (state.view === "magic") return magicView();
+    if (state.view === "dghelp") return dgHelpHTML(false, "cq-menu-back");
     return state.boardMode === "secondaire" ? recurringView() : boardView();
   }
   /* --- Menu parametres : Stat, Exploits, Archive, Apparence --- */
@@ -3384,7 +3534,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   ];
   var dg = { active: false, loop: null, x: 3, y: 0, vy: 0, onGround: true, crouch: false, jumpHeld: false, downHeld: false, upHeld: false, mode: "linear", pendingMode: null, fl: null, room: 1, phase: "fight", hp: 0, maxHp: 0, purse: 0, kills: 0,
     entities: [], projectiles: [], strikeCd: 0, strikeDur: 1, rollT: 0, rollCd: 0, rollDir: 0, keyMoving: 0, holdMoving: 0, hurtFlash: 0, walkT: 0, lastResult: null,
-    spellCd: { z: 0, e: 0, r: 0 }, hasteT: 0, slowT: 0, twinT: 0, chargeNext: false, assassNext: false, servT: 0, ombreT: 0, thrown: null, runSpellId: null, pendingRunSpell: null, icareT: 0, icareAcc: 0, penitT: 0, penitVulnT: 0, rain: [], chanT: 0, longBlade: false, peauT: 0, aimantT: 0, patinoireT: 0, volleyT: 0, poisonT: 0, comboPick: false, prevSlots: null, newCombos: null, coins: [], bossKills: 0, miniBossKills: 0, gardeT: 0, gardeCd: 0, endScreen: false };
+    spellCd: { z: 0, e: 0, r: 0 }, hasteT: 0, slowT: 0, twinT: 0, chargeNext: false, assassNext: false, servT: 0, ombreT: 0, thrown: null, runSpellId: null, pendingRunSpell: null, icareT: 0, icareAcc: 0, penitT: 0, penitVulnT: 0, rain: [], chanT: 0, longBlade: false, peauT: 0, aimantT: 0, patinoireT: 0, volleyT: 0, poisonT: 0, comboPick: false, prevSlots: null, newCombos: null, coins: [], bossKills: 0, miniBossKills: 0, gardeT: 0, gardeCd: 0, endScreen: false, tuto: null, knownSkills: null };
   function dungeonTotals() {
     var g = gearStats();
     var dgt = {
@@ -3425,6 +3575,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       state.spellSlots.z = comboNow.z; state.spellSlots.e = comboNow.e; /* le combo UNIQUEMENT : Z = actif, E = passif */
     }
     dg.newCombos = null; /* combos débloqués pendant la run (annoncés à la fin) */
+    dg.knownSkills = null; /* base de détection des compétences débloquées en cours de run */
     dg.x = 12.5; dg.y = 0; dg.vy = 0; dg.onGround = true; dg.crouch = false; dg.jumpHeld = false; dg.downHeld = false; dg.upHeld = false; dg.room = 1; dg.phase = "fight"; dg.reward = null;
     dg.purse = 0; dg.kills = 0; dg.entities = []; dg.projectiles = []; dg.coins = []; dg.bossKills = 0; dg.miniBossKills = 0; dg.gardeT = 0; dg.gardeCd = 0;
     dg.hp = dungeonTotals().maxHp;
@@ -3498,7 +3649,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
                  : "☠️ Le Château t'a englouti… " + run.gold + " 🪙 en banque · +" + run.xp + " XP")
       : (retreat ? "🏠 Retraite : " + run.gold + " 🪙 pillés en banque"
                  : "☠️ Le Château t'a englouti salle " + dg.room + "… " + run.gold + " 🪙 perdus"));
-    if (run.newCombos) setTimeout(function () { showToast("🎉 NOUVEAU COMBO débloqué : " + dgComboNames(run.newCombos) + " — il rejoint le choix de ta prochaine partie !"); }, 2700);
+    if (run.newCombos) setTimeout(function () { soundFanfare(); dgGoldBanner("🎉", "Nouveau combo débloqué !", dgComboNames(run.newCombos) + " — prochaine partie"); showToast("🎉 NOUVEAU COMBO débloqué : " + dgComboNames(run.newCombos) + " — il rejoint le choix de ta prochaine partie !"); }, 2700);
     if (isAppMode()) dg.endScreen = true; /* fin de run en app : GRAND ecran de resume dans la page, le menu revient au clic sur Terminer */
     renderAll();
     if (isCastleWin()) { /* fin de partie : GRAND écran de résumé in-game — l'onglet ne se referme que quand le joueur clique Terminer */
@@ -3734,7 +3885,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       items: { atk: 0, def: 0, hp: 0, as: 0, len: 0, loot: 0, spd: 0 },
       itemCount: 0, mapOpen: false, locked: false,
       platforms: [], loot: null, chest: null, stairs: null, visited: {}, spawnGuard: 0, waves: [],
-      comboSpots: null, comboChoice: null, comboChosen: false, hover: null, nagT: 0, miniBossDone: false
+      comboSpots: null, comboChoice: null, comboChosen: false, hover: null, nagT: 0, miniBossDone: false, helpOpen: false
     };
     floorGenerate(1);
     dg.phase = "fight";
@@ -3811,6 +3962,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     state.spellSlots.z = cb.z; state.spellSlots.e = cb.e;
     dg.prevSlots = null;
     dg.fl.comboChosen = true; dg.fl.comboChoice = null; dg.fl.comboSpots = null; dg.fl.hover = null; dg.fl.nagT = 0;
+    if (dg.tuto) { dg.tuto.seen.fiche = true; dgTutoMark("combo"); }
     soundCoins();
     showToast("🃏 " + cb.name + " : Z = " + MAGIC_SPELLS[cb.z].name + " · E = " + MAGIC_SPELLS[cb.e].name + " — bonne chance !");
     if (!isTestCastleWin()) saveState();
@@ -3849,7 +4001,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         '<div class="dg-pop-name">' + esc(cb.name) + "</div>" +
         '<div class="dg-pop-line">⚔️ Z — ' + esc(sz.name) + " (" + sz.cd + " s)</div>" +
         '<div class="dg-pop-line">👻 E — ' + esc(se.name) + " (" + se.cd + " s)</div>" +
-        '<p class="dg-pop-desc">' + esc(cb.pitch) + "</p>";
+        '<p class="dg-pop-desc">' + esc(cb.pitch) + "</p>" +
+        '<div class="dg-pop-spells"><div class="dg-pop-spell"><b>⚔️ Z — ' + esc(sz.name) + "</b><span>" + esc(sz.desc) + '</span></div><div class="dg-pop-spell"><b>👻 E — ' + esc(se.name) + "</b><span>" + esc(se.desc) + "</span></div></div>";
     } else if (h.kind === "chest" && dg.fl.chest && dg.fl.chest.open) {
       x = dg.fl.chest.x;
       inner = '<div class="dg-pop-icon">' + dg.fl.chest.item.icon + "</div>" +
@@ -3909,6 +4062,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dg.fl.spawnGuard = 0.4; /* le sol reste solide une demi-seconde : jamais de chute en chaîne à travers un trou mal placé */
       dg.facing = dg.x < 13 ? 1 : -1;
     } else { dg.x = 13; dg.facing = 1; }
+    if (r.type === "start" && dg.fl.floor === 1 && !state.dgTuto && !isTestCastleWin() && !dg.tuto) dgTutoStart(); /* tuto intégré : première salle, une seule fois */
     if (r.type === "start" && !dg.fl.comboChosen && !dg.fl.comboSpots) {
       /* la paire de combos se tire UNE fois par partie : 2 cartes au hasard parmi les débloqués */
       var pair = dgFloorComboPair();
@@ -4082,6 +4236,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.vy = 830;
     dg.onGround = false;
     dg.jumpHeld = true;
+    if (dg.tuto) dgTutoMark("saute");
   }
   function dgStrikeVert(en) { /* verticalité : la lame ne frappe qu'à la bonne hauteur */
     var box = dgMonBox(en);
@@ -4095,18 +4250,19 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function dungeonFloorsTick(dt) {
     if (!dg.active) return;
-    if (dg.fl.mapOpen || dg.phase === "floorclear") { if (dg.phase === "floorclear") dungeonRender(); return; } /* carte ouverte / écran d'étage : le temps est en pause */
+    if (dg.fl.mapOpen || dg.fl.helpOpen || dg.phase === "floorclear") { if (dg.phase === "floorclear") dungeonRender(); return; } /* carte ouverte / écran d'étage : le temps est en pause */
     var tot = dungeonTotals();
     var r = dg.fl.rooms[dg.fl.cur];
     for (var j = dg.entities.length - 1; j >= 0; j--) {
       var dd = dg.entities[j];
       if (dd.hp <= 0) {
-        dg.kills += 1;
+        dg.kills += 1; dgCheckSkillUnlocks();
         if (dd.boss) {
           state.stats.bossKills = (state.stats.bossKills || 0) + 1; soundBoss();
           dg.bossKills += 1; dg.fl.bossDown = true;
           dgFloorDropCoins(dd, 3, "gold"); /* le boss lache 3 pièces d'or */
-          dgFloorUnlockBossCombos(); dgFloorCheckChien(); /* surprises gardées pour la fin de partie */
+          dgFloorUnlockBossCombos(); dgFloorCheckChien();
+          soundFanfare(); dgGoldBanner("🏆", "Boss vaincu !", "Étage " + dg.fl.floor); /* ressenti de récompense : fin d'étage */ /* surprises gardées pour la fin de partie */
         } else if (dd.t === "miniboss") {
           dg.miniBossKills = (dg.miniBossKills || 0) + 1;
           dgFloorDropCoins(dd, 2, "gold"); /* le Slime géant lâche 2 pièces d'or + un gros paquet d'XP versé en fin de partie */
@@ -4501,6 +4657,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       }
     }
     dg.fl.hover = hover;
+    if (dg.tuto && hover && hover.kind === "combo") dgTutoMark("fiche");
+    if (dg.tuto && (dg.holdMoving || dg.keyMoving)) dgTutoMark("bouge");
     if (dg.fl.nagT > 0) dg.fl.nagT = Math.max(0, dg.fl.nagT - dt);
     /* pièces lâchées par les monstres : petite physique, puis aimant vers le héros */
     var pxmc = dgPxm();
@@ -4735,6 +4893,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       html += '<div class="dg-twinblade" style="left:' + (hx3 + tLeft) + 'px;bottom:' + (46 + dg.y + 30) + 'px">' + spriteHTML([tl5, tl5], "5px", { G: "#9be0ff" }) + "</div>";
     }
     if (dg.fl.mapOpen) html += dgFloorMapHTML();
+    if (dg.fl.helpOpen) html += dgHelpHTML(true);
+    html += dgTutoHTML();
     if (dg.phase === "floorclear") {
       html += '<div class="dg-choose"><div class="dg-choose-panel">💀 Étage ' + dg.fl.floor + ' nettoyé — boss vaincu !<br>Le château se reforme, plus haut…' +
         '<br><button class="btn btn-big btn-accent" data-action="dg-floor-next">⬆ Monter à l’étage ' + (dg.fl.floor + 1) + '</button><br><button class="btn btn-big" data-action="dg-floor-stay">🧭 Continuer à explorer l’étage</button></div></div>';
@@ -4786,11 +4946,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         '<span class="dg-res-stat">🪙 Pillage : <b>' + (r.retreat ? "+" + r.gold + " en banque" : r.gold + " perdus") + "</b></span>" +
         "</div>";
     }
-    return '<div class="panel dg-result dg-endscreen' + (r.retreat ? "" : " dg-result-dead") + '">' +
+    return '<div class="panel dg-result dg-endscreen dg-festif' + (r.retreat ? "" : " dg-result-dead") + '">' +
+      dgConfettiHTML() +
       '<h2 class="panel-title">' + (r.retreat ? "🏠 Retraite réussie" : "☠️ Le Château t'a englouti…") + "</h2>" +
       stats +
       (r.xp ? dgXpRunHTML(r.xp) : "") +
       (r.newCombos ? '<div class="dg-end-combos">🎉 <b>Nouveau combo débloqué : ' + esc(dgComboNames(r.newCombos)) + "</b> — il rejoint le choix de ta prochaine partie !</div>" : "") +
+      (dgNextUnlockHTML() ? '<div class="dg-record dg-end-next">' + dgNextUnlockHTML() + "</div>" : "") +
       '<button class="btn btn-big btn-accent" data-action="dg-run-finish">Terminer</button>' +
       "</div>";
   }
@@ -4845,6 +5007,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<span class="hud-badge">⭐ Niveau : ' + state.level + '</span>' +
       '<span class="hud-badge">🗡️ Kills : ' + ((state.dungeon && state.dungeon.kills) || 0) + "</span>" +
       "</div>" +
+      (dgNextUnlockHTML() ? '<div class="dg-record">' + dgNextUnlockHTML() + "</div>" : "") +
       '<div class="dg-hub-grid">' +
       '<div class="panel dg-hub-tile" data-action="dg-floor-enter"><span class="dg-hub-icon">🧭</span><span class="dg-hub-name">Explorer l’étage 1</span><span class="dg-hub-sub">Combo à choisir dans la 1re salle</span></div>' +
       '<div class="panel dg-hub-tile" data-action="switch-tab" data-view="shop"><span class="dg-hub-icon">🛒</span><span class="dg-hub-name">Boutique</span><span class="dg-hub-sub">Acheter armes et équipement</span></div>' +
@@ -4988,6 +5151,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if ((dg.spellCd[slot] || 0) > 0) return; /* recharge en cours (ne se remet PAS a zero entre les salles) */
     var tot = dungeonTotals();
     dg.spellCd[slot] = sp.cd;
+    if (dg.tuto) dgTutoMark("sort");
     if (sp.id === "fureur") {
       dg.hasteT = 5;
     } else if (sp.id === "jet") {
@@ -5052,7 +5216,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function dungeonRoll() {
     if (!dg.active || dg.phase !== "fight" || dg.rollT > 0 || dg.rollCd > 0 || dg.chanT > 0) return;
     dg.rollT = 0.5; dg.rollCd = 1; /* roulade : invincible 0,5 s, recharge 1 s (demande joueur), distance fixe 1/8 de salle (~3,25 tuiles) */
-    dg.rollDir = dg.holdMoving || dg.keyMoving || dg.facing || 1; /* dash dans la direction en cours */
+    dg.rollDir = dg.holdMoving || dg.keyMoving || dg.facing || 1;
+    if (dg.tuto) dgTutoMark("roule"); /* dash dans la direction en cours */
     dungeonRender();
   }
   function dungeonTick(dt) {
@@ -5063,7 +5228,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var dd = dg.entities[j];
       if (dd.hp <= 0) {
         dg.purse += Math.max(1, Math.round(dd.gold * tot.loot));
-        dg.kills += 1;
+        dg.kills += 1; dgCheckSkillUnlocks();
         if (dd.boss) { state.stats.bossKills = (state.stats.bossKills || 0) + 1; soundBoss(); }
         if (dg.servT > 0 && !dd.boss && !dd.summoned) {
           /* Serviteur de l'ombre : pendant la fenetre de 5 s, l'ennemi tue RENAIT a ton service + un Chien spectral surgit */
@@ -5414,6 +5579,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         ? '<span class="dg-depth">🏰 Étage <b data-dg-floor>1</b></span><span data-dg-items></span>'
         : '<span class="dg-depth">🕳️ Salle <b data-dg-room>1</b></span><span class="dg-reward-badge" data-dg-reward></span>') +
       (fl && !isAppMode() ? '<button class="btn" data-action="dg-map" title="Carte de l’étage (M)">🗺️ Carte</button>' : "") +
+      (fl ? '<button class="btn" data-action="dg-help" title="Aide : sorts & combos (H)">❓</button>' : "") +
       '<div class="dg-hpbar"><div class="dg-hpfill" data-dg-hpfill style="width:100%"></div></div>' +
       '<span>❤️ <b data-dg-hptext>' + tot.maxHp + "</b></span>" +
       '<span class="dg-hud-atk">⚔️ <b data-dg-atk>' + tot.atk + "</b></span>" +
@@ -5505,6 +5671,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     else if (e.key === "ArrowUp" && dg.mode === "floors") { e.preventDefault(); dg.upHeld = true; } /* ↑ = épée vers le haut (touche les volants) */
     else if (e.key === "ArrowDown" && dg.mode === "floors") { e.preventDefault(); dg.downHeld = true; }
     else if (e.key === "m" && dg.mode === "floors" && dg.fl) { dg.fl.mapOpen = !dg.fl.mapOpen; dungeonFloorsRender(); }
+    else if (e.key === "h" && dg.mode === "floors" && dg.fl) { dg.fl.helpOpen = !dg.fl.helpOpen; dungeonFloorsRender(); }
     else if (e.key === "Escape") dungeonEnd(true);
   });
   document.addEventListener("keyup", function (e) {
@@ -5547,6 +5714,28 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.upHeld = dy < -24; /* HAUT = direction d'attaque (diagonales OK : haut-gauche = courir a gauche + frapper en l'air) ; le BAS ne fait plus rien : l'accroupi est abandonne en app */
     var thumb = document.querySelector("[data-dg-stick] .dg-stick-thumb");
     if (thumb) thumb.style.transform = "translate(" + Math.max(-34, Math.min(34, dx)) + "px," + Math.max(-34, Math.min(34, dy)) + "px)";
+  }
+  var dgAbPress = null;
+  function dgAbLongPress(btn, id) { /* app iPhone : maintenir le doigt sur un bouton de sort affiche son explication (fermee au relachement) */
+    var slot = btn.getAttribute("data-dg-ab") || "z";
+    dgAbPress = { id: id, slot: slot, timer: setTimeout(function () {
+      var sp = dungeonSpellDef(slot);
+      if (!sp || !dg.active) return;
+      dgAbHidePop();
+      var pop = document.createElement("div");
+      pop.id = "dg-ab-pop"; pop.className = "dg-ab-pop";
+      var r = btn.getBoundingClientRect();
+      pop.innerHTML = "<b>" + sp.icon + " " + esc(sp.name) + "</b><span>" + esc(sp.desc) + "</span><small>Recharge " + sp.cd + " s</small>";
+      document.body.appendChild(pop);
+      var pw = pop.offsetWidth, left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left + r.width / 2 - pw / 2));
+      pop.style.left = left + "px"; pop.style.top = Math.max(8, r.top - pop.offsetHeight - 10) + "px";
+    }, 450) };
+  }
+  function dgAbHidePop() {
+    var p = document.getElementById("dg-ab-pop");
+    if (p) p.remove();
+    if (dgAbPress && dgAbPress.timer) clearTimeout(dgAbPress.timer);
+    dgAbPress = null;
   }
   function dgStickRelease() {
     dgStickTouch = null;
@@ -5598,7 +5787,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       }
       var abT = tgt && tgt.closest && tgt.closest("[data-dg-ab]");
       if (abT) {
-        e.preventDefault(); dungeonCast(abT.getAttribute("data-dg-ab") || "z"); continue; /* pareil pour les sorts Z/E/R */
+        e.preventDefault(); dungeonCast(abT.getAttribute("data-dg-ab") || "z");
+        dgAbLongPress(abT, t.identifier); continue; /* pareil pour les sorts Z/E/R */
       }
       if (dg.phase !== "fight") continue; /* phase "choose"/carte : les taps passent aux boutons */
       if (tgt && tgt.closest && tgt.closest(".dg-mapover")) continue;
@@ -5622,6 +5812,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
   }, { passive: false });
   function dgTouchUp(e) {
+    for (var iAb = 0; iAb < e.changedTouches.length; iAb++) { if (dgAbPress && e.changedTouches[iAb].identifier === dgAbPress.id) dgAbHidePop(); }
     if (isTimerWin() || !dg.active) return;
     for (var i = 0; i < e.changedTouches.length; i++) {
       var id = e.changedTouches[i].identifier;
@@ -5643,7 +5834,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     document.getElementById("main").innerHTML = viewHTML();
     if (isAppMode()) {
       document.body.classList.toggle("dg-run", !!dg.active); /* en run : topbar/tabs masques, arene plein ecran */
-      document.body.classList.toggle("cq-menu", state.view === "menu" || state.view === "gamemenu"); /* ecrans de menu */
+      document.body.classList.toggle("cq-menu", state.view === "menu" || state.view === "gamemenu" || state.view === "dghelp"); /* ecrans de menu */
       document.body.classList.toggle("cq-sub", !dg.active && !dg.endScreen && state.view !== "menu" && state.view !== "gamemenu"); /* sous-ecrans : bouton ◀ Menu visible */
     }
     document.getElementById("hud-level").textContent = "⭐ Niveau " + state.level;
@@ -5711,6 +5902,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "dev-combo") { var cbDev = COMBOS[el.getAttribute("data-combo")]; if (cbDev) { state.devCombo = cbDev.id; saveState(); renderAll(); } return; }
       if (act === "dev-launch") { devTestLaunch(); return; }
       if (act === "dg-map") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.mapOpen = !dg.fl.mapOpen; dungeonFloorsRender(); } return; }
+      if (act === "dg-help") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.helpOpen = !dg.fl.helpOpen; dungeonFloorsRender(); } return; }
       if (act === "dg-floor-next") { dungeonFloorNext(); return; }
       if (act === "dg-floor-stay") { dg.phase = "fight"; dungeonFloorsRender(); return; }
       if (act === "dg-run-finish") { dungeonFinish(); return; }

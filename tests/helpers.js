@@ -75,7 +75,11 @@ const PROBE = `
     dgSkillOn: dgSkillOn, skillToggle: skillToggle, skillsView: skillsView,
     dgFloorDropCoins: dgFloorDropCoins, dgFloorCheckChien: dgFloorCheckChien, dgGardeTrigger: dgGardeTrigger,
     spawnShadowDog: spawnShadowDog,
-    dgEndScreenHTML: dgEndScreenHTML, dungeonFinish: dungeonFinish
+    dgEndScreenHTML: dgEndScreenHTML, dungeonFinish: dungeonFinish,
+    /* Confort & ambiance : tuto intégré, aide sorts, ressenti de récompense */
+    dgTutoMark: dgTutoMark, dgTutoHTML: dgTutoHTML, dgHelpHTML: dgHelpHTML,
+    dgNextUnlockHTML: dgNextUnlockHTML, dgGoldBanner: dgGoldBanner, dgCheckSkillUnlocks: dgCheckSkillUnlocks,
+    soundFanfare: soundFanfare, dgConfettiHTML: dgConfettiHTML
   };
 `;
 
