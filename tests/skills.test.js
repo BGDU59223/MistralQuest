@@ -18,6 +18,7 @@ function startFloors(app) {
   T.dungeonFloorsStart();
   const d = T.dg();
   if (d.loop) { app.win.clearInterval(d.loop); d.loop = null; }
+  if (d.fl && d.fl.tutoAsk) d.fl.tutoAsk = false; /* les suites testent le jeu, pas la fenetre tuto (voir confort.test.js) */
   return d;
 }
 

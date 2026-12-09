@@ -20,6 +20,7 @@ function startFloors(app) {
   T.dungeonFloorsStart();
   const d = T.dg();
   if (d.loop) { app.win.clearInterval(d.loop); d.loop = null; }
+  if (d.fl && d.fl.tutoAsk) d.fl.tutoAsk = false; /* les suites testent le jeu, pas la fenetre tuto (voir confort.test.js) */
   return d;
 }
 
@@ -797,5 +798,89 @@ describe("floors — l'ancien mode linéaire reste intact", () => {
       startRun(app, "escargot");
       assert.equal(app.T.dg().mode, "linear");
     } finally { closeApp(app); }
+  });
+});
+
+describe("floors — régression : le boss tué par un SERVITEUR ne fige plus la partie", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("chien spectral tue le boss héros sur l'escalier : mort traitée, bossDown posé, pas de cadavre, écran d'étage actif", () => {
+    const T = app.T, d = T.dg();
+    const bossRoom = d.fl.rooms.find((r) => r.type === "boss");
+    assert.ok(bossRoom);
+    T.floorEnter(bossRoom.id, null);
+    tick(app, 0.05, 10); /* le boss se matérialise */
+    d.x = 13; d.y = 0; d.vy = 0; d.onGround = true; /* le héros est là où l'escalier va apparaître */
+    T.spawnShadowDog(16);
+    const boss = d.entities.find((e) => e.boss);
+    assert.ok(boss, "boss absent");
+    boss.x = 16; boss.hp = 3;
+    tick(app, 0.05, 200);
+    assert.ok(!d.entities.some((e) => !e.ally && e.hp <= 0), "aucun cadavre ne doit rester (la mort doit être traitée)");
+    assert.equal(d.fl.bossDown, true, "bossDown doit être posé même quand c'est le serviteur qui tue");
+    assert.equal(T.state().stats.bossKills || 0, 1, "le boss compte exactement UNE fois");
+    assert.ok(d.fl.stairs, "l'escalier doit apparaître");
+    if (d.phase !== "floorclear") { /* l'escalier peut apparaître décalé (trou au centre) : on y marche */
+      d.x = d.fl.stairs.x; d.y = 0; d.vy = 0; d.onGround = true;
+      tick(app);
+    }
+    assert.equal(d.phase, "floorclear", "l'écran changer d'étage / rester doit s'afficher");
+    app.T.dungeonFloorsRender();
+    const nextBtn = app.doc.querySelector('[data-action="dg-floor-next"]');
+    assert.ok(nextBtn, "le bouton « Monter à l'étage 2 » doit être présent");
+    nextBtn.click();
+    assert.equal(d.fl.floor, 2, "Monter doit passer à l'étage 2 (plus de freeze)");
+    assert.equal(d.phase, "fight");
+  });
+
+  it("chien spectral tue le boss loin de l'escalier : fanfare + bossDown une seule fois, puis l'escalier marche", () => {
+    const T = app.T, d = T.dg();
+    const bossRoom = d.fl.rooms.find((r) => r.type === "boss");
+    T.floorEnter(bossRoom.id, null);
+    tick(app, 0.05, 10);
+    d.x = 3; d.y = 0; d.vy = 0; d.onGround = true;
+    T.spawnShadowDog(21);
+    const boss = d.entities.find((e) => e.boss);
+    boss.x = 21; boss.hp = 3;
+    tick(app, 0.05, 200);
+    assert.equal(d.fl.bossDown, true);
+    assert.equal(d.phase, "fight", "le héros n'est pas sur l'escalier : la partie continue");
+    assert.ok(!d.entities.some((e) => e.boss), "le boss est bien retiré");
+    d.x = d.fl.stairs.x; d.y = 0; d.vy = 0;
+    tick(app);
+    assert.equal(d.phase, "floorclear", "marcher sur l'escalier ouvre l'écran d'étage");
+  });
+});
+
+describe("floors — roulade et saut combinés", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("roulade puis saut : la roulade s'arrête NET et le saut part instantanément", () => {
+    const T = app.T, d = T.dg();
+    d.onGround = true; d.crouch = false; d.rollT = 0; d.rollCd = 0; d.chanT = 0; d.phase = "fight";
+    T.dungeonRoll();
+    assert.ok(d.rollT > 0, "roulade en cours");
+    T.dungeonJumpStart();
+    assert.equal(d.rollT, 0, "la roulade doit s'interrompre");
+    assert.ok(d.vy > 0, "le saut doit partir immédiatement");
+    assert.equal(d.onGround, false);
+  });
+
+  it("saut puis roulade : dash aérien — la roulade part en l'air, le saut continue", () => {
+    const T = app.T, d = T.dg();
+    d.onGround = true; d.crouch = false; d.rollT = 0; d.rollCd = 0; d.chanT = 0; d.phase = "fight";
+    T.dungeonJumpStart();
+    tick(app, 0.05);
+    assert.ok(!d.onGround, "le héros est en l'air");
+    const x0 = d.x;
+    T.dungeonRoll();
+    assert.ok(d.rollT > 0, "la roulade doit pouvoir partir en l'air (dash aérien)");
+    tick(app, 0.05);
+    assert.ok(d.x > x0, "le dash déplace le héros");
+    assert.ok(!d.onGround, "le saut continue pendant le dash");
   });
 });

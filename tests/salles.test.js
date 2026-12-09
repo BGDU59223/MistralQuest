@@ -21,6 +21,7 @@ function startFloors(app) {
   T.dungeonFloorsStart();
   const d = T.dg();
   if (d.loop) { app.win.clearInterval(d.loop); d.loop = null; }
+  if (d.fl && d.fl.tutoAsk) d.fl.tutoAsk = false; /* les suites testent le jeu, pas la fenetre tuto (voir confort.test.js) */
   return d;
 }
 
@@ -296,5 +297,44 @@ describe("salles — équilibrage 2 : bond ralenti en pleine action, slime bleu 
     const x0 = h.x;
     for (let t = 0; t < 10 && (h.lungeT || 0) > 0; t++) tick(app, 0.05);
     assert.ok(h.x > x0, "il saute quand même vers la DROITE (direction d\'origine)");
+  });
+});
+
+describe("salles — Chien de l'ombre : rythme du joueur, PV 40 %, chauve-souris possédée", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("les serviteurs frappent AU RYTHME de la vitesse d'attaque du joueur (plus de 1,15 s fixe)", () => {
+    const T = app.T, d = T.dg();
+    const mon = { t: "slime", x: 10, hp: 9999, maxHp: 9999, dmg: 0, gold: 2, spd: 0, cd: 0, hurt: 0, waitT: 0 };
+    const dog = { t: "chien", x: 10.1, ally: true, summoned: true, hp: 60, maxHp: 60, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0, waitT: 0, allyT: 0 };
+    d.entities = [mon, dog];
+    d.x = 20; d.y = 0; d.hp = 100;
+    const expected = 1 / (1 + T.dungeonTotals().as / 100);
+    tick(app, 0.05);
+    assert.ok(mon.hp < 9999, "le serviteur frappe le monstre collé");
+    assert.ok(Math.abs(dog.cd - expected) < 0.02, "recharge du serviteur = cadence du joueur (" + dog.cd.toFixed(3) + " vs " + expected.toFixed(3) + ")");
+    assert.ok(Math.abs(dog.cd - 1.15) > 0.05, "l'ancien 1,15 s fixe ne doit plus exister");
+  });
+
+  it("le Chien spectral naît avec 40 % des PV MAX du joueur (même s'il est blessé)", () => {
+    const T = app.T, d = T.dg();
+    d.maxHp = 100; d.hp = 30; /* 80/100 ou 30/100 : peu importe, c'est le MAX qui compte */
+    T.spawnShadowDog(5);
+    const dog = d.entities.find((e) => e.ally);
+    assert.ok(dog, "chien non spawné");
+    assert.equal(dog.maxHp, 40, "40 % de 100 PV max");
+  });
+
+  it("la chauve-souris possédée PIQUE vers l'ennemi le plus proche et l'attaque (elle ne reste plus à sa hauteur)", () => {
+    const T = app.T, d = T.dg();
+    const mon = { t: "slime", x: 12, hp: 9999, maxHp: 9999, dmg: 0, gold: 2, spd: 0, cd: 0, hurt: 0, waitT: 0 };
+    const bat = { t: "bat", x: 12, ally: true, summoned: true, hp: 60, maxHp: 60, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0, waitT: 0, allyT: 0, flyY: 140 };
+    d.entities = [mon, bat];
+    d.x = 20; d.y = 0; d.hp = 100;
+    tick(app, 0.05, 60);
+    assert.ok(bat.flyY < 40, "la chauve-souris doit plonger vers sa cible (flyY=" + Math.round(bat.flyY) + ")");
+    assert.ok(mon.hp < 9999, "elle doit attaquer l'ennemi au sol une fois à hauteur");
   });
 });

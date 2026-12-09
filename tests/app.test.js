@@ -57,7 +57,8 @@ function heroSave() {
   return {
     hero: { name: "Testeur", cls: "guerrier", skin: "#f2c199", gender: "homme" },
     equipment: { arme: "baton" },
-    castleReset: 1
+    castleReset: 1,
+    dgTuto: true /* les suites testent le jeu, pas la fenetre tuto (voir confort.test.js) */
   };
 }
 
@@ -486,5 +487,61 @@ describe("app — mode web (sans ?app=1) : la fourche garde le comportement web"
       assert.ok(current.doc.querySelector("[data-dg-dir]"), "controles web : ◀ ▶ conserves");
       assert.ok(!current.doc.querySelector("[data-dg-stick]"), "pas de joystick hors mode app");
     }
+  });
+});
+
+describe("app — sort lancé au RELÂCHEMENT + croix d'annulation", () => {
+  function touch(el, type, id, x, y) {
+    const evt = new current.win.Event(type, { bubbles: true, cancelable: true });
+    evt.changedTouches = [{ identifier: id, clientX: x, clientY: y, target: el }];
+    el.dispatchEvent(evt);
+  }
+
+  function startRun() {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    const T = current.T;
+    T.dungeonFloorsOpen();
+    T.dg().phase = "fight";
+    T.state().spellSlots = { z: "jet2", e: "visqueuse", r: null };
+    return current.doc.querySelector('[data-dg-ab="z"]');
+  }
+
+  it("l'appui seul ne lance PAS le sort et fait apparaître la croix d'annulation en haut à droite", () => {
+    const btn = startRun();
+    const dg = current.T.dg();
+    touch(btn, "touchstart", 1, 520, 150);
+    assert.ok(current.doc.getElementById("dg-ab-cancel"), "la croix rouge doit apparaître dès l'appui");
+    assert.equal(dg.thrown, null, "le sort ne doit PAS partir au toucher");
+    assert.equal(dg.spellCd.z || 0, 0, "pas de recharge déclenchée au toucher");
+    current.T.dgAbHidePop();
+  });
+
+  it("relâcher le doigt HORS de la croix lance le sort", () => {
+    const btn = startRun();
+    const dg = current.T.dg();
+    touch(btn, "touchstart", 1, 520, 150);
+    touch(btn, "touchend", 1, 520, 150);
+    assert.ok(dg.thrown, "le sort doit partir au relâchement");
+    assert.ok((dg.spellCd.z || 0) > 0, "la recharge démarre");
+    assert.ok(!current.doc.getElementById("dg-ab-cancel"), "la croix disparaît au relâchement");
+  });
+
+  it("glisser le doigt dans la croix et relâcher DANS la croix annule le sort", () => {
+    const btn = startRun();
+    const dg = current.T.dg();
+    touch(btn, "touchstart", 1, 520, 150);
+    touch(btn, "touchend", 1, 0, 0); /* jsdom : rect de la croix en (0,0) */
+    assert.equal(dg.thrown, null, "le sort ne doit PAS partir si le doigt est relâché dans la croix");
+    assert.equal(dg.spellCd.z || 0, 0, "pas de recharge en cas d'annulation");
+    assert.ok(!current.doc.getElementById("dg-ab-cancel"), "la croix disparaît après annulation");
+  });
+
+  it("un touchcancel (appel interrompu) n'envoie pas le sort", () => {
+    const btn = startRun();
+    const dg = current.T.dg();
+    touch(btn, "touchstart", 1, 520, 150);
+    touch(btn, "touchcancel", 1, 520, 150);
+    assert.equal(dg.thrown, null, "touchcancel = pas de sort");
+    assert.ok(!current.doc.getElementById("dg-ab-cancel"));
   });
 });
