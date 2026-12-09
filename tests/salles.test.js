@@ -325,6 +325,27 @@ describe("salles — Chien de l'ombre : rythme du joueur, PV 40 %, chauve-souris
     const dog = d.entities.find((e) => e.ally);
     assert.ok(dog, "chien non spawné");
     assert.equal(dog.maxHp, 40, "40 % de 100 PV max");
+    assert.equal(dog.def, Math.round(T.dungeonTotals().def * 0.7), "70 % de la défense du joueur");
+  });
+
+  it("le chien encaisse les coups AVEC sa défense (70 % de celle du joueur) : plus de one-shot", () => {
+    const T = app.T, d = T.dg();
+    const mon = { t: "slime", x: 10, hp: 9999, maxHp: 9999, dmg: 10, gold: 2, spd: 0, cd: 0, hurt: 0, waitT: 0 };
+    const dog = { t: "chien", x: 10.1, ally: true, summoned: true, hp: 40, maxHp: 40, dmg: 5, def: 7, gold: 0, spd: 2, cd: 0, hurt: 0, waitT: 0, allyT: 0 };
+    d.entities = [mon, dog];
+    d.x = 20; d.y = 0; d.hp = 100;
+    tick(app, 0.05);
+    assert.equal(dog.hp, 37, "10 de dégâts - 7 de défense = 3 subis (40 → 37)");
+  });
+
+  it("un allié sans défense propre (monstre possédé) encaisse comme avant", () => {
+    const T = app.T, d = T.dg();
+    const mon = { t: "slime", x: 10, hp: 9999, maxHp: 9999, dmg: 10, gold: 2, spd: 0, cd: 0, hurt: 0, waitT: 0 };
+    const poss = { t: "bat", x: 10.1, ally: true, summoned: true, hp: 60, maxHp: 60, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0, waitT: 0, allyT: 0 };
+    d.entities = [mon, poss];
+    d.x = 20; d.y = 0; d.hp = 100;
+    tick(app, 0.05);
+    assert.equal(poss.hp, 50, "pas de propriété def = aucun changement de comportement");
   });
 
   it("la chauve-souris possédée PIQUE vers l'ennemi le plus proche et l'attaque (elle ne reste plus à sa hauteur)", () => {

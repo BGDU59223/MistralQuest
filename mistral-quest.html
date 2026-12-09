@@ -964,6 +964,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       combosUnlocked: ["escargot", "rhino", "pingouin"],
       castleReset: 0,
       dgTuto: false,
+      dgTutoAsked: false,
+      dgTutoYes: false,
       theme: "nuit", view: "board", hero: null, boardMode: "main"
     };
   }
@@ -1005,6 +1007,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     for (var cbB = 0; cbB < COMBOS_BASE.length; cbB++) { if (out.combosUnlocked.indexOf(COMBOS_BASE[cbB]) === -1) out.combosUnlocked.push(COMBOS_BASE[cbB]); } /* les 3 combos de départ (Escargot, Rhinocéros, Pingouin) sont TOUJOURS débloqués */
     out.castleReset = (s && s.castleReset) ? 1 : 0; /* drapeau de la remise a zero one-shot de la progression du Chateau */
     out.dgTuto = !!(s && s.dgTuto); /* tuto intégré joué : une seule fois, plus jamais après */
+    out.dgTutoAsked = !!(s && s.dgTutoAsked); /* opt-in tuto : la question a déjà reçu une réponse (oui ou non) — sans elle, un ancien save est re-questionné */
+    out.dgTutoYes = !!(s && s.dgTutoYes); /* réponse OUI à la question tuto : le tuto reprend tant qu'il n'est pas terminé */
     out.consumableLast = out.consumableLast || {};
     out.timerFloat = (s && s.timerFloat) ? {
       hidden: !!s.timerFloat.hidden,
@@ -1696,7 +1700,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     araignee: { id: "araignee", name: "Araign\u00e9e venimeuse", icon: "\uD83D\uDD77\uFE0F", z: "assass", e: "poison", pitch: "Un assassinat-finisher qui revient toutes les 2 s, et un poison qui ronge 5 % de la vie max des touch\u00e9s." },
     rhino: { id: "rhino", name: "Rhinoc\u00e9ros blind\u00e9", icon: "\uD83E\uDD8F", z: "charge", e: "peau", pitch: "Coup charg\u00e9 massif toutes les 3 s, et peau de pierre : tu encaisses moiti\u00e9 moins de d\u00e9g\u00e2ts." },
     mante: { id: "mante", name: "Mante religieuse", icon: "\uD83E\uDD77", z: "double", e: "aimant", pitch: "Deux lames IDENTIQUES frappent des deux c\u00f4t\u00e9s \u00e0 la fois, et l\u2019aimant entasse les ennemis dessus sans qu\u2019ils te touchent." },
-    chien: { id: "chien", name: "Chien de l\u2019ombre", icon: "\uD83D\uDC15", z: "serviteur", e: "meute", pitch: "Serviteur de l\u2019ombre (15 s) : tue un ennemi en 5 s et il rena\u00eet \u00e0 ton service avec un Chien spectral (40 % de tes PV MAX et 70 % de tes d\u00e9g\u00e2ts). Mode de l\u2019ombre (30 s) : ils se d\u00e9doublent, filent deux fois plus vite et frappent \u00e0 100 % pendant 5 s." },
+    chien: { id: "chien", name: "Chien de l\u2019ombre", icon: "\uD83D\uDC15", z: "serviteur", e: "meute", pitch: "Serviteur de l\u2019ombre (15 s) : tue un ennemi en 5 s et il rena\u00eet \u00e0 ton service avec un Chien spectral (40 % de tes PV MAX, 70 % de tes d\u00e9g\u00e2ts et de ta d\u00e9fense). Mode de l\u2019ombre (30 s) : ils se d\u00e9doublent, filent deux fois plus vite et frappent \u00e0 100 % pendant 5 s." },
     pingouin: { id: "pingouin", name: "Pingouin glaciaire", icon: "\uD83D\uDC27", z: "glace", e: "patinoire", pitch: "Un gla\u00e7on stoppe net le premier ennemi, puis le sol g\u00e8le et toute la salle glisse loin de toi." }
   };
   var dgTestWeapon = "baton"; /* Chateau TEST : arme choisie a l'ecran de lancement, vaut pour la run SANS toucher a l'equipement */
@@ -3813,7 +3817,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dg.fl.spawnGuard = 0.4; /* le sol reste solide une demi-seconde : jamais de chute en chaîne à travers un trou mal placé */
       dg.facing = dg.x < 13 ? 1 : -1;
     } else { dg.x = 13; dg.facing = 1; }
-    if (r.type === "start" && dg.fl.floor === 1 && !state.dgTuto && !isTestCastleWin() && !dg.tuto) dg.fl.tutoAsk = true; /* tuto intégré : première salle, une seule fois */
+    if (r.type === "start" && dg.fl.floor === 1 && !isTestCastleWin() && !dg.tuto) {
+      if (!state.dgTutoAsked) dg.fl.tutoAsk = true; /* tuto intégré : la question est posée TANT QU'elle n'a jamais reçu de réponse (un ancien save dgTuto d'avant l'opt-in est re-questionné) */
+      else if (state.dgTutoYes && !state.dgTuto) dgTutoStart(); /* a dit oui mais n'a pas terminé le tuto : on le relance sans redemander */
+    }
     if (r.type === "start" && !dg.fl.comboChosen && !dg.fl.comboSpots) {
       /* la paire de combos se tire UNE fois par partie : 2 cartes au hasard parmi les débloqués */
       var pair = dgFloorComboPair();
@@ -3935,10 +3942,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.entities.push(en);
   }
   function spawnShadowDog(x) {
-    /* Chien de l'ombre : 40 % des PV MAX du joueur (meme s'il est blesse) et 70 % de ses degats — les monstres adverses doivent pouvoir le tuer */
+    /* Chien de l'ombre : 40 % des PV MAX du joueur (meme s'il est blesse), 70 % de ses degats ET 70 % de sa defense — les monstres adverses doivent pouvoir le tuer, mais il encaisse comme un vrai serviteur */
     var totD = dungeonTotals();
     var hpD = Math.max(1, Math.round(dg.maxHp * 0.4));
-    dg.entities.push({ t: "chien", ally: true, summoned: true, hp: hpD, maxHp: hpD, dmg: Math.max(1, Math.round(totD.atk * 0.7)), spd: 2.0, gold: 0, cd: 0, hurt: 0, waitT: 0.5, allyT: 0, x: Math.min(24.4, Math.max(0.8, x)) });
+    dg.entities.push({ t: "chien", ally: true, summoned: true, hp: hpD, maxHp: hpD, dmg: Math.max(1, Math.round(totD.atk * 0.7)), def: Math.max(0, Math.round(totD.def * 0.7)), spd: 2.0, gold: 0, cd: 0, hurt: 0, waitT: 0.5, allyT: 0, x: Math.min(24.4, Math.max(0.8, x)) });
   }
   function dungeonFloorCleared() {
     var r = dg.fl.rooms[dg.fl.cur];
@@ -4300,7 +4307,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         if (aAl2 !== en && aAl2.ally && aAl2.hp > 0 && Math.abs(aAl2.x - en.x) * dgPxm() < dgMonBox(en) / 2 + dgMonBox(aAl2) / 2 + 3) { aTgt2 = aAl2; break; }
       }
       if (aTgt2 && en.cd <= 0) {
-        aTgt2.hp -= Math.max(1, en.dmg); aTgt2.hurt = 0.18; en.cd = 1.15; soundHit();
+        aTgt2.hp -= Math.max(1, en.dmg - (aTgt2.def || 0)); aTgt2.hurt = 0.18; en.cd = 1.15; soundHit(); /* les serviteurs encaissent avec LEUR defense (le chien = 70 % de celle du joueur) */
       } else if (dg.rollT <= 0 && dg.icareT <= 0 && dg.penitT <= 0 && dg.aimantT <= 0 && dg.gardeT <= 0 && vOverlap && Math.abs(dist) * dgPxm() < dgMonBox(en) / 2 + DG_HERO_HALF + 1 && en.cd <= 0) {
         var hitD = Math.max(1, en.dmg - tot.def); if (dg.peauT > 0) hitD = Math.max(1, Math.ceil(hitD / 2));
         if (dg.penitVulnT > 0) hitD *= 2;
@@ -5516,8 +5523,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "dev-launch") { devTestLaunch(); return; }
       if (act === "dg-map") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.mapOpen = !dg.fl.mapOpen; dungeonFloorsRender(); } return; }
       if (act === "dg-help") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.helpOpen = !dg.fl.helpOpen; dungeonFloorsRender(); } return; }
-      if (act === "dg-tuto-yes") { dg.fl.tutoAsk = false; dgTutoStart(); dungeonFloorsRender(); return; }
-      if (act === "dg-tuto-no") { dg.fl.tutoAsk = false; state.dgTuto = true; if (!isTestCastleWin()) saveState(); showToast("😏 D'accord, chef — débrouille-toi, bonne chance !"); dungeonFloorsRender(); return; }
+      if (act === "dg-tuto-yes") { dg.fl.tutoAsk = false; state.dgTutoAsked = true; state.dgTutoYes = true; if (!isTestCastleWin()) saveState(); dgTutoStart(); dungeonFloorsRender(); return; }
+      if (act === "dg-tuto-no") { dg.fl.tutoAsk = false; state.dgTutoAsked = true; state.dgTutoYes = false; state.dgTuto = true; if (!isTestCastleWin()) saveState(); showToast("😏 D'accord, chef — débrouille-toi, bonne chance !"); dungeonFloorsRender(); return; }
       if (act === "dg-floor-next") { dungeonFloorNext(); return; }
       if (act === "dg-floor-stay") { dg.phase = "fight"; dungeonFloorsRender(); return; }
       if (act === "dg-run-finish") { dungeonFinish(); return; }

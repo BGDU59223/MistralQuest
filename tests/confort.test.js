@@ -115,12 +115,37 @@ describe("confort — tuto intégré joué (1re salle, une seule fois)", () => {
     assert.ok(!d2.tuto, "pas de tuto après refus (nouvelle partie)");
   });
 
-  it("le flag est respecté au chargement d'un save déjà tutoré", () => {
+  it("un ancien save (tuto d'avant l'opt-in : dgTuto vrai, jamais interrogé) reçoit QUAND MÊME la question", () => {
     closeApp(app);
     app = loadApp({ save: { ...heroState(), dgTuto: true } });
+    const T = app.T;
     const d = startFloors(app, true);
-    assert.ok(!d.fl.tutoAsk, "pas de question quand state.dgTuto est déjà vrai");
-    assert.ok(!d.tuto, "pas de tuto quand state.dgTuto est déjà vrai");
+    assert.ok(d.fl.tutoAsk, "la question doit s'afficher : elle n'a jamais été posée");
+    app.T.dungeonFloorsRender();
+    const yes = app.doc.querySelector('[data-action="dg-tuto-yes"]');
+    const no = app.doc.querySelector('[data-action="dg-tuto-no"]');
+    assert.ok(yes && no, "les deux boutons doivent être affichés");
+    no.click();
+    assert.ok(!d.tuto, "refus = pas de tuto");
+    const d2 = startFloors(app, true);
+    assert.ok(!d2.fl.tutoAsk, "après la réponse, plus JAMAIS de question");
+  });
+
+  it("un save déjà interrogé (dgTutoAsked) n'est plus jamais questionné", () => {
+    closeApp(app);
+    app = loadApp({ save: { ...heroState(), dgTuto: true, dgTutoAsked: true } });
+    const d = startFloors(app, true);
+    assert.ok(!d.fl.tutoAsk, "pas de question : le joueur a déjà répondu non");
+    assert.ok(!d.tuto, "pas de tuto");
+  });
+
+  it("a dit OUI mais n'a pas terminé le tuto : relance automatique SANS re-poser la question", () => {
+    closeApp(app);
+    app = loadApp({ save: { ...heroState(), dgTutoAsked: true, dgTutoYes: true } });
+    const d = startFloors(app, true);
+    assert.ok(!d.fl.tutoAsk, "pas de nouvelle question");
+    assert.ok(d.tuto, "le tuto accepté reprend automatiquement");
+    assert.equal(d.tuto.step, 0);
   });
 });
 

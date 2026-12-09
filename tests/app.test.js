@@ -58,7 +58,7 @@ function heroSave() {
     hero: { name: "Testeur", cls: "guerrier", skin: "#f2c199", gender: "homme" },
     equipment: { arme: "baton" },
     castleReset: 1,
-    dgTuto: true /* les suites testent le jeu, pas la fenetre tuto (voir confort.test.js) */
+    dgTuto: true, dgTutoAsked: true /* les suites testent le jeu, pas la fenetre tuto (voir confort.test.js) */
   };
 }
 
