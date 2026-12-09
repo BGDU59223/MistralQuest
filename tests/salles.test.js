@@ -318,13 +318,48 @@ describe("salles — Chien de l'ombre : rythme du joueur, PV 40 %, chauve-souris
     assert.ok(Math.abs(dog.cd - 1.15) > 0.05, "l'ancien 1,15 s fixe ne doit plus exister");
   });
 
-  it("le Chien spectral naît avec 40 % des PV MAX du joueur (même s'il est blessé)", () => {
+  it("le Chien spectral naît avec 40 % des PV MAX du joueur, même s'il est blessé (source réelle : dungeonTotals, pas dg.maxHp qui vaut 0)", () => {
     const T = app.T, d = T.dg();
-    d.maxHp = 100; d.hp = 30; /* 80/100 ou 30/100 : peu importe, c'est le MAX qui compte */
+    d.hp = 1; /* joueur presque mort : c'est le MAX qui compte, pas les PV actuels */
     T.spawnShadowDog(5);
     const dog = d.entities.find((e) => e.ally);
     assert.ok(dog, "chien non spawné");
-    assert.equal(dog.maxHp, 40, "40 % de 100 PV max");
+    assert.ok(Number.isFinite(dog.maxHp) && dog.maxHp > 1, "PV finis et non triviaux (dg.maxHp vaut 0 en jeu : il ne doit JAMAIS être la source)");
+    assert.equal(dog.maxHp, Math.max(1, Math.round(T.dungeonTotals().maxHp * 0.4)), "40 % du MAX réel du joueur");
+    assert.equal(dog.hp, dog.maxHp, "il naît avec toute sa vie");
+    assert.equal(dog.def, Math.round(T.dungeonTotals().def * 0.7), "70 % de la défense du joueur");
+  });
+
+  it("en conditions RÉELLES le chien survit au contact et met des dégâts (régression du one-shot)", () => {
+    const T = app.T, d = T.dg();
+    const mon = { t: "slime", x: 10, hp: 9999, maxHp: 9999, dmg: 4, gold: 2, spd: 0, cd: 0, hurt: 0, waitT: 0 };
+    d.entities = [mon];
+    d.x = 20; d.y = 0; d.hp = T.dungeonTotals().maxHp;
+    T.spawnShadowDog(9.5); /* spawn SANS toucher à dg.maxHp : exactement comme en jeu */
+    const dog = d.entities.find((e) => e.ally);
+    tick(app, 0.05, 20); /* 1 seconde de combat au contact */
+    assert.ok(mon.hp < 9999, "le chien met des dégâts dès la 1re seconde");
+    assert.ok(dog.hp > 0, "le chien survit au contact (plus de 1 PV fantôme)");
+  });
+
+  it("le chien encaisse les coups AVEC sa défense (70 % de celle du joueur) : plus de one-shot", () => {
+    const T = app.T, d = T.dg();
+    const mon = { t: "slime", x: 10, hp: 9999, maxHp: 9999, dmg: 10, gold: 2, spd: 0, cd: 0, hurt: 0, waitT: 0 };
+    const dog = { t: "chien", x: 10.1, ally: true, summoned: true, hp: 40, maxHp: 40, dmg: 5, def: 7, gold: 0, spd: 2, cd: 0, hurt: 0, waitT: 0, allyT: 0 };
+    d.entities = [mon, dog];
+    d.x = 20; d.y = 0; d.hp = 100;
+    tick(app, 0.05);
+    assert.equal(dog.hp, 37, "10 de dégâts - 7 de défense = 3 subis (40 → 37)");
+  });
+
+  it("un allié sans défense propre (monstre possédé) encaisse comme avant", () => {
+    const T = app.T, d = T.dg();
+    const mon = { t: "slime", x: 10, hp: 9999, maxHp: 9999, dmg: 10, gold: 2, spd: 0, cd: 0, hurt: 0, waitT: 0 };
+    const poss = { t: "bat", x: 10.1, ally: true, summoned: true, hp: 60, maxHp: 60, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0, waitT: 0, allyT: 0 };
+    d.entities = [mon, poss];
+    d.x = 20; d.y = 0; d.hp = 100;
+    tick(app, 0.05);
+    assert.equal(poss.hp, 50, "pas de propriété def = aucun changement de comportement");
   });
 
   it("la chauve-souris possédée PIQUE vers l'ennemi le plus proche et l'attaque (elle ne reste plus à sa hauteur)", () => {

@@ -739,6 +739,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .cq-menu-title2 em { font-style: normal; color: #e8e3d0; }
   .cq-menu-sub { color: var(--muted); font-size: 13px; margin: 0; }
   .cq-menu-start { font-size: 15px; padding: 15px 36px; }
+  .cq-slots { display: flex; flex-direction: column; gap: 14px; width: min(92vw, 430px); margin: 0 auto; }
+  .cq-slot-card { position: relative; text-align: left; background: rgba(255,255,255,.04); border: 2px solid var(--accent); border-radius: 14px; padding: 16px 18px; color: #e8e3d0; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.5); font: inherit; }
+  .cq-slot-card.cq-hold-on { border-color: var(--danger); box-shadow: 0 4px 0 rgba(120,20,10,.6); }
+  .cq-slot-name { font-family: "Press Start 2P", monospace; font-size: 12px; color: var(--accent); display: block; margin-bottom: 6px; }
+  .cq-slot-sub { font-size: 12px; color: var(--muted); display: block; }
+  .cq-slot-del { display: none; margin-top: 12px; }
+  .cq-hold-on .cq-slot-del { display: inline-block; }
   .cq-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(150px, 250px)); gap: 14px; }
   .cq-menu-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; background: rgba(255,255,255,.04); border: 2px solid #000; border-radius: 14px; padding: 18px 12px; color: #e8e3d0; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.5); font: inherit; }
   .cq-menu-tile:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.5); }
@@ -785,6 +792,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
 (function () {
   "use strict";
   var SAVE_KEY = "castle-quest-save-v1";
+  /* --- EMPLACEMENTS DE SAUVEGARDE (app) : s1 = ta partie en cours (JAMAIS touchee ni supprimable),
+     s2 = partie de test a progression neuve, supprimable par appui long. L'emplacement actif est
+     memorise dans localStorage (SLOT_KEY) ; la partie taches/chrono reste TOUJOURS sur SAVE_KEY. --- */
+  var SLOT_KEY = "castle-quest-slot";
+  var cqActiveSlot = "s1";
+  try { if (localStorage.getItem(SLOT_KEY) === "s2") cqActiveSlot = "s2"; } catch (eS0) {}
+  function saveKey() { return cqActiveSlot === "s2" ? SAVE_KEY + "-s2" : SAVE_KEY; }
   var SUBTASK_REWARD = { xp: 18, gold: 2 };
   var COIN = "🪙";
   var DIFFS = {
@@ -804,7 +818,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     ["devtest", "🧪 Labo"]
   ];
   var SETTINGS_TABS = [["stats", "📊 Stat"], ["achievements", "🏆 Exploits"], ["archive", "🗄️ Archive"], ["theme", "🎨 Apparence"]];
-  var EQUIP_SLOTS = [["arme", "⚔️ Arme"], ["armure", "🛡️ Armure"], ["tete", "🪖 Casque"], ["accessoire", "💍 Accessoire"], ["pieds", "🥾 Bottes"]];
+  var EQUIP_SLOTS = [["arme", "⚔️ Arme"], ["armure", "🛡️ Armure"], ["tete", "🪖 Casque"], ["accessoire", "💍 Accessoire"], ["pieds", "🥾 Bottes"], ["grimoire", "📕 Grimoire"]];
   var DIFFS = Object.assign(DIFFS, { libre: { label: "Libre", xp: 0, gold: 0, icon: "✨", badge: "diff-b-libre", edge: "diff-libre" } });
   function countStepLines(txt) {
     return (txt || "").split("\n").filter(function (l) { return l.trim().length; }).length;
@@ -851,7 +865,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     { id: "collier",     name: "Collier de tissage",  desc: "Accessoire · +20% vitesse d’attaque",          cost: 1000,  rarity: "rare",    type: "gear", slot: "accessoire" },
     { id: "anneau",      name: "Anneau du vent",      desc: "Accessoire · +25% vitesse d’attaque",          cost: 1500,  rarity: "epique",  type: "gear", slot: "accessoire" },
     { id: "botte",       name: "Bottes de vitesse",   desc: "Pieds · +1 PV · +1 vitesse",                cost: 80,   rarity: "rare",    type: "gear", slot: "pieds" },
-    { id: "bottes-vent", name: "Bottes du vent",      desc: "Pieds · +1 PV · +2 vitesse",               cost: 150,  rarity: "epique",  type: "gear", slot: "pieds" }
+    { id: "bottes-vent", name: "Bottes du vent",      desc: "Pieds · +1 PV · +2 vitesse",               cost: 150,  rarity: "epique",  type: "gear", slot: "pieds" },
+    { id: "grimoire",       name: "Grimoire écorné",  desc: "Grimoire · incantations 5 % plus rapides (recharge -5 %)",   cost: 300,  rarity: "commun",  type: "gear", slot: "grimoire" },
+    { id: "grimoire-relie",  name: "Grimoire relié",   desc: "Grimoire · incantations 10 % plus rapides (recharge -10 %)", cost: 800,  rarity: "rare",    type: "gear", slot: "grimoire" },
+    { id: "grimoire-ancien", name: "Grimoire ancien",   desc: "Grimoire · incantations 20 % plus rapides (recharge -20 %)", cost: 1500, rarity: "epique",  type: "gear", slot: "grimoire" }
   ];
   var ACHIEVEMENTS = [
     { id: "first",   name: "Première quête",  desc: "Terminer 1 quête",                 icon: "🌱", check: function (s) { return s.stats.totalCompleted >= 1; }, gold: 10 },
@@ -1081,6 +1098,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       combosUnlocked: ["escargot", "rhino", "pingouin"],
       castleReset: 0,
       dgTuto: false,
+      dgTutoAsked: false,
+      dgTutoYes: false,
       theme: "nuit", view: "board", hero: null, boardMode: "main"
     };
   }
@@ -1122,6 +1141,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     for (var cbB = 0; cbB < COMBOS_BASE.length; cbB++) { if (out.combosUnlocked.indexOf(COMBOS_BASE[cbB]) === -1) out.combosUnlocked.push(COMBOS_BASE[cbB]); } /* les 3 combos de départ (Escargot, Rhinocéros, Pingouin) sont TOUJOURS débloqués */
     out.castleReset = (s && s.castleReset) ? 1 : 0;
     out.dgTuto = !!(s && s.dgTuto); /* tuto intégré joué : une seule fois, plus jamais après */ /* drapeau de la remise a zero one-shot de la progression du Chateau */
+    out.dgTutoAsked = !!(s && s.dgTutoAsked); /* opt-in tuto : la question a déjà reçu une réponse (oui ou non) — sans elle, un ancien save est re-questionné */
+    out.dgTutoYes = !!(s && s.dgTutoYes); /* réponse OUI à la question tuto : le tuto reprend tant qu'il n'est pas terminé */
     out.consumableLast = out.consumableLast || {};
     out.timerFloat = (s && s.timerFloat) ? {
       hidden: !!s.timerFloat.hidden,
@@ -1144,13 +1165,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function loadState() {
     try {
-      var raw = localStorage.getItem(SAVE_KEY);
+      var raw = localStorage.getItem(saveKey());
       if (raw) return migrate(JSON.parse(raw));
     } catch (e) {}
     return migrate(null);
   }
   function saveState() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem(saveKey(), JSON.stringify(state)); } catch (e) {}
   }
   var state = loadState();
   /* Remise a zero ONE-SHOT de la progression du Chateau (demande joueur) : combo de base escargot seul debloque,
@@ -1597,7 +1618,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     } catch (eCw3) { dg.comboPick = true; renderAll(); }
   }
   function dungeonFloorsOpen() {
-    if (isAppMode()) { saveState(); dg.pendingMode = "floors"; state.view = "floors"; dungeonStart(); renderAll(); return; } /* app iPhone : pas de window.open (bloque en standalone) — la partie se lance dans la page */
+    if (isAppMode()) { saveState(); dg.pendingMode = "floors"; state.view = "floors"; dungeonStart(); return; } /* dungeonStart rend deja tout : un renderAll() ICI recreerait le viewport VIDE par-dessus la fenetre tuto */ /* app iPhone : pas de window.open (bloque en standalone) — la partie se lance dans la page */
     if (isCastleWin()) { if (!dg.active) { dg.pendingMode = "floors"; dungeonStart(); } renderCastle(); return; } /* étages : la partie démarre direct, le combo se choisit dans la 1re salle */
     if (dg.active) { state.view = "floors"; renderAll(); return; }
     try {
@@ -1794,7 +1815,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     "bouclier": { hp: 4, def: 1 }, "armure-cuir": { hp: 8, def: 2 }, "dragon": { hp: 12, def: 4 },
     "chapeau": { hp: 2, def: 1 }, "casque-fer": { hp: 3, def: 2 }, "casque-acier": { hp: 4, def: 3 },
     "bague": { as: 5 }, "plume": { as: 10 }, "amulette": { as: 15 }, "collier": { as: 20 }, "anneau": { as: 25 },
-    "botte": { hp: 1, spd: 1 }, "bottes-vent": { hp: 1, spd: 2 }
+    "botte": { hp: 1, spd: 1 }, "bottes-vent": { hp: 1, spd: 2 },
+    /* GRIMOIRES : la recharge des sorts (Z/E/R) part plus vite - cdR = % de reduction du cooldown */
+    "grimoire": { cdR: 5 }, "grimoire-relie": { cdR: 10 }, "grimoire-ancien": { cdR: 20 }
   };
   /* --- Sorts (boutique Magie, coutent de l'XP, se relient aux touches Z/E dans le Stuff) ---
      Les cooldowns NE se reinitialisent PAS entre les salles : dg.spellCd survit a dungeonSetupRoom. */
@@ -1835,17 +1858,17 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     araignee: { id: "araignee", name: "Araign\u00e9e venimeuse", icon: "\uD83D\uDD77\uFE0F", z: "assass", e: "poison", pitch: "Un assassinat-finisher qui revient toutes les 2 s, et un poison qui ronge 5 % de la vie max des touch\u00e9s." },
     rhino: { id: "rhino", name: "Rhinoc\u00e9ros blind\u00e9", icon: "\uD83E\uDD8F", z: "charge", e: "peau", pitch: "Coup charg\u00e9 massif toutes les 3 s, et peau de pierre : tu encaisses moiti\u00e9 moins de d\u00e9g\u00e2ts." },
     mante: { id: "mante", name: "Mante religieuse", icon: "\uD83E\uDD77", z: "double", e: "aimant", pitch: "Deux lames IDENTIQUES frappent des deux c\u00f4t\u00e9s \u00e0 la fois, et l\u2019aimant entasse les ennemis dessus sans qu\u2019ils te touchent." },
-    chien: { id: "chien", name: "Chien de l\u2019ombre", icon: "\uD83D\uDC15", z: "serviteur", e: "meute", pitch: "Serviteur de l\u2019ombre (15 s) : tue un ennemi en 5 s et il rena\u00eet \u00e0 ton service avec un Chien spectral (40 % de tes PV MAX et 70 % de tes d\u00e9g\u00e2ts). Mode de l\u2019ombre (30 s) : ils se d\u00e9doublent, filent deux fois plus vite et frappent \u00e0 100 % pendant 5 s." },
+    chien: { id: "chien", name: "Chien de l\u2019ombre", icon: "\uD83D\uDC15", z: "serviteur", e: "meute", pitch: "Serviteur de l\u2019ombre (15 s) : tue un ennemi en 5 s et il rena\u00eet \u00e0 ton service avec un Chien spectral (40 % de tes PV MAX, 70 % de tes d\u00e9g\u00e2ts et de ta d\u00e9fense). Mode de l\u2019ombre (30 s) : ils se d\u00e9doublent, filent deux fois plus vite et frappent \u00e0 100 % pendant 5 s." },
     pingouin: { id: "pingouin", name: "Pingouin glaciaire", icon: "\uD83D\uDC27", z: "glace", e: "patinoire", pitch: "Un gla\u00e7on stoppe net le premier ennemi, puis le sol g\u00e8le et toute la salle glisse loin de toi." }
   };
   var dgTestWeapon = "baton"; /* Chateau TEST : arme choisie a l'ecran de lancement, vaut pour la run SANS toucher a l'equipement */
   function runEquip() { return isTestCastleWin() ? { arme: dgTestWeapon } : state.equipment; }
   function gearStats() {
-    var g = { atk: 0, hp: 0, def: 0, spd: 0, loot: 0, as: 0, len: 0, wide: 0 };
+    var g = { atk: 0, hp: 0, def: 0, spd: 0, loot: 0, as: 0, len: 0, wide: 0, cdR: 0 };
     var eq = runEquip();
     for (var slot in eq) {
       var st = DG_GEAR[eq[slot]];
-      if (st) { g.atk += st.atk || 0; g.hp += st.hp || 0; g.def += st.def || 0; g.spd += st.spd || 0; g.loot += st.loot || 0; g.as += st.as || 0; g.len += st.len || 0; g.wide += st.wide || 0; }
+      if (st) { g.atk += st.atk || 0; g.hp += st.hp || 0; g.def += st.def || 0; g.spd += st.spd || 0; g.loot += st.loot || 0; g.as += st.as || 0; g.len += st.len || 0; g.wide += st.wide || 0; g.cdR += st.cdR || 0; }
     }
     return g;
   }
@@ -1931,7 +1954,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     for (var cid in COMBOS) {
       if (cid === state.combo || !comboIsUnlocked(cid)) continue;
       var c2 = COMBOS[cid], z2 = MAGIC_SPELLS[c2.z], e2 = MAGIC_SPELLS[c2.e];
-      others += dgHelpRow(c2.icon, c2.name, "Z : " + (z2 ? z2.name : "?") + " · E : " + (e2 ? e2.name : "?") + " — " + c2.pitch);
+      others += dgHelpRow(c2.icon, c2.name, "Z : " + (z2 ? z2.name + " (" + z2.cd + " s)" : "?") + " · E : " + (e2 ? e2.name + " (" + e2.cd + " s)" : "?") + " — " + c2.pitch);
     }
     var sk = "";
     for (var id2 in HERO_SKILLS) { var s3 = HERO_SKILLS[id2]; sk += dgHelpRow(s3.icon, s3.name + (skillIsUnlocked(id2) ? " — débloquée" : " — 🔒 " + s3.need + " kills"), s3.desc); }
@@ -2448,10 +2471,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var cards = items.map(function (it) {
         var equipped = state.equipment[it.slot] === it.id;
         var st = DG_GEAR[it.id] || null;
-        var stag = st ? '<div class="dg-stag">' + (st.atk ? "⚔️ attaque +" + st.atk + " " : "") + (st.len ? "📏 longueur " + st.len + " " : "") + (st.as ? "⚡ vitesse d’attaque +" + st.as + "% " : "") + (st.hp ? "❤️ PV +" + st.hp + " " : "") + (st.def ? "🛡️ def +" + st.def + " " : "") + (st.spd ? "👟 spd +" + st.spd + " " : "") + (st.loot ? "🪙 loot +" + st.loot + "%" : "") + "</div>" : "";
+        var stag = st ? '<div class="dg-stag">' + (st.atk ? "⚔️ attaque +" + st.atk + " " : "") + (st.len ? "📏 longueur " + st.len + " " : "") + (st.as ? "⚡ vitesse d’attaque +" + st.as + "% " : "") + (st.hp ? "❤️ PV +" + st.hp + " " : "") + (st.def ? "🛡️ def +" + st.def + " " : "") + (st.spd ? "👟 spd +" + st.spd + " " : "") + (st.loot ? "🪙 loot +" + st.loot + "%" : "") + (st.cdR ? "📕 recharge -" + st.cdR + "%" : "") + "</div>" : "";
         return '<div class="panel shop-card">' +
           '<span class="rarity-tag rarity-' + it.rarity + '">' + it.rarity.toUpperCase() + "</span>" +
-          '<div class="shop-preview"><span style="font-size:34px">' + (({ arme: "⚔️", armure: "🛡️", tete: "🎩", accessoire: "💍", pieds: "🥾" })[it.slot] || "🎒") + "</span></div>" +
+          '<div class="shop-preview"><span style="font-size:34px">' + (({ arme: "⚔️", armure: "🛡️", tete: "🎩", accessoire: "💍", pieds: "🥾", grimoire: "📕" })[it.slot] || "🎒") + "</span></div>" +
           '<div class="shop-item-name">' + esc(it.name) + "</div>" +
           '<div class="shop-item-desc">' + esc(it.desc) + "</div>" + stag +
           '<div class="shop-item-meta">' + (equipped
@@ -2486,7 +2509,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       }
       return '<div class="panel shop-card">' +
         '<span class="rarity-tag rarity-' + it.rarity + '">' + it.rarity.toUpperCase() + "</span>" +
-        '<div class="shop-preview">' + (it.type === "gear" ? '<span style="font-size:34px">' + ({ arme: "⚔️", armure: "🛡️", tete: "🎩", accessoire: "💍", pieds: "🥾", familier: "🐾" })[it.slot] + "</span>" : '<span style="font-size:34px">' + (it.id === "potion" ? "🧪" : "🍎") + "</span>") + "</div>" +
+        '<div class="shop-preview">' + (it.type === "gear" ? '<span style="font-size:34px">' + ({ arme: "⚔️", armure: "🛡️", tete: "🎩", accessoire: "💍", pieds: "🥾", familier: "🐾", grimoire: "📕" })[it.slot] + "</span>" : '<span style="font-size:34px">' + (it.id === "potion" ? "🧪" : "🍎") + "</span>") + "</div>" +
         '<div class="shop-item-name">' + esc(it.name) + "</div>" +
         '<div class="shop-item-desc">' + esc(it.desc) + "</div>" +
         '<div class="shop-item-meta">' + action + "</div></div>";
@@ -2551,7 +2574,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<div class="cq-menu-logo">' + spriteHTML(CASTLE_LOGO, "7px", CASTLE_PAL) + "</div>" +
       '<h1 class="cq-menu-title">CASTLE <em>QUEST</em></h1>' +
       '<p class="cq-menu-sub">Le donjon t’attend, héros.</p>' +
-      '<button class="btn btn-big btn-accent cq-menu-start" data-action="cq-gamemenu">▶ LANCER LE JEU</button>' +
+      '<button class="btn btn-big btn-accent cq-menu-start" data-action="cq-slots">▶ LANCER LE JEU</button>' +
       "</div>";
   }
   function appGameMenuHTML() { /* menu principal : les 5 modes de l'app */
@@ -2565,6 +2588,34 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="skills"><span class="cq-menu-icon">🧠</span><span class="cq-menu-name">Compétences</span><span class="cq-menu-sub2">Slots de héros</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="dghelp"><span class="cq-menu-icon">❓</span><span class="cq-menu-name">Sorts & combos</span><span class="cq-menu-sub2">Aide du jeu</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="devtest"><span class="cq-menu-icon">🧪</span><span class="cq-menu-name">Labo</span><span class="cq-menu-sub2">Test boss / mini-boss</span></button>' +
+      "</div></div>";
+  }
+  function cqSlot2Info() { /* etat de la partie 2 : inexistante = nouvelle partie */
+    try {
+      var raw2 = JSON.parse(localStorage.getItem(SAVE_KEY + "-s2") || "null");
+      if (raw2) return { exists: true, level: raw2.level || 1, gold: raw2.gold || 0, floor: (raw2.dungeon && raw2.dungeon.best) || 0 };
+    } catch (eS1) {}
+    return { exists: false };
+  }
+  function appSlotsHTML() { /* SELECTION DE PARTIE : emplacement 1 = partie en cours (intouchable), emplacement 2 = partie test (appui long = supprimer) */
+    var i2 = cqSlot2Info();
+    return '<div class="cq-menu-screen">' +
+      '<button class="btn cq-menu-back" data-action="cq-menu-back" title="Retour à l’écran-titre">◀</button>' +
+      '<h2 class="cq-menu-title2">SÉLECTIONNER LA <em>PARTIE</em></h2>' +
+      '<div class="cq-slots">' +
+      '<button class="cq-slot-card" data-action="cq-slot-pick" data-slot="s1">' +
+      '<span class="cq-slot-name">💾 Partie 1</span>' +
+      '<span class="cq-slot-sub">Ta partie en cours — niveau ' + (state.level || 1) + ", 🪙 " + (state.gold || 0) + '</span>' +
+      '<span class="cq-slot-sub">Sauvegarde principale, jamais supprimée</span>' +
+      "</button>" +
+      '<div class="cq-slot-card" data-action="cq-slot-pick" data-slot="s2" data-cq-hold="1">' +
+      '<span class="cq-slot-name">💾 Partie 2</span>' +
+      (i2.exists
+        ? '<span class="cq-slot-sub">Partie test en cours — niveau ' + i2.level + ", 🪙 " + i2.gold + ", 🧭 record " + i2.floor + " salle(s)</span>"
+        : '<span class="cq-slot-sub">Nouvelle partie — progression remise à zéro pour tester la difficulté</span>') +
+      '<span class="cq-slot-sub">Reste appuyé pour supprimer cette partie</span>' +
+      '<span class="cq-slot-del"><button class="btn btn-danger" data-action="cq-slot-delete">🗑️ Supprimer</button></span>' +
+      "</div>" +
       "</div></div>";
   }
   function appEndScreenHTML() { /* app : le GRAND ecran de resume (tete du heros, barre d'XP animee, salles, or) s'affiche DANS la page avant de revenir au menu */
@@ -2648,6 +2699,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function viewHTML() {
     if (isAppMode() && dg.endScreen && !dg.active) return appEndScreenHTML();
     if (state.view === "menu") return appMenuHTML();
+    if (state.view === "slots") return appSlotsHTML();
     if (state.view === "gamemenu") return appGameMenuHTML();
     if (state.view === "dungeon") return dungeonView();
     if (state.view === "floors") return dg.active ? dungeonRunHTML() : dungeonFloorsHome();
@@ -3548,7 +3600,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       loot: 1 + g.loot / 100,
       as: g.as + (dg.hasteT > 0 ? 50 : 0), /* sort Fureur : +50 % tant que le sort est actif */
       len: g.len || 4,
-      wide: g.wide
+      wide: g.wide,
+      cdR: g.cdR || 0 /* GRIMOIRES : % de reduction de la recharge des sorts */
     };
     if (dg.longBlade) { /* Developpement de la lame : canalisation reussie -> lame DOUBLE + 10 % de degats, jusqu'a la fin de la salle */
       dgt.len = (dgt.len || 4) * 2;
@@ -3557,7 +3610,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.mode === "floors" && dg.fl) { /* Étages : objets de run (piédestaux + coffres) s'ajoutent aux stats, perdus en fin de partie */
       var ri = dg.fl.items;
       dgt.atk += ri.atk; dgt.def += ri.def; dgt.maxHp += ri.hp; dgt.spd += ri.spd * 0.4;
-      dgt.as += ri.as; dgt.len = (dgt.len || 4) + ri.len; dgt.loot += ri.loot / 100;
+      dgt.as += ri.as; dgt.len = (dgt.len || 4) + ri.len; dgt.loot += ri.loot / 100; dgt.cdR += ri.cdR || 0;
       if (dgSkillOn("berserker")) dgt.atk *= 2; /* Berserker : attaque DOUBLÉE (les PV des monstres sont calculés sur l'attaque de base, voir spawn) */
     }
     return dgt;
@@ -3599,6 +3652,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dungeonSetupRoom(1, "gold");
     }
     renderAll();
+    if (dg.mode === "floors") dungeonFloorsRender(); /* app : le viewport n'est rempli par AUCUN autre chemin au demarrage — la fenetre tuto doit etre visible avant le premier tick */
     if (dg.loop) clearInterval(dg.loop);
     dg.loop = setInterval(function () { dungeonTick(0.05); }, 50);
   }
@@ -3752,9 +3806,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     c_def:  { name: "Égide du château", icon: "🛡️", stat: "def",  val: 2,  pool: "chest" },
     c_as:   { name: "Poignet d'acier",  icon: "⚡", stat: "as",   val: 20, pool: "chest" },
     c_len:  { name: "Lame allongée",    icon: "📏", stat: "len",  val: 1,  pool: "chest" },
-    c_loot: { name: "Aimant à or",      icon: "🪙", stat: "loot", val: 30, pool: "chest" }
+    c_loot: { name: "Aimant à or",      icon: "🪙", stat: "loot", val: 30, pool: "chest" },
+    p_grim: { name: "Grimoire écorné",   icon: "📕", stat: "cdR",  val: 5,  pool: "ped" },
+    c_grim: { name: "Grimoire ancien",    icon: "📗", stat: "cdR",  val: 10, pool: "chest" }
   };
-  var DG_ITEM_LABEL = { atk: "attaque", hp: "PV max", def: "défense", as: "% vitesse d’attaque", len: "longueur d’arme", loot: "% loot" };
+  var DG_ITEM_LABEL = { atk: "attaque", hp: "PV max", def: "défense", as: "% vitesse d’attaque", len: "longueur d’arme", loot: "% loot", cdR: "% de recharge en moins" };
   function mulberry32(a) {
     return function () {
       a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -3885,7 +3941,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function dungeonFloorsInit() {
     dg.fl = {
       floor: 1, rooms: null, start: 0, cur: 0,
-      items: { atk: 0, def: 0, hp: 0, as: 0, len: 0, loot: 0, spd: 0 },
+      items: { atk: 0, def: 0, hp: 0, as: 0, len: 0, loot: 0, spd: 0, cdR: 0 },
       itemCount: 0, mapOpen: false, locked: false,
       platforms: [], loot: null, chest: null, stairs: null, visited: {}, spawnGuard: 0, waves: [],
       comboSpots: null, comboChoice: null, comboChosen: false, hover: null, nagT: 0, miniBossDone: false, helpOpen: false
@@ -4005,7 +4061,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         '<div class="dg-pop-line">⚔️ Z — ' + esc(sz.name) + " (" + sz.cd + " s)</div>" +
         '<div class="dg-pop-line">👻 E — ' + esc(se.name) + " (" + se.cd + " s)</div>" +
         '<p class="dg-pop-desc">' + esc(cb.pitch) + "</p>" +
-        '<div class="dg-pop-spells"><div class="dg-pop-spell"><b>⚔️ Z — ' + esc(sz.name) + "</b><span>" + esc(sz.desc) + '</span></div><div class="dg-pop-spell"><b>👻 E — ' + esc(se.name) + "</b><span>" + esc(se.desc) + "</span></div></div>";
+        '<div class="dg-pop-spells"><div class="dg-pop-spell"><b>⚔️ Z — ' + esc(sz.name) + "</b><span>" + esc(sz.desc) + '</span><span>⏳ Recharge : ' + sz.cd + ' s</span></div><div class="dg-pop-spell"><b>👻 E — ' + esc(se.name) + "</b><span>" + esc(se.desc) + '</span><span>⏳ Recharge : ' + se.cd + ' s</span></div></div>';
     } else if (h.kind === "chest" && dg.fl.chest && dg.fl.chest.open) {
       x = dg.fl.chest.x;
       inner = '<div class="dg-pop-icon">' + dg.fl.chest.item.icon + "</div>" +
@@ -4065,7 +4121,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dg.fl.spawnGuard = 0.4; /* le sol reste solide une demi-seconde : jamais de chute en chaîne à travers un trou mal placé */
       dg.facing = dg.x < 13 ? 1 : -1;
     } else { dg.x = 13; dg.facing = 1; }
-    if (r.type === "start" && dg.fl.floor === 1 && !state.dgTuto && !isTestCastleWin() && !dg.tuto) dg.fl.tutoAsk = true; /* tuto intégré : première salle, une seule fois */
+    if (r.type === "start" && dg.fl.floor === 1 && !isTestCastleWin() && !dg.tuto) {
+      if (!state.dgTutoAsked) dg.fl.tutoAsk = true; /* tuto intégré : la question est posée TANT QU'elle n'a jamais reçu de réponse (un ancien save dgTuto d'avant l'opt-in est re-questionné) */
+      else if (state.dgTutoYes && !state.dgTuto) dgTutoStart(); /* a dit oui mais n'a pas terminé le tuto : on le relance sans redemander */
+    }
     if (r.type === "start" && !dg.fl.comboChosen && !dg.fl.comboSpots) {
       /* la paire de combos se tire UNE fois par partie : 2 cartes au hasard parmi les débloqués */
       var pair = dgFloorComboPair();
@@ -4183,14 +4242,20 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var hp = Math.max(1, atkBase * (hits - 1) + 1);
     var x = dungeonFloorSpawnX(idx, !!m.fly, side);
     var en = { t: type, x: x, hp: hp, maxHp: hp, dmg: m.dmg(fl), gold: m.gold(fl), spd: m.spd, cd: 0, hurt: 0, waitT: 0.7 };
+    if ((type === "slime" || type === "skeleton") && dg.fl.platforms && dg.fl.platforms.length) { /* les MARCHeurs (slime vert, squelette) peuvent apparaitre SUR une plateforme */
+      for (var psp = 0; psp < dg.fl.platforms.length; psp++) {
+        var pp = dg.fl.platforms[psp];
+        if (Math.random() < 0.45 && Math.abs(x - pp.x) <= pp.w / 2 - 0.3) { en.groundY = pp.y; break; }
+      }
+    }
     if (m.fly) en.flyY = 90 + Math.random() * 70; /* hauteur de vol (px au-dessus du sol) : un saut pour l'atteindre */
     dg.entities.push(en);
   }
   function spawnShadowDog(x) {
-    /* Chien de l'ombre : 40 % des PV MAX du joueur (meme s'il est blesse) et 70 % de ses degats — les monstres adverses doivent pouvoir le tuer */
+    /* Chien de l'ombre : 40 % des PV MAX du joueur (meme s'il est blesse), 70 % de ses degats ET 70 % de sa defense — les monstres adverses doivent pouvoir le tuer, mais il encaisse comme un vrai serviteur */
     var totD = dungeonTotals();
-    var hpD = Math.max(1, Math.round(dg.maxHp * 0.4));
-    dg.entities.push({ t: "chien", ally: true, summoned: true, hp: hpD, maxHp: hpD, dmg: Math.max(1, Math.round(totD.atk * 0.7)), spd: 2.0, gold: 0, cd: 0, hurt: 0, waitT: 0.5, allyT: 0, x: Math.min(24.4, Math.max(0.8, x)) });
+    var hpD = Math.max(1, Math.round(totD.maxHp * 0.4)); /* ATTENTION : dg.maxHp vaut toujours 0 (jamais assigne) — la vraie source est dungeonTotals().maxHp */
+    dg.entities.push({ t: "chien", ally: true, summoned: true, hp: hpD, maxHp: hpD, dmg: Math.max(1, Math.round(totD.atk * 0.7)), def: Math.max(0, Math.round(totD.def * 0.7)), spd: 2.0, gold: 0, cd: 0, hurt: 0, waitT: 0.5, allyT: 0, x: Math.min(24.4, Math.max(0.8, x)) });
   }
   function dungeonFloorCleared() {
     var r = dg.fl.rooms[dg.fl.cur];
@@ -4244,7 +4309,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function dgStrikeVert(en) { /* verticalité : la lame ne frappe qu'à la bonne hauteur */
     var box = dgMonBox(en);
-    if (en.flyY != null) return Math.abs((en.flyY + box / 2) - (dg.y + 35)) < box / 2 + 50; /* volant : il faut monter le chercher */
+    var eH = en.flyY != null ? en.flyY : (en.groundY || 0); /* hauteur effective : volant OU pose sur une plateforme */
+    if (eH > 0) return Math.abs((eH + box / 2) - (dg.y + 35)) < box / 2 + 50; /* en hauteur : il faut monter le chercher */
     return dg.y < box + 10; /* au sol : sauter PAR-DESSUS fait rater la frappe */
   }
   function dgGardeTrigger() { /* Garde fantôme : après un dégât subi, invincibilité 5 s (une fois toutes les 25 s) */
@@ -4288,7 +4354,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function dungeonFloorsTick(dt) {
     if (!dg.active) return;
-    if (dg.fl.mapOpen || dg.fl.helpOpen || dg.fl.tutoAsk || dg.phase === "floorclear") { if (dg.fl.tutoAsk || dg.phase === "floorclear") dungeonRender(); return; } /* carte ouverte / écran d'étage : le temps est en pause */
+    if (dg.fl.mapOpen || dg.fl.helpOpen || dg.fl.tutoAsk || dg.phase === "floorclear") { if (dg.phase === "floorclear") dungeonRender(); return; } /* tutoAsk : PAS de re-render ici (20x/s = les clics sur les boutons sont perdus) — la fenetre est rendue une fois a l'ouverture */ /* carte ouverte / écran d'étage : le temps est en pause */
     var tot = dungeonTotals();
     var r = dg.fl.rooms[dg.fl.cur];
     dgFloorProcessDeaths();
@@ -4308,6 +4374,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dg.walkT += dt;
     }
     /* — gravité, plateformes (traversables par en dessous), trous — */
+    if (dg.rollT > 0 && !dg.onGround) { /* DASH AÉRIEN (saut puis roulade) : le héros glisse À HAUTEUR CONSTANTE, façon Hollow Knight — la gravité ne reprend qu'à la fin du dash */ } else {
     dg.vy -= 2600 * dt;
     if (!dg.jumpHeld && dg.vy > 380) dg.vy = 380; /* saut à hauteur variable : relâcher tôt coupe l'élan */
     var prevY = dg.y;
@@ -4328,6 +4395,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var overU = r.conns.U && !dg.fl.locked && !dgFloorComboWait() && Math.abs(dg.x - r.conns.U.hx) <= 1.1;
       if (!overU) { dg.y = 274; dg.vy = 0; } /* cogne le plafond */
     }
+    } /* fin gravité (suspendue pendant le dash aérien) */
     /* — timers & effets (mêmes règles que le mode linéaire) — */
     if (dg.strikeCd > 0) dg.strikeCd = Math.max(0, dg.strikeCd - dt);
     if (dg.rollCd > 0) dg.rollCd = Math.max(0, dg.rollCd - dt);
@@ -4374,9 +4442,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           if (allE !== en && !allE.ally && !allE.tpHide && allE.hp > 0) { var allD = Math.abs(allE.x - en.x); if (allD < allDist) { allDist = allD; allTgt = allE; } }
         }
         if (allTgt) {
-          if (en.flyY != null) { var allVY = allTgt.flyY != null ? allTgt.flyY : 0; en.flyY += (allVY - en.flyY) * Math.min(1, dt * 3); } /* serviteur volant (chauve-souris possedee) : il PIQUE vers sa cible au lieu de rester a la hauteur du kill */
+          if (en.flyY != null) { var allVY = allTgt.flyY != null ? allTgt.flyY : (allTgt.groundY || 0); en.flyY += (allVY - en.flyY) * Math.min(1, dt * 3); } /* serviteur volant (chauve-souris possedee) : il PIQUE vers sa cible au lieu de rester a la hauteur du kill */
           if (allDist * dgPxm() > 13) en.x = Math.min(23.8, Math.max(1, en.x + (allTgt.x > en.x ? 1 : -1) * en.spd * (dg.ombreT > 0 ? 2 : 1) * dt)); /* Mode de l'ombre : vitesse +100 % */
-          var allVert = en.flyY == null || Math.abs(en.flyY - (allTgt.flyY != null ? allTgt.flyY : 0)) < 40; /* volant : il faut etre a la bonne hauteur pour frapper */
+          var tgtH = allTgt.flyY != null ? allTgt.flyY : (allTgt.groundY || 0); var allVert = en.flyY != null ? Math.abs(en.flyY - tgtH) < 40 : tgtH < 40; /* volant : il faut etre a la bonne hauteur pour frapper */
           if (allDist * dgPxm() <= 16 && allVert && en.cd <= 0) { allTgt.hp -= Math.max(1, Math.round(dungeonTotals().atk * (dg.ombreT > 0 ? 1 : 0.7))); allTgt.hurt = 0.18; en.cd = 1 / (1 + dungeonTotals().as / 100); soundHit(); } /* 70 % des degats du joueur (100 % en Mode de l'ombre), AU RYTHME de sa vitesse d'attaque */
         }
         continue;
@@ -4542,8 +4610,19 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         }
       }
       /* attaque au contact : horizontal ET vertical (on peut sauter par-dessus un monstre) */
-      var vOverlap = en.flyY != null
-        ? Math.abs((en.flyY + dgMonBox(en) / 2) - (dg.y + 35)) < dgMonBox(en) / 2 + 30
+      if (en.groundY != null && en.groundY > 0) { /* monstre pose sur une plateforme : des qu'il n'est plus au-dessus d'elle, il TOMBE (gravite puis atterrissage au sol) */
+        var supP = null;
+        for (var psu = 0; psu < dg.fl.platforms.length; psu++) { var pf = dg.fl.platforms[psu]; if (Math.abs(en.x - pf.x) <= pf.w / 2 - 0.2 && Math.abs(pf.y - en.groundY) < 2) { supP = pf; break; } }
+        if (supP) en.mvy = 0;
+        else {
+          en.mvy = (en.mvy || 0) - 2600 * dt;
+          en.groundY += en.mvy * dt;
+          if (en.groundY <= 0) { en.groundY = null; en.mvy = 0; }
+        }
+      }
+      var eHv = en.flyY != null ? en.flyY : (en.groundY || 0);
+      var vOverlap = eHv > 0
+        ? Math.abs((eHv + dgMonBox(en) / 2) - (dg.y + 35)) < dgMonBox(en) / 2 + 30
         : dg.y < dgMonBox(en) - 6;
       /* riposte : les monstres frappent AUSSI les serviteurs au contact (le Chien de l'ombre n'est pas immortel face a eux) */
       var aTgt2 = null;
@@ -4552,7 +4631,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         if (aAl2 !== en && aAl2.ally && aAl2.hp > 0 && Math.abs(aAl2.x - en.x) * dgPxm() < dgMonBox(en) / 2 + dgMonBox(aAl2) / 2 + 3) { aTgt2 = aAl2; break; }
       }
       if (aTgt2 && en.cd <= 0) {
-        aTgt2.hp -= Math.max(1, en.dmg); aTgt2.hurt = 0.18; en.cd = 1.15; soundHit();
+        aTgt2.hp -= Math.max(1, en.dmg - (aTgt2.def || 0)); aTgt2.hurt = 0.18; en.cd = 1.15; soundHit(); /* les serviteurs encaissent avec LEUR defense (le chien = 70 % de celle du joueur) */
       } else if (dg.rollT <= 0 && dg.icareT <= 0 && dg.penitT <= 0 && dg.aimantT <= 0 && dg.gardeT <= 0 && vOverlap && Math.abs(dist) * dgPxm() < dgMonBox(en) / 2 + DG_HERO_HALF + 1 && en.cd <= 0) {
         var hitD = Math.max(1, en.dmg - tot.def); if (dg.peauT > 0) hitD = Math.max(1, Math.ceil(hitD / 2));
         if (dg.penitVulnT > 0) hitD *= 2;
@@ -4624,7 +4703,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var atkT = Math.max(1, Math.round(tot.atk * (th.pct || 0.6)));
       for (var te = dg.entities.length - 1; te >= 0; te--) {
         var te2 = dg.entities[te];
-        var thC = (th.y || 0) + 30, enC = te2.flyY != null ? te2.flyY + dgMonBox(te2) / 2 : dgMonBox(te2) / 2;
+        var thC = (th.y || 0) + 30, enC = te2.flyY != null ? te2.flyY + dgMonBox(te2) / 2 : dgMonBox(te2) / 2 + (te2.groundY || 0);
         if (te2.hp > 0 && !te2.ally && th.hitmap.indexOf(te2) === -1 && Math.abs(th.x - te2.x) * dgPxm() < dgMonBox(te2) / 2 + 2 && Math.abs(thC - enC) < dgMonBox(te2) / 2 + 26) { /* la lame vole À LA HAUTEUR du héros */
           th.hitmap.push(te2);
           te2.hp -= atkT;
@@ -4821,7 +4900,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var en2 = dg.entities[i2];
       var mon2 = DG_MONS[en2.t];
       var bar2 = en2.hp < en2.maxHp ? '<div class="dg-ebar"><i style="width:' + Math.max(0, Math.round(en2.hp / en2.maxHp * 100)) + '%"></i></div>' : "";
-      var ebot2 = (mon2 && mon2.fly) ? 46 + (en2.flyY || 0) : 44 + (en2.z || 0); /* sauteurs et géant : z = hauteur du rebond */
+      var ebot2 = (mon2 && mon2.fly) ? 46 + (en2.flyY || 0) : 44 + (en2.z || 0) + (en2.groundY || 0); /* sauteurs et géant : z = hauteur du rebond */
       if (en2.tpHide && (en2.bsT || 0) > 0.35) continue; /* TÉLÉPORTATION : le boss n'est pas encore matérialisé */
       var mbWind2 = en2.t === "miniboss" && en2.mbState === "wind" && Math.floor((en2.mbT || 0) * 12) % 2 === 0; /* il CLIGNOTE jusqu'à sa charge */
       var slFocus2 = en2.t === "slime" && (en2.focusT || 0) > 0 && Math.floor((en2.focusT || 0) * 8) % 2 === 0; /* Slime vert : clignote pendant sa CONCENTRATION */
@@ -5097,7 +5176,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         var hitOK;
         if (dg.mode === "floors" && dg.upHeld) {
           /* coup vers le HAUT (↑) : la lame pique au-dessus du héros pour attraper les volants */
-          var cyU = en.flyY != null ? en.flyY + H / 2 : H / 2;
+          var cyU = en.flyY != null ? en.flyY + H / 2 : H / 2 + (en.groundY || 0);
           hitOK = cyU > dg.y + 30 && cyU < dg.y + 150 && Math.abs(en.x - dg.x) * pxm < H + 30; /* portée verticale limitée : pas de frappe à très haute altitude */
         } else {
           hitOK = vOK && relF + H > DG_SWORD_BACK - DG_STRIKE_BACK && relF - H < reach + DG_STRIKE_GRACE;
@@ -5164,7 +5243,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (!sp) { showToast("\u26a0\ufe0f Aucun sort sur cette touche \u2014 apprends-en \u00e0 la boutique Magie et attribue-le dans le Stuff."); return; }
     if ((dg.spellCd[slot] || 0) > 0) return; /* recharge en cours (ne se remet PAS a zero entre les salles) */
     var tot = dungeonTotals();
-    dg.spellCd[slot] = sp.cd;
+    dg.spellCd[slot] = Math.max(1, Math.round(sp.cd * (1 - Math.min(50, tot.cdR || 0) / 100))); /* grimoires : recharge plus courte (plancher 1 s, plafond -50 %) */
     if (dg.tuto) dgTutoMark("sort");
     if (sp.id === "fureur") {
       dg.hasteT = 5;
@@ -5313,9 +5392,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           if (allE !== en && !allE.ally && allE.hp > 0) { var allD = Math.abs(allE.x - en.x); if (allD < allDist) { allDist = allD; allTgt = allE; } }
         }
         if (allTgt) {
-          if (en.flyY != null) { var allVY = allTgt.flyY != null ? allTgt.flyY : 0; en.flyY += (allVY - en.flyY) * Math.min(1, dt * 3); } /* serviteur volant (chauve-souris possedee) : il PIQUE vers sa cible au lieu de rester a la hauteur du kill */
+          if (en.flyY != null) { var allVY = allTgt.flyY != null ? allTgt.flyY : (allTgt.groundY || 0); en.flyY += (allVY - en.flyY) * Math.min(1, dt * 3); } /* serviteur volant (chauve-souris possedee) : il PIQUE vers sa cible au lieu de rester a la hauteur du kill */
           if (allDist * dgPxm() > 13) en.x = Math.min(23.8, Math.max(1, en.x + (allTgt.x > en.x ? 1 : -1) * en.spd * (dg.ombreT > 0 ? 2 : 1) * dt)); /* Mode de l'ombre : vitesse +100 % */
-          var allVert = en.flyY == null || Math.abs(en.flyY - (allTgt.flyY != null ? allTgt.flyY : 0)) < 40; /* volant : il faut etre a la bonne hauteur pour frapper */
+          var tgtH = allTgt.flyY != null ? allTgt.flyY : (allTgt.groundY || 0); var allVert = en.flyY != null ? Math.abs(en.flyY - tgtH) < 40 : tgtH < 40; /* volant : il faut etre a la bonne hauteur pour frapper */
           if (allDist * dgPxm() <= 16 && allVert && en.cd <= 0) { allTgt.hp -= Math.max(1, Math.round(dungeonTotals().atk * (dg.ombreT > 0 ? 1 : 0.7))); allTgt.hurt = 0.18; en.cd = 1 / (1 + dungeonTotals().as / 100); soundHit(); } /* 70 % des degats du joueur (100 % en Mode de l'ombre), AU RYTHME de sa vitesse d'attaque */
         }
         continue;
@@ -5672,6 +5751,21 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       res +
       "</div>";
   }
+  var cqHoldTimer = null, cqHoldEl = null;
+  function cqHoldStart(e) { /* appui long sur la Partie 2 : revele le bouton Supprimer */
+    var t = e.target && e.target.closest ? e.target.closest("[data-cq-hold]") : null;
+    if (!t) return;
+    cqHoldEl = t;
+    cqHoldTimer = setTimeout(function () { if (cqHoldEl) cqHoldEl.classList.add("cq-hold-on"); if (navigator.vibrate) { try { navigator.vibrate(40); } catch (eV) {} } }, 550);
+  }
+  function cqHoldCancel() { if (cqHoldTimer) { clearTimeout(cqHoldTimer); cqHoldTimer = null; } cqHoldEl = null; }
+  document.addEventListener("touchstart", cqHoldStart, { passive: true });
+  document.addEventListener("touchmove", cqHoldCancel, { passive: true });
+  document.addEventListener("touchend", cqHoldCancel, { passive: true });
+  document.addEventListener("touchcancel", cqHoldCancel, { passive: true });
+  document.addEventListener("mousedown", cqHoldStart);
+  document.addEventListener("mouseup", cqHoldCancel);
+  document.addEventListener("mouseleave", cqHoldCancel);
   document.addEventListener("keydown", function (e) {
     if (isTimerWin() || !dg.active) return;
     var tag = ((e.target && e.target.tagName) || "").toLowerCase();
@@ -5867,8 +5961,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     document.getElementById("main").innerHTML = viewHTML();
     if (isAppMode()) {
       document.body.classList.toggle("dg-run", !!dg.active); /* en run : topbar/tabs masques, arene plein ecran */
-      document.body.classList.toggle("cq-menu", state.view === "menu" || state.view === "gamemenu" || state.view === "dghelp"); /* ecrans de menu */
-      document.body.classList.toggle("cq-sub", !dg.active && !dg.endScreen && state.view !== "menu" && state.view !== "gamemenu"); /* sous-ecrans : bouton ◀ Menu visible */
+      document.body.classList.toggle("cq-menu", state.view === "menu" || state.view === "slots" || state.view === "gamemenu" || state.view === "dghelp"); /* ecrans de menu */
+      document.body.classList.toggle("cq-sub", !dg.active && !dg.endScreen && state.view !== "menu" && state.view !== "slots" && state.view !== "gamemenu"); /* sous-ecrans : bouton ◀ Menu visible */
     }
     document.getElementById("hud-level").textContent = "⭐ Niveau " + state.level;
     document.getElementById("hud-gold").textContent = "🪙 " + state.gold;
@@ -5916,6 +6010,26 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "cq-stuff-slot") { var eqSlot = state.equipment[el.getAttribute("data-slot")]; if (eqSlot) { appStuffSel = eqSlot; renderAll(); } return; }
       if (act === "cq-floors") { dungeonFloorsOpen(); return; } /* tuile/onglet Étages : la partie démarre DIRECTEMENT */
       if (act === "cq-menu-back") { state.view = "menu"; saveState(); renderAll(); return; }
+      if (act === "cq-slots") { state.view = "slots"; saveState(); renderAll(); return; }
+      if (act === "cq-slot-pick") {
+        if (el.classList && el.classList.contains("cq-hold-on")) { el.classList.remove("cq-hold-on"); return; } /* l'appui long a revele Supprimer : un tap cache juste le bouton */
+        var pkSlot = el.getAttribute("data-slot") === "s2" ? "s2" : "s1";
+        if (pkSlot !== cqActiveSlot) {
+          try { localStorage.setItem(saveKey(), JSON.stringify(state)); } catch (ePk) {} /* la partie en cours est ecrite dans SON emplacement avant de changer */
+          cqActiveSlot = pkSlot;
+          try { localStorage.setItem(SLOT_KEY, pkSlot); } catch (ePk2) {}
+          state = loadState();
+        }
+        state.view = "gamemenu"; saveState(); renderAll(); return;
+      }
+      if (act === "cq-slot-delete") {
+        if (confirm("Êtes-vous sûr de vouloir supprimer ? Vous allez perdre toutes les sauvegardes de cette partie.")) {
+          try { localStorage.removeItem(SAVE_KEY + "-s2"); } catch (eDl) {}
+          if (cqActiveSlot === "s2") { cqActiveSlot = "s1"; try { localStorage.setItem(SLOT_KEY, "s1"); } catch (eDl2) {} state = loadState(); }
+          state.view = "slots"; saveState(); renderAll();
+        }
+        return;
+      }
       if (act === "switch-tab") {
         var nv = el.getAttribute("data-view");
         if (nv === "recurring") { nv = "board"; state.boardMode = "secondaire"; }
@@ -5936,8 +6050,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "dev-launch") { devTestLaunch(); return; }
       if (act === "dg-map") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.mapOpen = !dg.fl.mapOpen; dungeonFloorsRender(); } return; }
       if (act === "dg-help") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.helpOpen = !dg.fl.helpOpen; dungeonFloorsRender(); } return; }
-      if (act === "dg-tuto-yes") { dg.fl.tutoAsk = false; dgTutoStart(); dungeonFloorsRender(); return; }
-      if (act === "dg-tuto-no") { dg.fl.tutoAsk = false; state.dgTuto = true; if (!isTestCastleWin()) saveState(); showToast("😏 D'accord, chef — débrouille-toi, bonne chance !"); dungeonFloorsRender(); return; }
+      if (act === "dg-tuto-yes") { dg.fl.tutoAsk = false; state.dgTutoAsked = true; state.dgTutoYes = true; if (!isTestCastleWin()) saveState(); dgTutoStart(); dungeonFloorsRender(); return; }
+      if (act === "dg-tuto-no") { dg.fl.tutoAsk = false; state.dgTutoAsked = true; state.dgTutoYes = false; state.dgTuto = true; if (!isTestCastleWin()) saveState(); showToast("😏 D'accord, chef — débrouille-toi, bonne chance !"); dungeonFloorsRender(); return; }
       if (act === "dg-floor-next") { dungeonFloorNext(); return; }
       if (act === "dg-floor-stay") { dg.phase = "fight"; dungeonFloorsRender(); return; }
       if (act === "dg-run-finish") { dungeonFinish(); return; }
@@ -6305,7 +6419,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       }
       if (act === "reset") {
         if (confirm("Recommencer une nouvelle vie de héros ? Tout sera perdu (quêtes, niveau, butin).")) {
-          try { localStorage.removeItem(SAVE_KEY); } catch (err) {}
+          try { localStorage.removeItem(saveKey()); } catch (err) {}
           state = migrate(null);
           drafts = { title: "", due: "", steps: "", diff: "facile", labels: [] };
           recDraft = { id: null, title: "", description: "", recurrence: "weekly", startDate: todayKey(), steps: "", labels: [], recCompleted: false };

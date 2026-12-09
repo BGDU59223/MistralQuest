@@ -887,4 +887,125 @@ describe("floors — roulade et saut combinés", () => {
     assert.ok(d.x > x0, "le dash déplace le héros");
     assert.ok(!d.onGround, "le saut continue pendant le dash");
   });
+
+  it("dash aérien façon Hollow Knight : hauteur GELÉE pendant le dash, la chute ne reprend qu'à la fin", () => {
+    const T = app.T, d = T.dg();
+    d.onGround = true; d.crouch = false; d.rollT = 0; d.rollCd = 0; d.chanT = 0; d.phase = "fight";
+    T.dungeonJumpStart();
+    tick(app, 0.05, 6); /* montée puis proche apex */
+    const y0 = d.y;
+    T.dungeonRoll();
+    assert.ok(d.rollT > 0, "dash aérien déclenché");
+    tick(app, 0.05, 4); /* 0,2 s de dash */
+    assert.ok(Math.abs(d.y - y0) < 1, "pendant le dash le héros garde SA hauteur (y=" + d.y.toFixed(1) + " vs " + y0.toFixed(1) + ")");
+    assert.ok(!d.onGround, "toujours en l'air pendant le dash");
+    const xDash0 = d.x;
+    tick(app, 0.05, 8); /* le dash se termine (0,5 s) */
+    assert.ok(d.rollT <= 0, "dash terminé");
+    assert.ok(d.x > xDash0 || d.y < y0 - 2, "après le dash : il retombe (la gravité reprend)");
+    tick(app, 0.05, 20);
+    assert.ok(d.y <= y0, "il est retombé plus bas que son point de dash");
+  });
+});
+
+describe("floors — la fenêtre tuto opt-in s'affiche dès le lancement et ses boutons sont cliquables", () => {
+  it("la question est DÉJÀ dans le viewport au démarrage, sans attendre un tick (les re-renders 20x/s cassaient les clics)", () => {
+    const app = loadApp({ save: heroState() });
+    try {
+      const T = app.T;
+      const prev = T.dg();
+      if (prev.active) { prev.active = false; if (prev.loop) { app.win.clearInterval(prev.loop); prev.loop = null; } }
+      T.dungeonFloorsStart();
+      const d = T.dg();
+      if (d.loop) { app.win.clearInterval(d.loop); d.loop = null; }
+      const vp = app.doc.getElementById("dg-viewport");
+      assert.ok(vp.innerHTML.includes("veux-tu de l’aide"), "la question doit être rendue dès dungeonFloorsStart");
+      const yes = app.doc.querySelector('[data-action="dg-tuto-yes"]');
+      assert.ok(yes, "bouton Oui présent");
+      yes.click();
+      assert.ok(d.tuto, "le clic sur le bouton rendu démarre le tuto");
+      assert.equal(d.fl.tutoAsk, false);
+    } finally { closeApp(app); }
+  });
+});
+
+describe("floors — monstres sur les plateformes (spawn en hauteur, chute au bord, verticalité)", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  it("les marcheurs (slime, squelette) peuvent spawn SUR une plateforme, jamais les volants ni les sauteurs", () => {
+    const T = app.T, d = T.dg();
+    d.fl.floor = 2;
+    for (let i = 0; i < 150; i++) T.dungeonFloorSpawnMonster(d.fl.floor, i, i % 2 ? "slime" : "skeleton", "R");
+    for (let i = 0; i < 40; i++) T.dungeonFloorSpawnMonster(d.fl.floor, 150 + i, i % 2 ? "bat" : "hop", "R");
+    const raised = d.entities.filter((en) => en.groundY != null);
+    assert.ok(raised.length > 0, "au moins un marcheur spawn en hauteur (150 essais)");
+    for (const en of raised) {
+      const p = d.fl.platforms.find((p) => Math.abs(en.x - p.x) <= p.w / 2 - 0.3 && p.y === en.groundY);
+      assert.ok(p, "le monstre en hauteur est bien pose sur une plateforme");
+    }
+    assert.ok(d.entities.filter((en) => en.t === "bat").every((en) => en.groundY == null), "les volants ne spawn pas sur les plateformes");
+    assert.ok(d.entities.filter((en) => en.t === "hop").every((en) => en.groundY == null), "les sauteurs non plus");
+  });
+
+  it("un monstre sur une plateforme y RESTE tant qu'il est au-dessus, et TOMBE des qu'il en sort (gravite, atterrissage au sol)", () => {
+    const T = app.T, d = T.dg();
+    const p = d.fl.platforms[0];
+    const mon = { t: "slime", x: p.x, hp: 9999, maxHp: 9999, dmg: 1, gold: 1, spd: 0, cd: 0, hurt: 0, waitT: 0, groundY: p.y };
+    d.entities = [mon];
+    d.x = p.x + 10; d.y = 0; d.hp = 100;
+    tick(app, 0.05, 10);
+    assert.equal(mon.groundY, p.y, "immobile sur sa plateforme : aucune chute");
+    mon.x = p.x + p.w / 2 + 0.5; /* au-dela du bord */
+    tick(app, 0.05, 40); /* 2 s : largement assez pour retomber au sol */
+    assert.ok(mon.groundY == null || mon.groundY <= 0, "hors plateforme : il tombe jusqu'au sol");
+  });
+
+  it("verticalité : un monstre en hauteur ne touche pas le héros au sol et sa lame ne l'atteint pas non plus", () => {
+    const T = app.T, d = T.dg();
+    const mon = { t: "slime", x: 13, hp: 100, maxHp: 100, dmg: 5, gold: 1, spd: 0, cd: 0, hurt: 0, waitT: 0, groundY: 233 };
+    d.entities = [mon];
+    d.x = 13; d.y = 0; d.hp = 100;
+    tick(app, 0.05);
+    assert.equal(d.hp, 100, "en hauteur : il ne touche pas le héros resté au sol");
+    T.dungeonStrike();
+    assert.equal(mon.hp, 100, "en hauteur : la lame au sol ne l'atteint pas");
+    const low = { t: "slime", x: 13, hp: 100, maxHp: 100, dmg: 5, gold: 1, spd: 0, cd: 0, hurt: 0, waitT: 0, groundY: 66 };
+    d.entities = [low];
+    d.strikeCd = 0;
+    T.dungeonStrike();
+    assert.ok(low.hp < 100, "plateforme basse : à portée de la lame (hitboxes généreuses)");
+  });
+
+  it("le chien au sol ne peut pas frapper une cible en hauteur ; le serviteur volant pique vers elle", () => {
+    const T = app.T, d = T.dg();
+    const p = d.fl.platforms[0]; /* la plateforme du HAUT (~233 px) : le slime y reste pose pendant tout le test */
+    const mon = { t: "slime", x: p.x, hp: 100, maxHp: 100, dmg: 1, gold: 1, spd: 0, cd: 0, hurt: 0, waitT: 0, groundY: p.y };
+    const dog = { t: "chien", x: p.x + 0.1, ally: true, summoned: true, hp: 60, maxHp: 60, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0, waitT: 0, allyT: 0 };
+    d.entities = [mon, dog];
+    d.x = 20; d.y = 0; d.hp = 100;
+    tick(app, 0.05, 10);
+    assert.equal(mon.hp, 100, "cible en hauteur : le chien resté au sol ne fait rien");
+    const bat = { t: "bat", x: 12, ally: true, summoned: true, hp: 60, maxHp: 60, dmg: 5, gold: 0, spd: 2, cd: 0, hurt: 0, waitT: 0, allyT: 0, flyY: 140 };
+    d.entities = [mon, bat];
+    d.x = 20;
+    tick(app, 0.05, 10);
+    assert.ok(bat.flyY > 140, "le serviteur volant pique VERS la cible en hauteur");
+  });
+});
+
+describe("floors \u2014 grimoires de run (pi\u00e9destaux et coffres)", () => {
+  it("un grimoire ramasse en salle ajoute sa reduction de recharge pour toute la partie", () => {
+    const app = loadApp({ save: heroState() });
+    try {
+      startFloors(app);
+      const T = app.T;
+      assert.equal(T.dungeonTotals().cdR, 0);
+      T.dgFloorGrantItem({ name: "Grimoire ancien", icon: "\U0001F4D7", stat: "cdR", val: 10, pool: "chest" });
+      assert.equal(T.dungeonTotals().cdR, 10);
+      assert.equal(T.DG_RUN_ITEMS.c_grim.stat, "cdR");
+      assert.equal(T.DG_RUN_ITEMS.p_grim.pool, "ped");
+    } finally { closeApp(app); }
+  });
 });

@@ -191,7 +191,7 @@ describe("spellsall — lancement des sorts Z/E (combos actifs/passifs)", () => 
     assert.equal(d.entities[1].t, "chien", "un chien spectral surgit a ses cotes");
     assert.equal(d.entities[1].ally, true);
     const tot = app.T.dungeonTotals();
-    assert.equal(d.entities[1].hp, Math.max(1, Math.round(d.maxHp * 0.7)), "chien : 70 % des PV max du joueur");
+    assert.equal(d.entities[1].hp, Math.max(1, Math.round(tot.maxHp * 0.4)), "chien : 40 % des PV MAX du joueur (dungeonTotals fait foi)");
     assert.equal(d.entities[1].dmg, Math.max(1, Math.round(tot.atk * 0.7)), "chien : 70 % des degats du joueur");
     assert.equal(d.servT, 0, "la fenetre est consume");
   });
@@ -449,5 +449,38 @@ describe("spellsall — sorts speciaux de run (touche R)", () => {
     assert.equal(d.penitVulnT, 5);
     app.T.dungeonTick(0.05);
     assert.ok(d.hp <= 20 - 8 && d.hp >= 20 - 8, "degats doubles en phase vulnerabilite : " + d.hp);
+  });
+});
+
+describe("spellsall \u2014 grimoires : la recharge des sorts part plus vite", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); });
+  afterEach(() => closeApp(app));
+
+  function castSlot(slot, spellId) {
+    app.T.state().spellSlots[slot] = spellId;
+    app.T.dungeonCast(slot);
+    return app.T.dg();
+  }
+
+  it("grimoire ancien (-20 %) : Fureur 20 s -> 16 s ; Lancer d'arme 4 s -> 3 s", () => {
+    const d = startRun(app);
+    app.T.state().equipment.grimoire = "grimoire-ancien";
+    castSlot("z", "fureur");
+    assert.equal(d.spellCd.z, 16, "20 s - 20 % = 16 s");
+    d.spellCd.z = 0;
+    castSlot("z", "jet");
+    assert.equal(d.spellCd.z, 3, "4 s - 20 % = 3,2 s -> 3 s");
+  });
+
+  it("grimoire reli\u00e9 (-10 %) : Prison de glace 10 s -> 9 s ; plancher de 1 s respect\u00e9", () => {
+    const d = startRun(app);
+    app.T.state().equipment.grimoire = "grimoire-relie";
+    castSlot("z", "glace");
+    assert.equal(d.spellCd.z, 9, "10 s - 10 % = 9 s");
+    app.T.state().equipment.grimoire = "grimoire";
+    d.spellCd.z = 0;
+    castSlot("z", "charge"); /* 3 s - 5 % = 2,85 -> 3 s (jamais sous 1 s) */
+    assert.ok(d.spellCd.z >= 1 && d.spellCd.z <= 3, "recharge entre 1 s et 3 s : " + d.spellCd.z);
   });
 });
