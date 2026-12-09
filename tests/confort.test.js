@@ -174,6 +174,9 @@ describe("confort — explications détaillées des sorts", () => {
     assert.ok(html.includes("E — Lame visqueuse"), "sort E absent de l'aide");
     assert.ok(html.includes("Autres combos débloqués"), "section autres combos absente");
     assert.ok(html.includes("Rhinocéros blindé"), "autre combo débloqué absent");
+    assert.ok(html.includes("Coup chargé (3 s)"), "cooldown du sort Z d'un autre combo absent");
+    assert.ok(html.includes("Peau de pierre (10 s)"), "cooldown du sort E d'un autre combo absent");
+    assert.ok(APP_SOURCE.includes("⏳ Recharge : ") && CQ_SOURCE.includes("⏳ Recharge : "), "fiche de la carte combo sans cooldown (web ou app)");
     assert.ok(html.includes("Compétences"), "section compétences absente");
     assert.ok(html.includes("Sève vitale"), "compétence absente de l'aide");
   });

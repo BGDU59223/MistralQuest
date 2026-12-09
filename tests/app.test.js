@@ -197,7 +197,7 @@ describe("app — mode ?app=1", () => {
     current.doc.querySelector('[data-action="cq-gamemenu"]').click();
     current.doc.querySelector('[data-action="switch-tab"][data-view="stuff"]').click();
     assert.ok(current.doc.querySelector(".cq-hero-card"), "carte heros absente");
-    assert.ok(current.doc.querySelectorAll(".cq-slot").length === 5, "il faut les 5 emplacements d'equipement");
+    assert.ok(current.doc.querySelectorAll(".cq-slot").length === 6, "il faut les 6 emplacements d'equipement (grimoire compris)");
     assert.ok(current.doc.querySelector(".cq-hero-stats"), "stats du heros absentes");
     const tiles = [...current.doc.querySelectorAll(".cq-item-tile")];
     assert.equal(tiles.length, 2, "il faut une tuile par objet possede");

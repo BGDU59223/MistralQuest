@@ -994,3 +994,18 @@ describe("floors — monstres sur les plateformes (spawn en hauteur, chute au bo
     assert.ok(bat.flyY > 140, "le serviteur volant pique VERS la cible en hauteur");
   });
 });
+
+describe("floors \u2014 grimoires de run (pi\u00e9destaux et coffres)", () => {
+  it("un grimoire ramasse en salle ajoute sa reduction de recharge pour toute la partie", () => {
+    const app = loadApp({ save: heroState() });
+    try {
+      startFloors(app);
+      const T = app.T;
+      assert.equal(T.dungeonTotals().cdR, 0);
+      T.dgFloorGrantItem({ name: "Grimoire ancien", icon: "\U0001F4D7", stat: "cdR", val: 10, pool: "chest" });
+      assert.equal(T.dungeonTotals().cdR, 10);
+      assert.equal(T.DG_RUN_ITEMS.c_grim.stat, "cdR");
+      assert.equal(T.DG_RUN_ITEMS.p_grim.pool, "ped");
+    } finally { closeApp(app); }
+  });
+});

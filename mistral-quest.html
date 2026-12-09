@@ -687,7 +687,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     ["devtest", "🧪 Labo"]
   ];
   var SETTINGS_TABS = [["stats", "📊 Stat"], ["achievements", "🏆 Exploits"], ["archive", "🗄️ Archive"], ["theme", "🎨 Apparence"]];
-  var EQUIP_SLOTS = [["arme", "⚔️ Arme"], ["armure", "🛡️ Armure"], ["tete", "🪖 Casque"], ["accessoire", "💍 Accessoire"], ["pieds", "🥾 Bottes"]];
+  var EQUIP_SLOTS = [["arme", "⚔️ Arme"], ["armure", "🛡️ Armure"], ["tete", "🪖 Casque"], ["accessoire", "💍 Accessoire"], ["pieds", "🥾 Bottes"], ["grimoire", "📕 Grimoire"]];
   var DIFFS = Object.assign(DIFFS, { libre: { label: "Libre", xp: 0, gold: 0, icon: "✨", badge: "diff-b-libre", edge: "diff-libre" } });
   function countStepLines(txt) {
     return (txt || "").split("\n").filter(function (l) { return l.trim().length; }).length;
@@ -734,7 +734,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     { id: "collier",     name: "Collier de tissage",  desc: "Accessoire · +20% vitesse d’attaque",          cost: 1000,  rarity: "rare",    type: "gear", slot: "accessoire" },
     { id: "anneau",      name: "Anneau du vent",      desc: "Accessoire · +25% vitesse d’attaque",          cost: 1500,  rarity: "epique",  type: "gear", slot: "accessoire" },
     { id: "botte",       name: "Bottes de vitesse",   desc: "Pieds · +1 PV · +1 vitesse",                cost: 80,   rarity: "rare",    type: "gear", slot: "pieds" },
-    { id: "bottes-vent", name: "Bottes du vent",      desc: "Pieds · +1 PV · +2 vitesse",               cost: 150,  rarity: "epique",  type: "gear", slot: "pieds" }
+    { id: "bottes-vent", name: "Bottes du vent",      desc: "Pieds · +1 PV · +2 vitesse",               cost: 150,  rarity: "epique",  type: "gear", slot: "pieds" },
+    { id: "grimoire",       name: "Grimoire écorné",  desc: "Grimoire · incantations 5 % plus rapides (recharge -5 %)",   cost: 300,  rarity: "commun",  type: "gear", slot: "grimoire" },
+    { id: "grimoire-relie",  name: "Grimoire relié",   desc: "Grimoire · incantations 10 % plus rapides (recharge -10 %)", cost: 800,  rarity: "rare",    type: "gear", slot: "grimoire" },
+    { id: "grimoire-ancien", name: "Grimoire ancien",   desc: "Grimoire · incantations 20 % plus rapides (recharge -20 %)", cost: 1500, rarity: "epique",  type: "gear", slot: "grimoire" }
   ];
   var ACHIEVEMENTS = [
     { id: "first",   name: "Première quête",  desc: "Terminer 1 quête",                 icon: "🌱", check: function (s) { return s.stats.totalCompleted >= 1; }, gold: 10 },
@@ -1659,7 +1662,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     "bouclier": { hp: 4, def: 1 }, "armure-cuir": { hp: 8, def: 2 }, "dragon": { hp: 12, def: 4 },
     "chapeau": { hp: 2, def: 1 }, "casque-fer": { hp: 3, def: 2 }, "casque-acier": { hp: 4, def: 3 },
     "bague": { as: 5 }, "plume": { as: 10 }, "amulette": { as: 15 }, "collier": { as: 20 }, "anneau": { as: 25 },
-    "botte": { hp: 1, spd: 1 }, "bottes-vent": { hp: 1, spd: 2 }
+    "botte": { hp: 1, spd: 1 }, "bottes-vent": { hp: 1, spd: 2 },
+    /* GRIMOIRES : la recharge des sorts (Z/E/R) part plus vite - cdR = % de reduction du cooldown */
+    "grimoire": { cdR: 5 }, "grimoire-relie": { cdR: 10 }, "grimoire-ancien": { cdR: 20 }
   };
   /* --- Sorts (boutique Magie, coutent de l'XP, se relient aux touches Z/E dans le Stuff) ---
      Les cooldowns NE se reinitialisent PAS entre les salles : dg.spellCd survit a dungeonSetupRoom. */
@@ -1706,11 +1711,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   var dgTestWeapon = "baton"; /* Chateau TEST : arme choisie a l'ecran de lancement, vaut pour la run SANS toucher a l'equipement */
   function runEquip() { return isTestCastleWin() ? { arme: dgTestWeapon } : state.equipment; }
   function gearStats() {
-    var g = { atk: 0, hp: 0, def: 0, spd: 0, loot: 0, as: 0, len: 0, wide: 0 };
+    var g = { atk: 0, hp: 0, def: 0, spd: 0, loot: 0, as: 0, len: 0, wide: 0, cdR: 0 };
     var eq = runEquip();
     for (var slot in eq) {
       var st = DG_GEAR[eq[slot]];
-      if (st) { g.atk += st.atk || 0; g.hp += st.hp || 0; g.def += st.def || 0; g.spd += st.spd || 0; g.loot += st.loot || 0; g.as += st.as || 0; g.len += st.len || 0; g.wide += st.wide || 0; }
+      if (st) { g.atk += st.atk || 0; g.hp += st.hp || 0; g.def += st.def || 0; g.spd += st.spd || 0; g.loot += st.loot || 0; g.as += st.as || 0; g.len += st.len || 0; g.wide += st.wide || 0; g.cdR += st.cdR || 0; }
     }
     return g;
   }
@@ -1796,7 +1801,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     for (var cid in COMBOS) {
       if (cid === state.combo || !comboIsUnlocked(cid)) continue;
       var c2 = COMBOS[cid], z2 = MAGIC_SPELLS[c2.z], e2 = MAGIC_SPELLS[c2.e];
-      others += dgHelpRow(c2.icon, c2.name, "Z : " + (z2 ? z2.name : "?") + " · E : " + (e2 ? e2.name : "?") + " — " + c2.pitch);
+      others += dgHelpRow(c2.icon, c2.name, "Z : " + (z2 ? z2.name + " (" + z2.cd + " s)" : "?") + " · E : " + (e2 ? e2.name + " (" + e2.cd + " s)" : "?") + " — " + c2.pitch);
     }
     var sk = "";
     for (var id2 in HERO_SKILLS) { var s3 = HERO_SKILLS[id2]; sk += dgHelpRow(s3.icon, s3.name + (skillIsUnlocked(id2) ? " — débloquée" : " — 🔒 " + s3.need + " kills"), s3.desc); }
@@ -2311,10 +2316,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var cards = items.map(function (it) {
         var equipped = state.equipment[it.slot] === it.id;
         var st = DG_GEAR[it.id] || null;
-        var stag = st ? '<div class="dg-stag">' + (st.atk ? "⚔️ attaque +" + st.atk + " " : "") + (st.len ? "📏 longueur " + st.len + " " : "") + (st.as ? "⚡ vitesse d’attaque +" + st.as + "% " : "") + (st.hp ? "❤️ PV +" + st.hp + " " : "") + (st.def ? "🛡️ def +" + st.def + " " : "") + (st.spd ? "👟 spd +" + st.spd + " " : "") + (st.loot ? "🪙 loot +" + st.loot + "%" : "") + "</div>" : "";
+        var stag = st ? '<div class="dg-stag">' + (st.atk ? "⚔️ attaque +" + st.atk + " " : "") + (st.len ? "📏 longueur " + st.len + " " : "") + (st.as ? "⚡ vitesse d’attaque +" + st.as + "% " : "") + (st.hp ? "❤️ PV +" + st.hp + " " : "") + (st.def ? "🛡️ def +" + st.def + " " : "") + (st.spd ? "👟 spd +" + st.spd + " " : "") + (st.loot ? "🪙 loot +" + st.loot + "%" : "") + (st.cdR ? "📕 recharge -" + st.cdR + "%" : "") + "</div>" : "";
         return '<div class="panel shop-card">' +
           '<span class="rarity-tag rarity-' + it.rarity + '">' + it.rarity.toUpperCase() + "</span>" +
-          '<div class="shop-preview"><span style="font-size:34px">' + (({ arme: "⚔️", armure: "🛡️", tete: "🎩", accessoire: "💍", pieds: "🥾" })[it.slot] || "🎒") + "</span></div>" +
+          '<div class="shop-preview"><span style="font-size:34px">' + (({ arme: "⚔️", armure: "🛡️", tete: "🎩", accessoire: "💍", pieds: "🥾", grimoire: "📕" })[it.slot] || "🎒") + "</span></div>" +
           '<div class="shop-item-name">' + esc(it.name) + "</div>" +
           '<div class="shop-item-desc">' + esc(it.desc) + "</div>" + stag +
           '<div class="shop-item-meta">' + (equipped
@@ -2349,7 +2354,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       }
       return '<div class="panel shop-card">' +
         '<span class="rarity-tag rarity-' + it.rarity + '">' + it.rarity.toUpperCase() + "</span>" +
-        '<div class="shop-preview">' + (it.type === "gear" ? '<span style="font-size:34px">' + ({ arme: "⚔️", armure: "🛡️", tete: "🎩", accessoire: "💍", pieds: "🥾", familier: "🐾" })[it.slot] + "</span>" : '<span style="font-size:34px">' + (it.id === "potion" ? "🧪" : "🍎") + "</span>") + "</div>" +
+        '<div class="shop-preview">' + (it.type === "gear" ? '<span style="font-size:34px">' + ({ arme: "⚔️", armure: "🛡️", tete: "🎩", accessoire: "💍", pieds: "🥾", familier: "🐾", grimoire: "📕" })[it.slot] + "</span>" : '<span style="font-size:34px">' + (it.id === "potion" ? "🧪" : "🍎") + "</span>") + "</div>" +
         '<div class="shop-item-name">' + esc(it.name) + "</div>" +
         '<div class="shop-item-desc">' + esc(it.desc) + "</div>" +
         '<div class="shop-item-meta">' + action + "</div></div>";
@@ -3308,7 +3313,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       loot: 1 + g.loot / 100,
       as: g.as + (dg.hasteT > 0 ? 50 : 0), /* sort Fureur : +50 % tant que le sort est actif */
       len: g.len || 4,
-      wide: g.wide
+      wide: g.wide,
+      cdR: g.cdR || 0 /* GRIMOIRES : % de reduction de la recharge des sorts */
     };
     if (dg.longBlade) { /* Developpement de la lame : canalisation reussie -> lame DOUBLE + 10 % de degats, jusqu'a la fin de la salle */
       dgt.len = (dgt.len || 4) * 2;
@@ -3317,7 +3323,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.mode === "floors" && dg.fl) { /* Étages : objets de run (piédestaux + coffres) s'ajoutent aux stats, perdus en fin de partie */
       var ri = dg.fl.items;
       dgt.atk += ri.atk; dgt.def += ri.def; dgt.maxHp += ri.hp; dgt.spd += ri.spd * 0.4;
-      dgt.as += ri.as; dgt.len = (dgt.len || 4) + ri.len; dgt.loot += ri.loot / 100;
+      dgt.as += ri.as; dgt.len = (dgt.len || 4) + ri.len; dgt.loot += ri.loot / 100; dgt.cdR += ri.cdR || 0;
       if (dgSkillOn("berserker")) dgt.atk *= 2; /* Berserker : attaque DOUBLÉE (les PV des monstres sont calculés sur l'attaque de base, voir spawn) */
     }
     return dgt;
@@ -3512,9 +3518,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     c_def:  { name: "Égide du château", icon: "🛡️", stat: "def",  val: 2,  pool: "chest" },
     c_as:   { name: "Poignet d'acier",  icon: "⚡", stat: "as",   val: 20, pool: "chest" },
     c_len:  { name: "Lame allongée",    icon: "📏", stat: "len",  val: 1,  pool: "chest" },
-    c_loot: { name: "Aimant à or",      icon: "🪙", stat: "loot", val: 30, pool: "chest" }
+    c_loot: { name: "Aimant à or",      icon: "🪙", stat: "loot", val: 30, pool: "chest" },
+    p_grim: { name: "Grimoire écorné",   icon: "📕", stat: "cdR",  val: 5,  pool: "ped" },
+    c_grim: { name: "Grimoire ancien",    icon: "📗", stat: "cdR",  val: 10, pool: "chest" }
   };
-  var DG_ITEM_LABEL = { atk: "attaque", hp: "PV max", def: "défense", as: "% vitesse d’attaque", len: "longueur d’arme", loot: "% loot" };
+  var DG_ITEM_LABEL = { atk: "attaque", hp: "PV max", def: "défense", as: "% vitesse d’attaque", len: "longueur d’arme", loot: "% loot", cdR: "% de recharge en moins" };
   function mulberry32(a) {
     return function () {
       a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -3645,7 +3653,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function dungeonFloorsInit() {
     dg.fl = {
       floor: 1, rooms: null, start: 0, cur: 0,
-      items: { atk: 0, def: 0, hp: 0, as: 0, len: 0, loot: 0, spd: 0 },
+      items: { atk: 0, def: 0, hp: 0, as: 0, len: 0, loot: 0, spd: 0, cdR: 0 },
       itemCount: 0, mapOpen: false, locked: false,
       platforms: [], loot: null, chest: null, stairs: null, visited: {}, spawnGuard: 0, waves: [],
       comboSpots: null, comboChoice: null, comboChosen: false, hover: null, nagT: 0, miniBossDone: false, helpOpen: false
@@ -3758,7 +3766,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         '<div class="dg-pop-line">⚔️ Z — ' + esc(sz.name) + " (" + sz.cd + " s)</div>" +
         '<div class="dg-pop-line">👻 E — ' + esc(se.name) + " (" + se.cd + " s)</div>" +
         '<p class="dg-pop-desc">' + esc(cb.pitch) + "</p>" +
-        '<div class="dg-pop-spells"><div class="dg-pop-spell"><b>⚔️ Z — ' + esc(sz.name) + "</b><span>" + esc(sz.desc) + '</span></div><div class="dg-pop-spell"><b>👻 E — ' + esc(se.name) + "</b><span>" + esc(se.desc) + "</span></div></div>" +
+        '<div class="dg-pop-spells"><div class="dg-pop-spell"><b>⚔️ Z — ' + esc(sz.name) + "</b><span>" + esc(sz.desc) + '</span><span>⏳ Recharge : ' + sz.cd + ' s</span></div><div class="dg-pop-spell"><b>👻 E — ' + esc(se.name) + "</b><span>" + esc(se.desc) + '</span><span>⏳ Recharge : ' + se.cd + ' s</span></div></div>' +
         '<div class="dg-pop-line">⬇ Accroupis-toi ici pour choisir ce combo</div>';
     } else if (h.kind === "chest" && dg.fl.chest && dg.fl.chest.open) {
       x = dg.fl.chest.x;
@@ -4896,7 +4904,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (!sp) { showToast("\u26a0\ufe0f Aucun sort sur cette touche \u2014 apprends-en \u00e0 la boutique Magie et attribue-le dans le Stuff."); return; }
     if ((dg.spellCd[slot] || 0) > 0) return; /* recharge en cours (ne se remet PAS a zero entre les salles) */
     var tot = dungeonTotals();
-    dg.spellCd[slot] = sp.cd;
+    dg.spellCd[slot] = Math.max(1, Math.round(sp.cd * (1 - Math.min(50, tot.cdR || 0) / 100))); /* grimoires : recharge plus courte (plancher 1 s, plafond -50 %) */
     if (dg.tuto) dgTutoMark("sort");
     if (sp.id === "fureur") {
       dg.hasteT = 5;

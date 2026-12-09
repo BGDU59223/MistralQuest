@@ -74,9 +74,9 @@ describe("regress — constantes & regles de jeu", () => {
     assert.equal(T.xpNeeded(3), 260);
   });
 
-  it("boutique : 20 objets aux identifiants uniques (pommes et potions XP retirées : inutiles)", () => {
+  it("boutique : 23 objets aux identifiants uniques (pommes et potions XP retirées : inutiles)", () => {
     const ids = T.SHOP_ITEMS.map((i) => i.id);
-    assert.equal(T.SHOP_ITEMS.length, 20);
+    assert.equal(T.SHOP_ITEMS.length, 23);
     assert.equal(new Set(ids).size, ids.length);
     assert.ok(!ids.includes("pomme") && !ids.includes("potion"), "plus de consommables XP");
   });
@@ -94,13 +94,13 @@ describe("regress — constantes & regles de jeu", () => {
     const cons = T.SHOP_ITEMS.filter((i) => i.type === "consumable");
     assert.equal(cons.length, 0);
     const slots = new Set(T.SHOP_ITEMS.map((i) => i.slot));
-    for (const s of ["arme", "armure", "tete", "accessoire", "pieds"]) assert.ok(slots.has(s), "slot " + s + " représenté");
+    for (const s of ["arme", "armure", "tete", "accessoire", "pieds", "grimoire"]) assert.ok(slots.has(s), "slot " + s + " représenté");
   });
 
   it("boutique : chaque piece d'equipement a un slot valide et des stats de combat", () => {
-    const slots = ["arme", "armure", "tete", "accessoire", "pieds"];
+    const slots = ["arme", "armure", "tete", "accessoire", "pieds", "grimoire"];
     const gear = T.SHOP_ITEMS.filter((i) => i.type === "gear");
-    assert.equal(gear.length, 20);
+    assert.equal(gear.length, 23);
     for (const g of gear) {
       assert.ok(slots.includes(g.slot), "slot de " + g.id);
       assert.ok(T.DG_GEAR[g.id], "stats DG_GEAR de " + g.id);
@@ -421,5 +421,21 @@ describe("regress — boucles de jeu (XP, quetes, streaks)", () => {
     app.T.deleteLabel(l.id);
     assert.equal(app.T.state().labels.length, 0);
     assert.deepEqual(plain(t.labels), []);
+  });
+});
+
+describe("regress \u2014 grimoires (recharge des sorts reduite)", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); });
+  afterEach(() => closeApp(app));
+
+  it("3 pieces d'equipement : -5 %, -10 %, -20 % de recharge, en vente en boutique", () => {
+    const T = app.T;
+    assert.equal(T.DG_GEAR["grimoire"].cdR, 5);
+    assert.equal(T.DG_GEAR["grimoire-relie"].cdR, 10);
+    assert.equal(T.DG_GEAR["grimoire-ancien"].cdR, 20);
+    const grim = T.SHOP_ITEMS.filter((i) => i.slot === "grimoire");
+    assert.equal(grim.length, 3, "les 3 grimoires sont achetables");
+    assert.deepEqual([...grim.map((g) => g.cost).sort((a, b) => a - b)], [300, 800, 1500]);
   });
 });
