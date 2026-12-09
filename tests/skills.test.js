@@ -131,6 +131,7 @@ describe("skills — effets en run (mode Étages)", () => {
     let found = null;
     for (let g = 0; g < 30 && !found; g++) {
       T2.dungeonFloorsInit();
+      if (T2.dg().fl.tutoAsk) T2.dg().fl.tutoAsk = false; /* regen d'etage : on releve la question tuto (voir startFloors) */
       found = T2.dg().fl.rooms.find((r) => r.type === "fight");
     }
     T2.floorEnter(found.id, "L");
@@ -146,6 +147,7 @@ describe("skills — effets en run (mode Étages)", () => {
     let fight = d.fl.rooms.find((r) => r.type === "fight");
     for (let g = 0; g < 30 && !fight; g++) { /* un étage avec au moins une salle gardée (génération aléatoire) */
       T.dungeonFloorsInit();
+      if (T.dg().fl.tutoAsk) T.dg().fl.tutoAsk = false; /* regen d'etage : on releve la question tuto (voir startFloors) */
       fight = d.fl.rooms.find((r) => r.type === "fight");
     }
     T.floorEnter(fight.id, "L");

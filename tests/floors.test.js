@@ -47,6 +47,7 @@ describe("floors — génération d'étage (20 tirages)", () => {
     const T = app.T;
     for (let seed = 0; seed < 20; seed++) {
       T.dungeonFloorsInit();
+      if (T.dg().fl.tutoAsk) T.dg().fl.tutoAsk = false; /* regen d'etage : on releve la question tuto (voir startFloors) */
       const rooms = T.dg().fl.rooms;
       assert.equal(rooms.length, T.DG_FLOOR_ROOMS, "12 salles");
       const cells = new Set(rooms.map((r) => r.gx + "," + r.gy));
@@ -101,6 +102,7 @@ describe("floors — salle de départ et verrouillage des salles gardées", () =
     let fight = d.fl.rooms.find((r) => r.type === "fight");
     for (let g = 0; g < 30 && !fight; g++) { /* un étage peut n'avoir aucune salle gardée (culs-de-sac reconvertis) */
       T.dungeonFloorsInit();
+      if (T.dg().fl.tutoAsk) T.dg().fl.tutoAsk = false; /* regen d'etage : on releve la question tuto (voir startFloors) */
       fight = d.fl.rooms.find((r) => r.type === "fight");
     }
     T.floorEnter(fight.id, "L");
@@ -118,6 +120,7 @@ describe("floors — salle de départ et verrouillage des salles gardées", () =
     let fight = d.fl.rooms.find((r) => r.type === "fight" && r.conns.R);
     for (let g = 0; g < 30 && !fight; g++) { /* un étage avec une salle gardée à issue droite */
       T.dungeonFloorsInit();
+      if (T.dg().fl.tutoAsk) T.dg().fl.tutoAsk = false; /* regen d'etage : on releve la question tuto (voir startFloors) */
       fight = d.fl.rooms.find((r) => r.type === "fight" && r.conns.R);
     }
     assert.ok(fight, "l'étage généré a une salle gardée avec issue à droite");
@@ -471,6 +474,7 @@ describe("floors — retours de partie : salles purgées, PV en coups, contrôle
     let room = d.fl.rooms.find((r) => r.type === "fight");
     for (let g = 0; g < 30 && !room; g++) { /* un étage peut n'avoir aucune salle gardée (culs-de-sac reconvertis) */
       T.dungeonFloorsInit();
+      if (T.dg().fl.tutoAsk) T.dg().fl.tutoAsk = false; /* regen d'etage : on releve la question tuto (voir startFloors) */
       room = d.fl.rooms.find((r) => r.type === "fight");
     }
     T.floorEnter(room.id, "L");

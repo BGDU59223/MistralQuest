@@ -34,6 +34,7 @@ function fightRoom(app, d) {
     const r = d.fl.rooms.find((x) => x.type === "fight");
     if (r) return r;
     T.dungeonFloorsInit();
+    if (T.dg().fl.tutoAsk) T.dg().fl.tutoAsk = false; /* regen d'etage : on releve la question tuto (voir startFloors) */
   }
   throw new Error("aucune salle de combat apres 30 etages regeneres");
 }
@@ -102,6 +103,7 @@ describe("waves — vagues de monstres (mode Étages)", () => {
     const T = app.T, d = T.dg();
     for (let g = 0; g < 10; g++) {
       T.dungeonFloorsInit();
+      if (T.dg().fl.tutoAsk) T.dg().fl.tutoAsk = false; /* regen d'etage : on releve la question tuto (voir startFloors) */
       const ped = d.fl.rooms.find((r) => r.type === "ped");
       T.floorEnter(ped.id, "L");
       const total = d.entities.length + d.fl.waves.reduce((a, w) => a + w.length, 0);
