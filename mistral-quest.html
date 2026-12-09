@@ -4072,7 +4072,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var lo = dg.fl.locked ? 0.9 : 0.55, hi = dg.fl.locked ? 25.1 : 25.45;
     if (dg.rollT > 0) {
       dg.facing = dg.rollDir || 1;
-      dg.x = Math.min(hi, Math.max(lo, dg.x + dg.facing * 7.8 * dt)); /* roulade : 1/8 de salle + 20 % (~3,9 tuiles) */
+      dg.x = Math.min(hi, Math.max(lo, dg.x + dg.facing * (dg.onGround ? 7.8 : 9.36) * dt)); /* roulade au sol : 1/8 de salle + 20 % (~3,9 tuiles) ; dash aérien : +20 % plus rapide */
     } else if (dir) {
       dg.facing = dir;
       dg.x = Math.min(hi, Math.max(lo, dg.x + dir * tot.spd * dt));
@@ -4969,7 +4969,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function dungeonRoll() {
     if (!dg.active || dg.phase !== "fight" || dg.rollT > 0 || dg.rollCd > 0 || dg.chanT > 0) return;
-    dg.rollT = 0.5; dg.rollCd = 1; /* roulade : invincible 0,5 s, recharge 1 s (demande joueur), distance fixe 1/8 de salle (~3,25 tuiles) */
+    dg.rollT = dg.onGround ? 0.5 : 0.28; dg.rollCd = 1; /* roulade au sol : 0,5 s ; DASH AÉRIEN : 0,28 s (2/3 de la distance, +20 % de vitesse, ~2,6 tuiles) */
     dg.rollDir = dg.holdMoving || dg.keyMoving || dg.facing || 1; /* dash dans la direction en cours */
     if (dg.tuto) dgTutoMark("roule");
     dungeonRender();
