@@ -1601,7 +1601,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     } catch (eCw3) { dg.comboPick = true; renderAll(); }
   }
   function dungeonFloorsOpen() {
-    if (isAppMode()) { saveState(); dg.pendingMode = "floors"; state.view = "floors"; dungeonStart(); renderAll(); return; } /* app iPhone : pas de window.open (bloque en standalone) — la partie se lance dans la page */
+    if (isAppMode()) { saveState(); dg.pendingMode = "floors"; state.view = "floors"; dungeonStart(); return; } /* dungeonStart rend deja tout : un renderAll() ICI recreerait le viewport VIDE par-dessus la fenetre tuto */ /* app iPhone : pas de window.open (bloque en standalone) — la partie se lance dans la page */
     if (isCastleWin()) { if (!dg.active) { dg.pendingMode = "floors"; dungeonStart(); } renderCastle(); return; } /* étages : la partie démarre direct, le combo se choisit dans la 1re salle */
     if (dg.active) { state.view = "floors"; renderAll(); return; }
     try {
@@ -3603,6 +3603,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dungeonSetupRoom(1, "gold");
     }
     renderAll();
+    if (dg.mode === "floors") dungeonFloorsRender(); /* app : le viewport n'est rempli par AUCUN autre chemin au demarrage — la fenetre tuto doit etre visible avant le premier tick */
     if (dg.loop) clearInterval(dg.loop);
     dg.loop = setInterval(function () { dungeonTick(0.05); }, 50);
   }
@@ -4190,13 +4191,19 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     var hp = Math.max(1, atkBase * (hits - 1) + 1);
     var x = dungeonFloorSpawnX(idx, !!m.fly, side);
     var en = { t: type, x: x, hp: hp, maxHp: hp, dmg: m.dmg(fl), gold: m.gold(fl), spd: m.spd, cd: 0, hurt: 0, waitT: 0.7 };
+    if ((type === "slime" || type === "skeleton") && dg.fl.platforms && dg.fl.platforms.length) { /* les MARCHeurs (slime vert, squelette) peuvent apparaitre SUR une plateforme */
+      for (var psp = 0; psp < dg.fl.platforms.length; psp++) {
+        var pp = dg.fl.platforms[psp];
+        if (Math.random() < 0.45 && Math.abs(x - pp.x) <= pp.w / 2 - 0.3) { en.groundY = pp.y; break; }
+      }
+    }
     if (m.fly) en.flyY = 90 + Math.random() * 70; /* hauteur de vol (px au-dessus du sol) : un saut pour l'atteindre */
     dg.entities.push(en);
   }
   function spawnShadowDog(x) {
     /* Chien de l'ombre : 40 % des PV MAX du joueur (meme s'il est blesse), 70 % de ses degats ET 70 % de sa defense — les monstres adverses doivent pouvoir le tuer, mais il encaisse comme un vrai serviteur */
     var totD = dungeonTotals();
-    var hpD = Math.max(1, Math.round(dg.maxHp * 0.4));
+    var hpD = Math.max(1, Math.round(totD.maxHp * 0.4)); /* ATTENTION : dg.maxHp vaut toujours 0 (jamais assigne) — la vraie source est dungeonTotals().maxHp */
     dg.entities.push({ t: "chien", ally: true, summoned: true, hp: hpD, maxHp: hpD, dmg: Math.max(1, Math.round(totD.atk * 0.7)), def: Math.max(0, Math.round(totD.def * 0.7)), spd: 2.0, gold: 0, cd: 0, hurt: 0, waitT: 0.5, allyT: 0, x: Math.min(24.4, Math.max(0.8, x)) });
   }
   function dungeonFloorCleared() {
@@ -4251,7 +4258,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function dgStrikeVert(en) { /* verticalité : la lame ne frappe qu'à la bonne hauteur */
     var box = dgMonBox(en);
-    if (en.flyY != null) return Math.abs((en.flyY + box / 2) - (dg.y + 35)) < box / 2 + 50; /* volant : il faut monter le chercher */
+    var eH = en.flyY != null ? en.flyY : (en.groundY || 0); /* hauteur effective : volant OU pose sur une plateforme */
+    if (eH > 0) return Math.abs((eH + box / 2) - (dg.y + 35)) < box / 2 + 50; /* en hauteur : il faut monter le chercher */
     return dg.y < box + 10; /* au sol : sauter PAR-DESSUS fait rater la frappe */
   }
   function dgGardeTrigger() { /* Garde fantôme : après un dégât subi, invincibilité 5 s (une fois toutes les 25 s) */
@@ -4295,7 +4303,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function dungeonFloorsTick(dt) {
     if (!dg.active) return;
-    if (dg.fl.mapOpen || dg.fl.helpOpen || dg.fl.tutoAsk || dg.phase === "floorclear") { if (dg.fl.tutoAsk || dg.phase === "floorclear") dungeonRender(); return; } /* carte ouverte / écran d'étage : le temps est en pause */
+    if (dg.fl.mapOpen || dg.fl.helpOpen || dg.fl.tutoAsk || dg.phase === "floorclear") { if (dg.phase === "floorclear") dungeonRender(); return; } /* tutoAsk : PAS de re-render ici (20x/s = les clics sur les boutons sont perdus) — la fenetre est rendue une fois a l'ouverture */ /* carte ouverte / écran d'étage : le temps est en pause */
     var tot = dungeonTotals();
     var r = dg.fl.rooms[dg.fl.cur];
     dgFloorProcessDeaths();
@@ -4315,6 +4323,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dg.walkT += dt;
     }
     /* — gravité, plateformes (traversables par en dessous), trous — */
+    if (dg.rollT > 0 && !dg.onGround) { /* DASH AÉRIEN (saut puis roulade) : le héros glisse À HAUTEUR CONSTANTE, façon Hollow Knight — la gravité ne reprend qu'à la fin du dash */ } else {
     dg.vy -= 2600 * dt;
     if (!dg.jumpHeld && dg.vy > 380) dg.vy = 380; /* saut à hauteur variable : relâcher tôt coupe l'élan */
     var prevY = dg.y;
@@ -4335,6 +4344,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var overU = r.conns.U && !dg.fl.locked && !dgFloorComboWait() && Math.abs(dg.x - r.conns.U.hx) <= 1.1;
       if (!overU) { dg.y = 274; dg.vy = 0; } /* cogne le plafond */
     }
+    } /* fin gravité (suspendue pendant le dash aérien) */
     /* — timers & effets (mêmes règles que le mode linéaire) — */
     if (dg.strikeCd > 0) dg.strikeCd = Math.max(0, dg.strikeCd - dt);
     if (dg.rollCd > 0) dg.rollCd = Math.max(0, dg.rollCd - dt);
@@ -4381,9 +4391,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           if (allE !== en && !allE.ally && !allE.tpHide && allE.hp > 0) { var allD = Math.abs(allE.x - en.x); if (allD < allDist) { allDist = allD; allTgt = allE; } }
         }
         if (allTgt) {
-          if (en.flyY != null) { var allVY = allTgt.flyY != null ? allTgt.flyY : 0; en.flyY += (allVY - en.flyY) * Math.min(1, dt * 3); } /* serviteur volant (chauve-souris possedee) : il PIQUE vers sa cible au lieu de rester a la hauteur du kill */
+          if (en.flyY != null) { var allVY = allTgt.flyY != null ? allTgt.flyY : (allTgt.groundY || 0); en.flyY += (allVY - en.flyY) * Math.min(1, dt * 3); } /* serviteur volant (chauve-souris possedee) : il PIQUE vers sa cible au lieu de rester a la hauteur du kill */
           if (allDist * dgPxm() > 13) en.x = Math.min(23.8, Math.max(1, en.x + (allTgt.x > en.x ? 1 : -1) * en.spd * (dg.ombreT > 0 ? 2 : 1) * dt)); /* Mode de l'ombre : vitesse +100 % */
-          var allVert = en.flyY == null || Math.abs(en.flyY - (allTgt.flyY != null ? allTgt.flyY : 0)) < 40; /* volant : il faut etre a la bonne hauteur pour frapper */
+          var tgtH = allTgt.flyY != null ? allTgt.flyY : (allTgt.groundY || 0); var allVert = en.flyY != null ? Math.abs(en.flyY - tgtH) < 40 : tgtH < 40; /* volant : il faut etre a la bonne hauteur pour frapper */
           if (allDist * dgPxm() <= 16 && allVert && en.cd <= 0) { allTgt.hp -= Math.max(1, Math.round(dungeonTotals().atk * (dg.ombreT > 0 ? 1 : 0.7))); allTgt.hurt = 0.18; en.cd = 1 / (1 + dungeonTotals().as / 100); soundHit(); } /* 70 % des degats du joueur (100 % en Mode de l'ombre), AU RYTHME de sa vitesse d'attaque */
         }
         continue;
@@ -4549,8 +4559,19 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         }
       }
       /* attaque au contact : horizontal ET vertical (on peut sauter par-dessus un monstre) */
-      var vOverlap = en.flyY != null
-        ? Math.abs((en.flyY + dgMonBox(en) / 2) - (dg.y + 35)) < dgMonBox(en) / 2 + 30
+      if (en.groundY != null && en.groundY > 0) { /* monstre pose sur une plateforme : des qu'il n'est plus au-dessus d'elle, il TOMBE (gravite puis atterrissage au sol) */
+        var supP = null;
+        for (var psu = 0; psu < dg.fl.platforms.length; psu++) { var pf = dg.fl.platforms[psu]; if (Math.abs(en.x - pf.x) <= pf.w / 2 - 0.2 && Math.abs(pf.y - en.groundY) < 2) { supP = pf; break; } }
+        if (supP) en.mvy = 0;
+        else {
+          en.mvy = (en.mvy || 0) - 2600 * dt;
+          en.groundY += en.mvy * dt;
+          if (en.groundY <= 0) { en.groundY = null; en.mvy = 0; }
+        }
+      }
+      var eHv = en.flyY != null ? en.flyY : (en.groundY || 0);
+      var vOverlap = eHv > 0
+        ? Math.abs((eHv + dgMonBox(en) / 2) - (dg.y + 35)) < dgMonBox(en) / 2 + 30
         : dg.y < dgMonBox(en) - 6;
       /* riposte : les monstres frappent AUSSI les serviteurs au contact (le Chien de l'ombre n'est pas immortel face a eux) */
       var aTgt2 = null;
@@ -4631,7 +4652,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var atkT = Math.max(1, Math.round(tot.atk * (th.pct || 0.6)));
       for (var te = dg.entities.length - 1; te >= 0; te--) {
         var te2 = dg.entities[te];
-        var thC = (th.y || 0) + 30, enC = te2.flyY != null ? te2.flyY + dgMonBox(te2) / 2 : dgMonBox(te2) / 2;
+        var thC = (th.y || 0) + 30, enC = te2.flyY != null ? te2.flyY + dgMonBox(te2) / 2 : dgMonBox(te2) / 2 + (te2.groundY || 0);
         if (te2.hp > 0 && !te2.ally && th.hitmap.indexOf(te2) === -1 && Math.abs(th.x - te2.x) * dgPxm() < dgMonBox(te2) / 2 + 2 && Math.abs(thC - enC) < dgMonBox(te2) / 2 + 26) { /* la lame vole À LA HAUTEUR du héros */
           th.hitmap.push(te2);
           te2.hp -= atkT;
@@ -4828,7 +4849,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       var en2 = dg.entities[i2];
       var mon2 = DG_MONS[en2.t];
       var bar2 = en2.hp < en2.maxHp ? '<div class="dg-ebar"><i style="width:' + Math.max(0, Math.round(en2.hp / en2.maxHp * 100)) + '%"></i></div>' : "";
-      var ebot2 = (mon2 && mon2.fly) ? 46 + (en2.flyY || 0) : 44 + (en2.z || 0); /* sauteurs et géant : z = hauteur du rebond */
+      var ebot2 = (mon2 && mon2.fly) ? 46 + (en2.flyY || 0) : 44 + (en2.z || 0) + (en2.groundY || 0); /* sauteurs et géant : z = hauteur du rebond */
       if (en2.tpHide && (en2.bsT || 0) > 0.35) continue; /* TÉLÉPORTATION : le boss n'est pas encore matérialisé */
       var mbWind2 = en2.t === "miniboss" && en2.mbState === "wind" && Math.floor((en2.mbT || 0) * 12) % 2 === 0; /* il CLIGNOTE jusqu'à sa charge */
       var slFocus2 = en2.t === "slime" && (en2.focusT || 0) > 0 && Math.floor((en2.focusT || 0) * 8) % 2 === 0; /* Slime vert : clignote pendant sa CONCENTRATION */
@@ -5104,7 +5125,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         var hitOK;
         if (dg.mode === "floors" && dg.upHeld) {
           /* coup vers le HAUT (↑) : la lame pique au-dessus du héros pour attraper les volants */
-          var cyU = en.flyY != null ? en.flyY + H / 2 : H / 2;
+          var cyU = en.flyY != null ? en.flyY + H / 2 : H / 2 + (en.groundY || 0);
           hitOK = cyU > dg.y + 30 && cyU < dg.y + 150 && Math.abs(en.x - dg.x) * pxm < H + 30; /* portée verticale limitée : pas de frappe à très haute altitude */
         } else {
           hitOK = vOK && relF + H > DG_SWORD_BACK - DG_STRIKE_BACK && relF - H < reach + DG_STRIKE_GRACE;
@@ -5320,9 +5341,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           if (allE !== en && !allE.ally && allE.hp > 0) { var allD = Math.abs(allE.x - en.x); if (allD < allDist) { allDist = allD; allTgt = allE; } }
         }
         if (allTgt) {
-          if (en.flyY != null) { var allVY = allTgt.flyY != null ? allTgt.flyY : 0; en.flyY += (allVY - en.flyY) * Math.min(1, dt * 3); } /* serviteur volant (chauve-souris possedee) : il PIQUE vers sa cible au lieu de rester a la hauteur du kill */
+          if (en.flyY != null) { var allVY = allTgt.flyY != null ? allTgt.flyY : (allTgt.groundY || 0); en.flyY += (allVY - en.flyY) * Math.min(1, dt * 3); } /* serviteur volant (chauve-souris possedee) : il PIQUE vers sa cible au lieu de rester a la hauteur du kill */
           if (allDist * dgPxm() > 13) en.x = Math.min(23.8, Math.max(1, en.x + (allTgt.x > en.x ? 1 : -1) * en.spd * (dg.ombreT > 0 ? 2 : 1) * dt)); /* Mode de l'ombre : vitesse +100 % */
-          var allVert = en.flyY == null || Math.abs(en.flyY - (allTgt.flyY != null ? allTgt.flyY : 0)) < 40; /* volant : il faut etre a la bonne hauteur pour frapper */
+          var tgtH = allTgt.flyY != null ? allTgt.flyY : (allTgt.groundY || 0); var allVert = en.flyY != null ? Math.abs(en.flyY - tgtH) < 40 : tgtH < 40; /* volant : il faut etre a la bonne hauteur pour frapper */
           if (allDist * dgPxm() <= 16 && allVert && en.cd <= 0) { allTgt.hp -= Math.max(1, Math.round(dungeonTotals().atk * (dg.ombreT > 0 ? 1 : 0.7))); allTgt.hurt = 0.18; en.cd = 1 / (1 + dungeonTotals().as / 100); soundHit(); } /* 70 % des degats du joueur (100 % en Mode de l'ombre), AU RYTHME de sa vitesse d'attaque */
         }
         continue;

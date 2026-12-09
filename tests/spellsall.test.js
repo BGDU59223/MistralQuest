@@ -191,7 +191,7 @@ describe("spellsall — lancement des sorts Z/E (combos actifs/passifs)", () => 
     assert.equal(d.entities[1].t, "chien", "un chien spectral surgit a ses cotes");
     assert.equal(d.entities[1].ally, true);
     const tot = app.T.dungeonTotals();
-    assert.equal(d.entities[1].hp, Math.max(1, Math.round(d.maxHp * 0.7)), "chien : 70 % des PV max du joueur");
+    assert.equal(d.entities[1].hp, Math.max(1, Math.round(tot.maxHp * 0.4)), "chien : 40 % des PV MAX du joueur (dungeonTotals fait foi)");
     assert.equal(d.entities[1].dmg, Math.max(1, Math.round(tot.atk * 0.7)), "chien : 70 % des degats du joueur");
     assert.equal(d.servT, 0, "la fenetre est consume");
   });

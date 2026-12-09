@@ -545,3 +545,22 @@ describe("app — sort lancé au RELÂCHEMENT + croix d'annulation", () => {
     assert.ok(!current.doc.getElementById("dg-ab-cancel"));
   });
 });
+
+describe("app — la fenêtre tuto opt-in s'affiche dans le flux réel de l'app et les boutons répondent", () => {
+  it("dungeonFloorsOpen (?app=1) rend la question immédiatement ; un clic sur Oui lance le tuto et mémorise la réponse", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: { ...heroSave(), dgTuto: true, dgTutoAsked: undefined, dgTutoYes: undefined } });
+    current.T.dungeonFloorsOpen();
+    const vp = current.doc.getElementById("dg-viewport");
+    assert.ok(vp.innerHTML.includes("veux-tu de l’aide"), "la question doit être rendue dès le lancement (l'app ne remplit le viewport par aucun autre chemin)");
+    const yes = current.doc.querySelector('[data-action="dg-tuto-yes"]');
+    const no = current.doc.querySelector('[data-action="dg-tuto-no"]');
+    assert.ok(yes && no, "les deux boutons doivent être présents et cliquables");
+    yes.dispatchEvent(new current.win.MouseEvent("click", { bubbles: true, cancelable: true }));
+    const d = current.T.dg();
+    assert.equal(d.fl.tutoAsk, false, "la fenêtre se ferme");
+    assert.ok(d.tuto, "le tuto démarre après acceptation");
+    assert.equal(current.T.state().dgTutoAsked, true, "réponse mémorisée (plus jamais de question)");
+    assert.equal(current.T.state().dgTutoYes, true);
+    current.T.dgAbHidePop();
+  });
+});
