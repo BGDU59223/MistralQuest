@@ -27,7 +27,9 @@ const PROBE = `
     devTestLaunch: devTestLaunch,
     COMBOS: COMBOS,
     dgAbLongPress: dgAbLongPress,
-    dgAbHidePop: dgAbHidePop
+    dgAbHidePop: dgAbHidePop,
+    cqActiveSlot: function () { return cqActiveSlot; },
+    SLOT_KEY: SLOT_KEY
   };
 `;
 const INIT_MARK = "if (isTimerWin()) { initTimerWindow(); return; }";
@@ -562,5 +564,119 @@ describe("app — la fenêtre tuto opt-in s'affiche dans le flux réel de l'app 
     assert.equal(current.T.state().dgTutoAsked, true, "réponse mémorisée (plus jamais de question)");
     assert.equal(current.T.state().dgTutoYes, true);
     current.T.dgAbHidePop();
+  });
+});
+
+describe("app \u2014 s\u00e9lection de partie (2 emplacements de sauvegarde)", () => {
+  function click(el) {
+    el.dispatchEvent(new current.win.MouseEvent("click", { bubbles: true, cancelable: true }));
+  }
+
+  it("Lancer le jeu ouvre S\u00c9LECTIONNER LA PARTIE avec la Partie 1 intouchable et la Partie 2 supprimable", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: { ...heroSave(), level: 7, gold: 300 } });
+    const start = current.doc.querySelector('[data-action="cq-slots"]');
+    assert.ok(start, "le bouton LANCER LE JEU existe sur l'\u00e9cran-titre");
+    click(start);
+    assert.equal(current.T.state().view, "slots");
+    const html = current.doc.body.innerHTML;
+    assert.ok(html.includes("S\u00c9LECTIONNER LA"), "titre de l'\u00e9cran");
+    const s1 = current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s1"]');
+    const s2 = current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s2"]');
+    assert.ok(s1 && s2, "les deux cartes de partie sont pr\u00e9sentes");
+    assert.ok(!s1.hasAttribute("data-cq-hold"), "la Partie 1 n'est PAS supprimable (pas d'appui long)");
+    assert.ok(s2.hasAttribute("data-cq-hold"), "la Partie 2 r\u00e9pond \u00e0 l'appui long");
+    assert.ok(s1.textContent.includes("jamais supprim\u00e9e"), "la Partie 1 est annonc\u00e9e intouchable");
+    assert.ok(s2.textContent.includes("Nouvelle partie"), "la Partie 2 sans sauvegarde propose une nouvelle partie");
+  });
+
+  it("choisir la Partie 2 charge un \u00e9tat NEUF sans toucher \u00e0 la sauvegarde de la Partie 1", () => {
+    const hero = { ...heroSave(), level: 7, gold: 300 };
+    current = loadApp({ url: "http://localhost/?app=1", save: hero });
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    click(current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s2"]'));
+    assert.equal(current.T.cqActiveSlot(), "s2", "l'emplacement actif bascule sur la Partie 2");
+    assert.equal(current.win.localStorage.getItem(current.T.SLOT_KEY), "s2", "l'emplacement est m\u00e9moris\u00e9");
+    assert.equal(current.T.state().level, 1, "la Partie 2 d\u00e9marre avec une progression neuve");
+    const kept = JSON.parse(current.win.localStorage.getItem(SAVE_KEY));
+    assert.equal(kept.level, 7, "niveau de la Partie 1 intact");
+    assert.equal(kept.gold, 300, "or de la Partie 1 intact");
+    assert.equal(kept.hero.name, "Testeur", "h\u00e9ros de la Partie 1 intact");
+    assert.ok(current.win.localStorage.getItem(SAVE_KEY + "-s2"), "la Partie 2 a son propre fichier de sauvegarde");
+    assert.equal(current.T.state().view, "gamemenu", "on arrive au menu de jeu");
+  });
+
+  it("revenir sur la Partie 1 restaure la progression d'origine (et pr\u00e9serve celle de la Partie 2)", () => {
+    const hero = { ...heroSave(), level: 7, gold: 300 };
+    current = loadApp({ url: "http://localhost/?app=1", save: hero });
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    click(current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s2"]'));
+    current.T.state().level = 3;
+    current.T.state().gold = 99;
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    click(current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s1"]'));
+    assert.equal(current.T.cqActiveSlot(), "s1");
+    assert.equal(current.T.state().level, 7, "la progression de la Partie 1 est restaur\u00e9e");
+    assert.equal(current.T.state().gold, 300);
+    const s2 = JSON.parse(current.win.localStorage.getItem(SAVE_KEY + "-s2"));
+    assert.equal(s2.level, 3, "la progression de la Partie 2 reste dans SON emplacement");
+    const kept = JSON.parse(current.win.localStorage.getItem(SAVE_KEY));
+    assert.equal(kept.level, 7, "la Partie 1 reste intacte sur disque");
+    assert.equal(kept.gold, 300);
+  });
+
+  it("un appui long (550 ms) sur la Partie 2 r\u00e9v\u00e8le Supprimer ; un simple tap le masque", async () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    const card = current.doc.querySelector('[data-cq-hold]');
+    card.dispatchEvent(new current.win.MouseEvent("mousedown", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 620));
+    assert.ok(card.classList.contains("cq-hold-on"), "l'appui long ajoute la classe de suppression");
+    const del = card.querySelector('[data-action="cq-slot-delete"]');
+    assert.ok(del, "le bouton Supprimer appara\u00eet");
+    card.dispatchEvent(new current.win.MouseEvent("mouseup", { bubbles: true }));
+    click(card);
+    assert.ok(!card.classList.contains("cq-hold-on"), "un tap simple masque le bouton sans supprimer");
+    assert.ok(current.win.localStorage.getItem(SAVE_KEY), "rien n'a \u00e9t\u00e9 supprim\u00e9");
+  });
+
+  it("Supprimer avec confirmation retire UNIQUEMENT la sauvegarde de la Partie 2 et ram\u00e8ne sur la Partie 1", async () => {
+    const hero = { ...heroSave(), level: 7, gold: 300 };
+    current = loadApp({ url: "http://localhost/?app=1", save: hero });
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    click(current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s2"]'));
+    let confirmMsg = null;
+    current.win.confirm = (m) => { confirmMsg = m; return true; };
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    const card = current.doc.querySelector('[data-cq-hold]');
+    card.classList.add("cq-hold-on");
+    click(card.querySelector('[data-action="cq-slot-delete"]'));
+    assert.equal(confirmMsg, "\u00cates-vous s\u00fbr de vouloir supprimer ? Vous allez perdre toutes les sauvegardes de cette partie.", "le texte de confirmation exact");
+    assert.equal(current.win.localStorage.getItem(SAVE_KEY + "-s2"), null, "la sauvegarde de la Partie 2 est effac\u00e9e");
+    assert.ok(current.win.localStorage.getItem(SAVE_KEY), "la sauvegarde de la Partie 1 est intacte");
+    assert.equal(current.T.cqActiveSlot(), "s1", "on est ramen\u00e9 sur la Partie 1");
+    assert.equal(current.T.state().level, 7, "l'\u00e9tat charg\u00e9 est bien celui de la Partie 1");
+    assert.equal(current.T.state().view, "slots", "on reste sur l'\u00e9cran de s\u00e9lection");
+  });
+
+  it("annuler la confirmation ne supprime rien", () => {
+    const hero = { ...heroSave(), level: 7, gold: 300 };
+    current = loadApp({ url: "http://localhost/?app=1", save: hero });
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    click(current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s2"]'));
+    current.win.confirm = () => false;
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    const card = current.doc.querySelector('[data-cq-hold]');
+    card.classList.add("cq-hold-on");
+    click(card.querySelector('[data-action="cq-slot-delete"]'));
+    assert.ok(current.win.localStorage.getItem(SAVE_KEY + "-s2"), "la Partie 2 existe toujours");
+    assert.equal(current.T.cqActiveSlot(), "s2");
   });
 });

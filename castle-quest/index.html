@@ -739,6 +739,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .cq-menu-title2 em { font-style: normal; color: #e8e3d0; }
   .cq-menu-sub { color: var(--muted); font-size: 13px; margin: 0; }
   .cq-menu-start { font-size: 15px; padding: 15px 36px; }
+  .cq-slots { display: flex; flex-direction: column; gap: 14px; width: min(92vw, 430px); margin: 0 auto; }
+  .cq-slot-card { position: relative; text-align: left; background: rgba(255,255,255,.04); border: 2px solid var(--accent); border-radius: 14px; padding: 16px 18px; color: #e8e3d0; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.5); font: inherit; }
+  .cq-slot-card.cq-hold-on { border-color: var(--danger); box-shadow: 0 4px 0 rgba(120,20,10,.6); }
+  .cq-slot-name { font-family: "Press Start 2P", monospace; font-size: 12px; color: var(--accent); display: block; margin-bottom: 6px; }
+  .cq-slot-sub { font-size: 12px; color: var(--muted); display: block; }
+  .cq-slot-del { display: none; margin-top: 12px; }
+  .cq-hold-on .cq-slot-del { display: inline-block; }
   .cq-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(150px, 250px)); gap: 14px; }
   .cq-menu-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; background: rgba(255,255,255,.04); border: 2px solid #000; border-radius: 14px; padding: 18px 12px; color: #e8e3d0; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.5); font: inherit; }
   .cq-menu-tile:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.5); }
@@ -785,6 +792,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
 (function () {
   "use strict";
   var SAVE_KEY = "castle-quest-save-v1";
+  /* --- EMPLACEMENTS DE SAUVEGARDE (app) : s1 = ta partie en cours (JAMAIS touchee ni supprimable),
+     s2 = partie de test a progression neuve, supprimable par appui long. L'emplacement actif est
+     memorise dans localStorage (SLOT_KEY) ; la partie taches/chrono reste TOUJOURS sur SAVE_KEY. --- */
+  var SLOT_KEY = "castle-quest-slot";
+  var cqActiveSlot = "s1";
+  try { if (localStorage.getItem(SLOT_KEY) === "s2") cqActiveSlot = "s2"; } catch (eS0) {}
+  function saveKey() { return cqActiveSlot === "s2" ? SAVE_KEY + "-s2" : SAVE_KEY; }
   var SUBTASK_REWARD = { xp: 18, gold: 2 };
   var COIN = "🪙";
   var DIFFS = {
@@ -1151,13 +1165,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function loadState() {
     try {
-      var raw = localStorage.getItem(SAVE_KEY);
+      var raw = localStorage.getItem(saveKey());
       if (raw) return migrate(JSON.parse(raw));
     } catch (e) {}
     return migrate(null);
   }
   function saveState() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem(saveKey(), JSON.stringify(state)); } catch (e) {}
   }
   var state = loadState();
   /* Remise a zero ONE-SHOT de la progression du Chateau (demande joueur) : combo de base escargot seul debloque,
@@ -2560,7 +2574,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<div class="cq-menu-logo">' + spriteHTML(CASTLE_LOGO, "7px", CASTLE_PAL) + "</div>" +
       '<h1 class="cq-menu-title">CASTLE <em>QUEST</em></h1>' +
       '<p class="cq-menu-sub">Le donjon t’attend, héros.</p>' +
-      '<button class="btn btn-big btn-accent cq-menu-start" data-action="cq-gamemenu">▶ LANCER LE JEU</button>' +
+      '<button class="btn btn-big btn-accent cq-menu-start" data-action="cq-slots">▶ LANCER LE JEU</button>' +
       "</div>";
   }
   function appGameMenuHTML() { /* menu principal : les 5 modes de l'app */
@@ -2574,6 +2588,34 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="skills"><span class="cq-menu-icon">🧠</span><span class="cq-menu-name">Compétences</span><span class="cq-menu-sub2">Slots de héros</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="dghelp"><span class="cq-menu-icon">❓</span><span class="cq-menu-name">Sorts & combos</span><span class="cq-menu-sub2">Aide du jeu</span></button>' +
       '<button class="cq-menu-tile" data-action="switch-tab" data-view="devtest"><span class="cq-menu-icon">🧪</span><span class="cq-menu-name">Labo</span><span class="cq-menu-sub2">Test boss / mini-boss</span></button>' +
+      "</div></div>";
+  }
+  function cqSlot2Info() { /* etat de la partie 2 : inexistante = nouvelle partie */
+    try {
+      var raw2 = JSON.parse(localStorage.getItem(SAVE_KEY + "-s2") || "null");
+      if (raw2) return { exists: true, level: raw2.level || 1, gold: raw2.gold || 0, floor: (raw2.dungeon && raw2.dungeon.best) || 0 };
+    } catch (eS1) {}
+    return { exists: false };
+  }
+  function appSlotsHTML() { /* SELECTION DE PARTIE : emplacement 1 = partie en cours (intouchable), emplacement 2 = partie test (appui long = supprimer) */
+    var i2 = cqSlot2Info();
+    return '<div class="cq-menu-screen">' +
+      '<button class="btn cq-menu-back" data-action="cq-menu-back" title="Retour à l’écran-titre">◀</button>' +
+      '<h2 class="cq-menu-title2">SÉLECTIONNER LA <em>PARTIE</em></h2>' +
+      '<div class="cq-slots">' +
+      '<button class="cq-slot-card" data-action="cq-slot-pick" data-slot="s1">' +
+      '<span class="cq-slot-name">💾 Partie 1</span>' +
+      '<span class="cq-slot-sub">Ta partie en cours — niveau ' + (state.level || 1) + ", 🪙 " + (state.gold || 0) + '</span>' +
+      '<span class="cq-slot-sub">Sauvegarde principale, jamais supprimée</span>' +
+      "</button>" +
+      '<div class="cq-slot-card" data-action="cq-slot-pick" data-slot="s2" data-cq-hold="1">' +
+      '<span class="cq-slot-name">💾 Partie 2</span>' +
+      (i2.exists
+        ? '<span class="cq-slot-sub">Partie test en cours — niveau ' + i2.level + ", 🪙 " + i2.gold + ", 🧭 record " + i2.floor + " salle(s)</span>"
+        : '<span class="cq-slot-sub">Nouvelle partie — progression remise à zéro pour tester la difficulté</span>') +
+      '<span class="cq-slot-sub">Reste appuyé pour supprimer cette partie</span>' +
+      '<span class="cq-slot-del"><button class="btn btn-danger" data-action="cq-slot-delete">🗑️ Supprimer</button></span>' +
+      "</div>" +
       "</div></div>";
   }
   function appEndScreenHTML() { /* app : le GRAND ecran de resume (tete du heros, barre d'XP animee, salles, or) s'affiche DANS la page avant de revenir au menu */
@@ -2657,6 +2699,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function viewHTML() {
     if (isAppMode() && dg.endScreen && !dg.active) return appEndScreenHTML();
     if (state.view === "menu") return appMenuHTML();
+    if (state.view === "slots") return appSlotsHTML();
     if (state.view === "gamemenu") return appGameMenuHTML();
     if (state.view === "dungeon") return dungeonView();
     if (state.view === "floors") return dg.active ? dungeonRunHTML() : dungeonFloorsHome();
@@ -5708,6 +5751,21 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       res +
       "</div>";
   }
+  var cqHoldTimer = null, cqHoldEl = null;
+  function cqHoldStart(e) { /* appui long sur la Partie 2 : revele le bouton Supprimer */
+    var t = e.target && e.target.closest ? e.target.closest("[data-cq-hold]") : null;
+    if (!t) return;
+    cqHoldEl = t;
+    cqHoldTimer = setTimeout(function () { if (cqHoldEl) cqHoldEl.classList.add("cq-hold-on"); if (navigator.vibrate) { try { navigator.vibrate(40); } catch (eV) {} } }, 550);
+  }
+  function cqHoldCancel() { if (cqHoldTimer) { clearTimeout(cqHoldTimer); cqHoldTimer = null; } cqHoldEl = null; }
+  document.addEventListener("touchstart", cqHoldStart, { passive: true });
+  document.addEventListener("touchmove", cqHoldCancel, { passive: true });
+  document.addEventListener("touchend", cqHoldCancel, { passive: true });
+  document.addEventListener("touchcancel", cqHoldCancel, { passive: true });
+  document.addEventListener("mousedown", cqHoldStart);
+  document.addEventListener("mouseup", cqHoldCancel);
+  document.addEventListener("mouseleave", cqHoldCancel);
   document.addEventListener("keydown", function (e) {
     if (isTimerWin() || !dg.active) return;
     var tag = ((e.target && e.target.tagName) || "").toLowerCase();
@@ -5903,8 +5961,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     document.getElementById("main").innerHTML = viewHTML();
     if (isAppMode()) {
       document.body.classList.toggle("dg-run", !!dg.active); /* en run : topbar/tabs masques, arene plein ecran */
-      document.body.classList.toggle("cq-menu", state.view === "menu" || state.view === "gamemenu" || state.view === "dghelp"); /* ecrans de menu */
-      document.body.classList.toggle("cq-sub", !dg.active && !dg.endScreen && state.view !== "menu" && state.view !== "gamemenu"); /* sous-ecrans : bouton ◀ Menu visible */
+      document.body.classList.toggle("cq-menu", state.view === "menu" || state.view === "slots" || state.view === "gamemenu" || state.view === "dghelp"); /* ecrans de menu */
+      document.body.classList.toggle("cq-sub", !dg.active && !dg.endScreen && state.view !== "menu" && state.view !== "slots" && state.view !== "gamemenu"); /* sous-ecrans : bouton ◀ Menu visible */
     }
     document.getElementById("hud-level").textContent = "⭐ Niveau " + state.level;
     document.getElementById("hud-gold").textContent = "🪙 " + state.gold;
@@ -5952,6 +6010,26 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "cq-stuff-slot") { var eqSlot = state.equipment[el.getAttribute("data-slot")]; if (eqSlot) { appStuffSel = eqSlot; renderAll(); } return; }
       if (act === "cq-floors") { dungeonFloorsOpen(); return; } /* tuile/onglet Étages : la partie démarre DIRECTEMENT */
       if (act === "cq-menu-back") { state.view = "menu"; saveState(); renderAll(); return; }
+      if (act === "cq-slots") { state.view = "slots"; saveState(); renderAll(); return; }
+      if (act === "cq-slot-pick") {
+        if (el.classList && el.classList.contains("cq-hold-on")) { el.classList.remove("cq-hold-on"); return; } /* l'appui long a revele Supprimer : un tap cache juste le bouton */
+        var pkSlot = el.getAttribute("data-slot") === "s2" ? "s2" : "s1";
+        if (pkSlot !== cqActiveSlot) {
+          try { localStorage.setItem(saveKey(), JSON.stringify(state)); } catch (ePk) {} /* la partie en cours est ecrite dans SON emplacement avant de changer */
+          cqActiveSlot = pkSlot;
+          try { localStorage.setItem(SLOT_KEY, pkSlot); } catch (ePk2) {}
+          state = loadState();
+        }
+        state.view = "gamemenu"; saveState(); renderAll(); return;
+      }
+      if (act === "cq-slot-delete") {
+        if (confirm("Êtes-vous sûr de vouloir supprimer ? Vous allez perdre toutes les sauvegardes de cette partie.")) {
+          try { localStorage.removeItem(SAVE_KEY + "-s2"); } catch (eDl) {}
+          if (cqActiveSlot === "s2") { cqActiveSlot = "s1"; try { localStorage.setItem(SLOT_KEY, "s1"); } catch (eDl2) {} state = loadState(); }
+          state.view = "slots"; saveState(); renderAll();
+        }
+        return;
+      }
       if (act === "switch-tab") {
         var nv = el.getAttribute("data-view");
         if (nv === "recurring") { nv = "board"; state.boardMode = "secondaire"; }
@@ -6341,7 +6419,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       }
       if (act === "reset") {
         if (confirm("Recommencer une nouvelle vie de héros ? Tout sera perdu (quêtes, niveau, butin).")) {
-          try { localStorage.removeItem(SAVE_KEY); } catch (err) {}
+          try { localStorage.removeItem(saveKey()); } catch (err) {}
           state = migrate(null);
           drafts = { title: "", due: "", steps: "", diff: "facile", labels: [] };
           recDraft = { id: null, title: "", description: "", recurrence: "weekly", startDate: todayKey(), steps: "", labels: [], recCompleted: false };
