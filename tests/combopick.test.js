@@ -18,6 +18,7 @@ function startFloors(app) {
   T.dungeonFloorsStart();
   const d = T.dg();
   if (d.loop) { app.win.clearInterval(d.loop); d.loop = null; }
+  if (d.fl && d.fl.tutoAsk) d.fl.tutoAsk = false; /* les suites testent le jeu, pas la fenetre tuto (voir confort.test.js) */
   return d;
 }
 
@@ -66,6 +67,7 @@ describe("combopick — le combo se choisit dans la 1re salle", () => {
     let start = d.fl.rooms[d.fl.cur];
     for (let g = 0; g < 30 && !start.conns.L && !start.conns.R; g++) { /* un étage avec une issue latérale au départ */
       T.dungeonFloorsInit();
+      if (T.dg().fl.tutoAsk) T.dg().fl.tutoAsk = false; /* regen d'etage : on releve la question tuto (voir startFloors) */
       start = d.fl.rooms[d.fl.cur];
     }
     assert.ok(start.conns.L || start.conns.R, "la salle de départ a une issue latérale");
@@ -112,6 +114,7 @@ describe("combopick — le combo se choisit dans la 1re salle", () => {
     let start = d.fl.rooms[d.fl.cur];
     for (let g = 0; g < 30 && !start.conns.L && !start.conns.R; g++) { /* un étage avec une issue latérale au départ */
       T.dungeonFloorsInit();
+      if (T.dg().fl.tutoAsk) T.dg().fl.tutoAsk = false; /* regen d'etage : on releve la question tuto (voir startFloors) */
       start = d.fl.rooms[d.fl.cur];
     }
     T.dgFloorChooseCombo(d.fl.comboSpots[0].id);

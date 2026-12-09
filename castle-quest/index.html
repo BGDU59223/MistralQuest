@@ -622,6 +622,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-ab-pop b { display: block; color: var(--accent); font-size: 12px; margin-bottom: 4px; }
   .dg-ab-pop span { display: block; font-size: 11px; line-height: 1.4; }
   .dg-ab-pop small { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+  .dg-ab-cancel { position: fixed; z-index: 80; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 12px; width: 46px; height: 46px; border-radius: 50%;
+    border: 2px solid rgba(255,64,44,.85); background: rgba(255,64,44,.16); color: rgba(255,64,44,.95); display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: bold; pointer-events: none; animation: dg-res-pop .15s ease-out; }
   .dg-end-combos { animation: dg-combo-pulse 1.2s ease-in-out infinite; }
   @keyframes dg-combo-pulse { 50% { text-shadow: 0 0 12px rgba(255,215,94,.9); } }
   .dg-crouch .pixel-sprite { transform: scaleY(.55); transform-origin: bottom; }
@@ -1832,7 +1835,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     araignee: { id: "araignee", name: "Araign\u00e9e venimeuse", icon: "\uD83D\uDD77\uFE0F", z: "assass", e: "poison", pitch: "Un assassinat-finisher qui revient toutes les 2 s, et un poison qui ronge 5 % de la vie max des touch\u00e9s." },
     rhino: { id: "rhino", name: "Rhinoc\u00e9ros blind\u00e9", icon: "\uD83E\uDD8F", z: "charge", e: "peau", pitch: "Coup charg\u00e9 massif toutes les 3 s, et peau de pierre : tu encaisses moiti\u00e9 moins de d\u00e9g\u00e2ts." },
     mante: { id: "mante", name: "Mante religieuse", icon: "\uD83E\uDD77", z: "double", e: "aimant", pitch: "Deux lames IDENTIQUES frappent des deux c\u00f4t\u00e9s \u00e0 la fois, et l\u2019aimant entasse les ennemis dessus sans qu\u2019ils te touchent." },
-    chien: { id: "chien", name: "Chien de l\u2019ombre", icon: "\uD83D\uDC15", z: "serviteur", e: "meute", pitch: "Serviteur de l\u2019ombre (15 s) : tue un ennemi en 5 s et il rena\u00eet \u00e0 ton service avec un Chien spectral (70 % de tes PV et d\u00e9g\u00e2ts). Mode de l\u2019ombre (30 s) : ils se d\u00e9doublent, filent deux fois plus vite et frappent \u00e0 100 % pendant 5 s." },
+    chien: { id: "chien", name: "Chien de l\u2019ombre", icon: "\uD83D\uDC15", z: "serviteur", e: "meute", pitch: "Serviteur de l\u2019ombre (15 s) : tue un ennemi en 5 s et il rena\u00eet \u00e0 ton service avec un Chien spectral (40 % de tes PV MAX et 70 % de tes d\u00e9g\u00e2ts). Mode de l\u2019ombre (30 s) : ils se d\u00e9doublent, filent deux fois plus vite et frappent \u00e0 100 % pendant 5 s." },
     pingouin: { id: "pingouin", name: "Pingouin glaciaire", icon: "\uD83D\uDC27", z: "glace", e: "patinoire", pitch: "Un gla\u00e7on stoppe net le premier ennemi, puis le sol g\u00e8le et toute la salle glisse loin de toi." }
   };
   var dgTestWeapon = "baton"; /* Chateau TEST : arme choisie a l'ecran de lancement, vaut pour la run SANS toucher a l'equipement */
@@ -4062,7 +4065,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dg.fl.spawnGuard = 0.4; /* le sol reste solide une demi-seconde : jamais de chute en chaîne à travers un trou mal placé */
       dg.facing = dg.x < 13 ? 1 : -1;
     } else { dg.x = 13; dg.facing = 1; }
-    if (r.type === "start" && dg.fl.floor === 1 && !state.dgTuto && !isTestCastleWin() && !dg.tuto) dgTutoStart(); /* tuto intégré : première salle, une seule fois */
+    if (r.type === "start" && dg.fl.floor === 1 && !state.dgTuto && !isTestCastleWin() && !dg.tuto) dg.fl.tutoAsk = true; /* tuto intégré : première salle, une seule fois */
     if (r.type === "start" && !dg.fl.comboChosen && !dg.fl.comboSpots) {
       /* la paire de combos se tire UNE fois par partie : 2 cartes au hasard parmi les débloqués */
       var pair = dgFloorComboPair();
@@ -4184,9 +4187,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.entities.push(en);
   }
   function spawnShadowDog(x) {
-    /* Chien de l'ombre : 70 % des PV max du joueur et 70 % de ses degats — les monstres adverses doivent pouvoir le tuer */
+    /* Chien de l'ombre : 40 % des PV MAX du joueur (meme s'il est blesse) et 70 % de ses degats — les monstres adverses doivent pouvoir le tuer */
     var totD = dungeonTotals();
-    var hpD = Math.max(1, Math.round(dg.maxHp * 0.7));
+    var hpD = Math.max(1, Math.round(dg.maxHp * 0.4));
     dg.entities.push({ t: "chien", ally: true, summoned: true, hp: hpD, maxHp: hpD, dmg: Math.max(1, Math.round(totD.atk * 0.7)), spd: 2.0, gold: 0, cd: 0, hurt: 0, waitT: 0.5, allyT: 0, x: Math.min(24.4, Math.max(0.8, x)) });
   }
   function dungeonFloorCleared() {
@@ -4232,7 +4235,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function dungeonJumpStart() {
     if (!dg.active || dg.mode !== "floors" || dg.phase !== "fight") return;
-    if (!dg.onGround || dg.crouch || dg.rollT > 0 || dg.chanT > 0) return;
+    if (dg.rollT > 0) dg.rollT = 0; /* roulade puis saut : la roulade s'interrompt NET, le saut part a la place */
+    if (!dg.onGround || dg.crouch || dg.chanT > 0) return;
     dg.vy = 830;
     dg.onGround = false;
     dg.jumpHeld = true;
@@ -4248,11 +4252,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.gardeT = 5; dg.gardeCd = 25;
     showToast("🛡️ Garde fantôme : invincible 5 s !");
   }
-  function dungeonFloorsTick(dt) {
-    if (!dg.active) return;
-    if (dg.fl.mapOpen || dg.fl.helpOpen || dg.phase === "floorclear") { if (dg.phase === "floorclear") dungeonRender(); return; } /* carte ouverte / écran d'étage : le temps est en pause */
-    var tot = dungeonTotals();
-    var r = dg.fl.rooms[dg.fl.cur];
+  function dgFloorProcessDeaths() { /* traite TOUTES les entites mortes (boss, miniboss, monstres, possession) :
+     appelee en debut de tick ET juste avant la purge de salle — un serviteur qui porte le coup fatal ne doit
+     jamais laisser un cadavre franchir un changement de phase (bug : boss tue par le Chien = mort jamais
+     traitee, bossDown jamais pose, jeu fige) */
     for (var j = dg.entities.length - 1; j >= 0; j--) {
       var dd = dg.entities[j];
       if (dd.hp <= 0) {
@@ -4282,6 +4285,13 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         soundCoins();
       }
     }
+  }
+  function dungeonFloorsTick(dt) {
+    if (!dg.active) return;
+    if (dg.fl.mapOpen || dg.fl.helpOpen || dg.fl.tutoAsk || dg.phase === "floorclear") { if (dg.fl.tutoAsk || dg.phase === "floorclear") dungeonRender(); return; } /* carte ouverte / écran d'étage : le temps est en pause */
+    var tot = dungeonTotals();
+    var r = dg.fl.rooms[dg.fl.cur];
+    dgFloorProcessDeaths();
     if (dg.fl.spawnGuard > 0) dg.fl.spawnGuard = Math.max(0, dg.fl.spawnGuard - dt);
     /* — déplacement : course, saut à hauteur variable, accroupi — */
     var dir = dg.holdMoving || dg.keyMoving || 0;
@@ -4364,8 +4374,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           if (allE !== en && !allE.ally && !allE.tpHide && allE.hp > 0) { var allD = Math.abs(allE.x - en.x); if (allD < allDist) { allDist = allD; allTgt = allE; } }
         }
         if (allTgt) {
+          if (en.flyY != null) { var allVY = allTgt.flyY != null ? allTgt.flyY : 0; en.flyY += (allVY - en.flyY) * Math.min(1, dt * 3); } /* serviteur volant (chauve-souris possedee) : il PIQUE vers sa cible au lieu de rester a la hauteur du kill */
           if (allDist * dgPxm() > 13) en.x = Math.min(23.8, Math.max(1, en.x + (allTgt.x > en.x ? 1 : -1) * en.spd * (dg.ombreT > 0 ? 2 : 1) * dt)); /* Mode de l'ombre : vitesse +100 % */
-          if (allDist * dgPxm() <= 16 && en.cd <= 0) { allTgt.hp -= Math.max(1, Math.round(dungeonTotals().atk * (dg.ombreT > 0 ? 1 : 0.7))); allTgt.hurt = 0.18; en.cd = 1.15; soundHit(); } /* 70 % des degats du joueur (100 % en Mode de l'ombre) */
+          var allVert = en.flyY == null || Math.abs(en.flyY - (allTgt.flyY != null ? allTgt.flyY : 0)) < 40; /* volant : il faut etre a la bonne hauteur pour frapper */
+          if (allDist * dgPxm() <= 16 && allVert && en.cd <= 0) { allTgt.hp -= Math.max(1, Math.round(dungeonTotals().atk * (dg.ombreT > 0 ? 1 : 0.7))); allTgt.hurt = 0.18; en.cd = 1 / (1 + dungeonTotals().as / 100); soundHit(); } /* 70 % des degats du joueur (100 % en Mode de l'ombre), AU RYTHME de sa vitesse d'attaque */
         }
         continue;
       }
@@ -4625,6 +4637,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (th.x < 0.2 || th.x > 25.8) dg.thrown = null;
     }
     if (dg.hp <= 0) { soundDeath(); dungeonEnd(false); return; }
+    dgFloorProcessDeaths(); /* un serviteur peut avoir porte le coup fatal plus tot dans CE tick : purge sur un champ propre */
     if (dg.phase === "fight" && dg.fl.locked && !dg.entities.some(function (eC2) { return !eC2.ally && eC2.hp > 0; })) { /* salle vide = tous les ADVERSAIRES morts (les serviteurs ne bloquent pas) */
       if (dg.fl.waves && dg.fl.waves.length) { dgFloorSpawnWave(dg.fl.waves.shift(), null); showToast("⚔️ Une deuxième vague surgit !"); }
       else dungeonFloorCleared();
@@ -4895,6 +4908,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.fl.mapOpen) html += dgFloorMapHTML();
     if (dg.fl.helpOpen) html += dgHelpHTML(true);
     html += dgTutoHTML();
+    if (dg.fl.tutoAsk) html += '<div class="dg-choose"><div class="dg-choose-panel">🎓 Première fois au Château — veux-tu de l’aide pour tes premières parties ?<br><button class="btn btn-big btn-accent" data-action="dg-tuto-yes">Avec grand plaisir !</button><br><button class="btn btn-big" data-action="dg-tuto-no">Pour qui tu me prends ??</button></div></div>';
     if (dg.phase === "floorclear") {
       html += '<div class="dg-choose"><div class="dg-choose-panel">💀 Étage ' + dg.fl.floor + ' nettoyé — boss vaincu !<br>Le château se reforme, plus haut…' +
         '<br><button class="btn btn-big btn-accent" data-action="dg-floor-next">⬆ Monter à l’étage ' + (dg.fl.floor + 1) + '</button><br><button class="btn btn-big" data-action="dg-floor-stay">🧭 Continuer à explorer l’étage</button></div></div>';
@@ -5299,8 +5313,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           if (allE !== en && !allE.ally && allE.hp > 0) { var allD = Math.abs(allE.x - en.x); if (allD < allDist) { allDist = allD; allTgt = allE; } }
         }
         if (allTgt) {
+          if (en.flyY != null) { var allVY = allTgt.flyY != null ? allTgt.flyY : 0; en.flyY += (allVY - en.flyY) * Math.min(1, dt * 3); } /* serviteur volant (chauve-souris possedee) : il PIQUE vers sa cible au lieu de rester a la hauteur du kill */
           if (allDist * dgPxm() > 13) en.x = Math.min(23.8, Math.max(1, en.x + (allTgt.x > en.x ? 1 : -1) * en.spd * (dg.ombreT > 0 ? 2 : 1) * dt)); /* Mode de l'ombre : vitesse +100 % */
-          if (allDist * dgPxm() <= 16 && en.cd <= 0) { allTgt.hp -= Math.max(1, Math.round(dungeonTotals().atk * (dg.ombreT > 0 ? 1 : 0.7))); allTgt.hurt = 0.18; en.cd = 1.15; soundHit(); } /* 70 % des degats du joueur (100 % en Mode de l'ombre) */
+          var allVert = en.flyY == null || Math.abs(en.flyY - (allTgt.flyY != null ? allTgt.flyY : 0)) < 40; /* volant : il faut etre a la bonne hauteur pour frapper */
+          if (allDist * dgPxm() <= 16 && allVert && en.cd <= 0) { allTgt.hp -= Math.max(1, Math.round(dungeonTotals().atk * (dg.ombreT > 0 ? 1 : 0.7))); allTgt.hurt = 0.18; en.cd = 1 / (1 + dungeonTotals().as / 100); soundHit(); } /* 70 % des degats du joueur (100 % en Mode de l'ombre), AU RYTHME de sa vitesse d'attaque */
         }
         continue;
       }
@@ -5716,8 +5732,16 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (thumb) thumb.style.transform = "translate(" + Math.max(-34, Math.min(34, dx)) + "px," + Math.max(-34, Math.min(34, dy)) + "px)";
   }
   var dgAbPress = null;
-  function dgAbLongPress(btn, id) { /* app iPhone : maintenir le doigt sur un bouton de sort affiche son explication (fermee au relachement) */
+  function dgAbShowCancel() { /* croix rouge transparente en haut a droite : glisser le doigt dedans et relacher ANNULE le sort */
+    dgAbHideCancel();
+    var c = document.createElement("div");
+    c.id = "dg-ab-cancel"; c.className = "dg-ab-cancel"; c.textContent = "\u2715";
+    document.body.appendChild(c);
+  }
+  function dgAbHideCancel() { var c = document.getElementById("dg-ab-cancel"); if (c) c.remove(); }
+  function dgAbLongPress(btn, id) { /* app iPhone : le sort part au RELACHEMENT ; maintenir le doigt affiche l'explication (et la croix d'annulation des l'appui) */
     var slot = btn.getAttribute("data-dg-ab") || "z";
+    dgAbShowCancel();
     dgAbPress = { id: id, slot: slot, timer: setTimeout(function () {
       var sp = dungeonSpellDef(slot);
       if (!sp || !dg.active) return;
@@ -5732,6 +5756,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }, 450) };
   }
   function dgAbHidePop() {
+    dgAbHideCancel();
     var p = document.getElementById("dg-ab-pop");
     if (p) p.remove();
     if (dgAbPress && dgAbPress.timer) clearTimeout(dgAbPress.timer);
@@ -5787,8 +5812,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       }
       var abT = tgt && tgt.closest && tgt.closest("[data-dg-ab]");
       if (abT) {
-        e.preventDefault(); dungeonCast(abT.getAttribute("data-dg-ab") || "z");
-        dgAbLongPress(abT, t.identifier); continue; /* pareil pour les sorts Z/E/R */
+        e.preventDefault(); dgAbLongPress(abT, t.identifier); continue; /* sorts Z/E/R : le sort part au RELACHEMENT (voir dgTouchUp) */
       }
       if (dg.phase !== "fight") continue; /* phase "choose"/carte : les taps passent aux boutons */
       if (tgt && tgt.closest && tgt.closest(".dg-mapover")) continue;
@@ -5811,8 +5835,17 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dg.holdMoving = dgTouchDir(t.clientX);
     }
   }, { passive: false });
-  function dgTouchUp(e) {
-    for (var iAb = 0; iAb < e.changedTouches.length; iAb++) { if (dgAbPress && e.changedTouches[iAb].identifier === dgAbPress.id) dgAbHidePop(); }
+  function dgTouchUp(e, cancelled) {
+    for (var iAb = 0; iAb < e.changedTouches.length; iAb++) {
+      var tu = e.changedTouches[iAb];
+      if (dgAbPress && tu.identifier === dgAbPress.id) {
+        var slotUp = dgAbPress.slot, inCancel = false;
+        var cx = document.getElementById("dg-ab-cancel");
+        if (cx) { var cr = cx.getBoundingClientRect(); inCancel = tu.clientX >= cr.left && tu.clientX <= cr.right && tu.clientY >= cr.top && tu.clientY <= cr.bottom; }
+        dgAbHidePop();
+        if (!inCancel && !cancelled && dg.active) dungeonCast(slotUp); /* relâcher le doigt lance le sort — SAUF dans la croix rouge (annulation) */
+      }
+    }
     if (isTimerWin() || !dg.active) return;
     for (var i = 0; i < e.changedTouches.length; i++) {
       var id = e.changedTouches[i].identifier;
@@ -5825,8 +5858,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (id === dgDownTouch) { dgDownTouch = null; dg.downHeld = false; }
     }
   }
-  document.addEventListener("touchend", dgTouchUp, { passive: true });
-  document.addEventListener("touchcancel", dgTouchUp, { passive: true });
+  document.addEventListener("touchend", function (e) { dgTouchUp(e, false); }, { passive: true });
+  document.addEventListener("touchcancel", function (e) { dgTouchUp(e, true); }, { passive: true });
   function renderAll() {
     if (liveTicker) { clearInterval(liveTicker); liveTicker = null; }
     if (isCastleWin()) { renderCastle(); return; } /* onglet plein ecran du Chateau : aucun chrome de l'app */
@@ -5903,6 +5936,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "dev-launch") { devTestLaunch(); return; }
       if (act === "dg-map") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.mapOpen = !dg.fl.mapOpen; dungeonFloorsRender(); } return; }
       if (act === "dg-help") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.helpOpen = !dg.fl.helpOpen; dungeonFloorsRender(); } return; }
+      if (act === "dg-tuto-yes") { dg.fl.tutoAsk = false; dgTutoStart(); dungeonFloorsRender(); return; }
+      if (act === "dg-tuto-no") { dg.fl.tutoAsk = false; state.dgTuto = true; if (!isTestCastleWin()) saveState(); showToast("😏 D'accord, chef — débrouille-toi, bonne chance !"); dungeonFloorsRender(); return; }
       if (act === "dg-floor-next") { dungeonFloorNext(); return; }
       if (act === "dg-floor-stay") { dg.phase = "fight"; dungeonFloorsRender(); return; }
       if (act === "dg-run-finish") { dungeonFinish(); return; }

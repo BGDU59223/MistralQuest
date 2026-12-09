@@ -15,7 +15,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const APP_SOURCE = readFileSync(path.join(ROOT, "mistral-quest.html"), "utf8");
 const CQ_SOURCE = readFileSync(path.join(ROOT, "castle-quest", "index.html"), "utf8");
 
-function startFloors(app) {
+function startFloors(app, keepAsk) {
   const T = app.T;
   const prev = T.dg();
   if (prev.active) {
@@ -27,6 +27,7 @@ function startFloors(app) {
   T.dungeonFloorsStart();
   const d = T.dg();
   if (d.loop) { app.win.clearInterval(d.loop); d.loop = null; }
+  if (d.fl && d.fl.tutoAsk && !keepAsk) d.fl.tutoAsk = false; /* les suites testent le jeu, pas la fenetre tuto */
   return d;
 }
 
@@ -39,9 +40,28 @@ describe("confort — tuto intégré joué (1re salle, une seule fois)", () => {
   beforeEach(() => { app = loadApp({ save: heroState() }); });
   afterEach(() => closeApp(app));
 
-  it("le tuto démarre dans la salle de départ de l'étage 1 et affiche sa pill dorée", () => {
-    const d = startFloors(app);
-    assert.ok(d.tuto, "le tuto doit être actif au premier lancement");
+  it("une fenêtre demande au joueur s'il veut de l'aide ; le tuto ne démarre pas tout seul et le temps est en pause", () => {
+    const d = startFloors(app, true);
+    assert.ok(d.fl.tutoAsk, "la question doit être posée au premier lancement");
+    assert.equal(d.tuto, null, "le tuto ne doit pas démarrer sans réponse");
+    app.T.dungeonFloorsRender();
+    const yes = app.doc.querySelector('[data-action="dg-tuto-yes"]');
+    const no = app.doc.querySelector('[data-action="dg-tuto-no"]');
+    assert.ok(yes && no, "les deux boutons de la fenêtre tuto doivent être affichés");
+    assert.ok(yes.textContent.includes("Avec grand plaisir"), "libellé du bouton Oui inattendu");
+    assert.ok(no.textContent.includes("Pour qui tu me prends"), "libellé du bouton Non inattendu");
+    const x0 = d.x;
+    d.holdMoving = 1;
+    tick(app);
+    assert.equal(d.x, x0, "le temps doit être en pause tant que la question est ouverte");
+  });
+
+  it("« Avec grand plaisir ! » lance le tuto pas à pas dans la salle de départ", () => {
+    const d = startFloors(app, true);
+    app.T.dungeonFloorsRender();
+    app.doc.querySelector('[data-action="dg-tuto-yes"]').click();
+    assert.equal(d.fl.tutoAsk, false, "la fenêtre doit se fermer");
+    assert.ok(d.tuto, "le tuto doit être actif après acceptation");
     assert.equal(d.tuto.step, 0);
     tick(app);
     assert.ok(app.doc.querySelector(".dg-tuto"), "pill de tuto absente du viewport");
@@ -49,7 +69,9 @@ describe("confort — tuto intégré joué (1re salle, une seule fois)", () => {
   });
 
   it("s'adapte aux actions : bouger/sauter/rouler fait avancer les étapes", () => {
-    const d = startFloors(app);
+    const d = startFloors(app, true);
+    app.T.dungeonFloorsRender();
+    app.doc.querySelector('[data-action="dg-tuto-yes"]').click();
     d.holdMoving = 1;
     tick(app);
     assert.ok(d.tuto.step >= 1, "bouger doit valider l'étape 1 (step=" + d.tuto.step + ")");
@@ -62,7 +84,9 @@ describe("confort — tuto intégré joué (1re salle, une seule fois)", () => {
 
   it("se termine (fanfare + bandeau), pose le flag persisté et ne revient plus jamais", () => {
     const T = app.T;
-    const d = startFloors(app);
+    const d = startFloors(app, true);
+    app.T.dungeonFloorsRender();
+    app.doc.querySelector('[data-action="dg-tuto-yes"]').click();
     T.dgTutoMark("bouge");
     T.dgTutoMark("saute");
     T.dgTutoMark("roule");
@@ -73,14 +97,29 @@ describe("confort — tuto intégré joué (1re salle, une seule fois)", () => {
     assert.equal(T.state().dgTuto, true, "flag persisté");
     assert.ok(app.doc.getElementById("dg-banner"), "bandeau « Tuto terminé » absent");
     assert.ok(app.doc.getElementById("dg-banner").textContent.includes("Tuto terminé"));
-    const d2 = startFloors(app);
+    const d2 = startFloors(app, true);
     assert.ok(!d2.tuto, "le tuto ne doit JAMAIS revenir une fois le flag posé");
+    assert.ok(!d2.fl.tutoAsk, "plus de question une fois le tuto terminé");
+  });
+
+  it("« Pour qui tu me prends ?? » saute le tuto définitivement (flag persisté, plus jamais de question)", () => {
+    const T = app.T;
+    const d = startFloors(app, true);
+    app.T.dungeonFloorsRender();
+    app.doc.querySelector('[data-action="dg-tuto-no"]').click();
+    assert.equal(d.fl.tutoAsk, false, "la fenêtre doit se fermer");
+    assert.ok(!d.tuto, "pas de tuto après refus");
+    assert.equal(T.state().dgTuto, true, "flag persisté après refus");
+    const d2 = startFloors(app, true);
+    assert.ok(!d2.fl.tutoAsk, "plus JAMAIS de question après refus");
+    assert.ok(!d2.tuto, "pas de tuto après refus (nouvelle partie)");
   });
 
   it("le flag est respecté au chargement d'un save déjà tutoré", () => {
     closeApp(app);
     app = loadApp({ save: { ...heroState(), dgTuto: true } });
-    const d = startFloors(app);
+    const d = startFloors(app, true);
+    assert.ok(!d.fl.tutoAsk, "pas de question quand state.dgTuto est déjà vrai");
     assert.ok(!d.tuto, "pas de tuto quand state.dgTuto est déjà vrai");
   });
 });
