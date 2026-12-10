@@ -535,7 +535,7 @@ describe("floors — retours de partie : salles purgées, PV en coups, contrôle
     app.doc.dispatchEvent(new app.win.KeyboardEvent("keyup", { key: " ", bubbles: true }));
     assert.equal(d.jumpHeld, false, "relâcher Espace coupe l'élan");
     app.doc.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true }));
-    assert.equal(d.rollT, 0.5, "A fait la roulade");
+    assert.equal(d.rollT, 0.28, "A apr\u00e8s le saut (en l'air) : dash a\u00e9rien COURT (0,28 s)");
   });
 
   it("coup vers le haut (↑) : la lame pique au-dessus du héros et touche les volants", () => {
@@ -936,11 +936,22 @@ describe("floors — monstres sur les plateformes (spawn en hauteur, chute au bo
 
   it("les marcheurs (slime, squelette) peuvent spawn SUR une plateforme, jamais les volants ni les sauteurs", () => {
     const T = app.T, d = T.dg();
-    d.fl.floor = 2;
-    for (let i = 0; i < 150; i++) T.dungeonFloorSpawnMonster(d.fl.floor, i, i % 2 ? "slime" : "skeleton", "R");
-    for (let i = 0; i < 40; i++) T.dungeonFloorSpawnMonster(d.fl.floor, 150 + i, i % 2 ? "bat" : "hop", "R");
-    const raised = d.entities.filter((en) => en.groundY != null);
-    assert.ok(raised.length > 0, "au moins un marcheur spawn en hauteur (150 essais)");
+    /* plateformes EXPLICITES : le layout reels depend du graphe aleatoire de l'etage
+       (1re plateforme calcee sous le trou de plafond, position tiree au hasard) — un test
+       qui compterait dessus serait flaky en CI. */
+    d.fl.platforms = [{ x: 5, y: 150, w: 6, s: 0 }, { x: 18, y: 90, w: 5, s: 1 }];
+    /* UN essai = salle vide : si on accumule 150 monstres, la salle sature et le filet
+       anti-superposition devient deterministe (meme X a chaque essai) -> test flaky en CI. */
+    const raised = [];
+    for (let i = 0; i < 200 && raised.length < 3; i++) {
+      d.entities = [];
+      T.dungeonFloorSpawnMonster(2, i, i % 2 ? "slime" : "skeleton", "R");
+      const en = d.entities[0];
+      if (en.groundY != null) raised.push(en);
+    }
+    d.entities = [];
+    for (let i = 0; i < 40; i++) T.dungeonFloorSpawnMonster(2, 200 + i, i % 2 ? "bat" : "hop", "R");
+    assert.ok(raised.length > 0, "au moins un marcheur spawn en hauteur (200 essais)");
     for (const en of raised) {
       const p = d.fl.platforms.find((p) => Math.abs(en.x - p.x) <= p.w / 2 - 0.3 && p.y === en.groundY);
       assert.ok(p, "le monstre en hauteur est bien pose sur une plateforme");
@@ -1006,6 +1017,37 @@ describe("floors \u2014 grimoires de run (pi\u00e9destaux et coffres)", () => {
       assert.equal(T.dungeonTotals().cdR, 10);
       assert.equal(T.DG_RUN_ITEMS.c_grim.stat, "cdR");
       assert.equal(T.DG_RUN_ITEMS.p_grim.pool, "ped");
+    } finally { closeApp(app); }
+  });
+});
+
+describe("floors \u2014 dash a\u00e9rien : plus court (2/3 de la roulade) et plus vif (+20 %)", () => {
+  it("la distance du dash a\u00e9rien vaut ~2/3 de celle de la roulade au sol, \u00e0 vitesse +20 %", () => {
+    const app = loadApp({ save: heroState() });
+    try {
+      const T = app.T;
+      startFloors(app);
+      const d = T.dg();
+      d.entities = []; d.phase = "fight"; d.rollT = 0; d.rollCd = 0; d.chanT = 0; d.crouch = false;
+
+      /* roulade au sol (r\u00e9f\u00e9rence) */
+      d.onGround = true; d.x = 13; d.facing = 1; d.rollDir = 1;
+      T.dungeonRoll();
+      let g = 0;
+      for (let i = 0; i < 30 && d.rollT > 0; i++) { const x0 = d.x; tick(app, 0.05); g += d.x - x0; }
+      assert.ok(g > 3.4 && g < 4.4, "roulade au sol ~3,9 tuiles (mesur\u00e9 : " + g.toFixed(2) + ")");
+
+      /* dash a\u00e9rien : m\u00eame parcours mais en l'air */
+      d.rollT = 0; d.rollCd = 0; d.onGround = true; d.x = 13; d.facing = 1;
+      T.dungeonJumpStart();
+      tick(app, 0.05);
+      assert.ok(!d.onGround, "le h\u00e9ros est en l'air avant le dash");
+      T.dungeonRoll();
+      assert.ok(d.rollT > 0 && d.rollT <= 0.3, "le dash a\u00e9rien est PLUS COURT (0,28 s, mesur\u00e9 : " + d.rollT.toFixed(2) + ")");
+      let a = 0, airTicks = 0;
+      for (let i = 0; i < 30 && d.rollT > 0; i++) { const x0 = d.x; tick(app, 0.05); a += d.x - x0; airTicks++; }
+      assert.ok(a > 2.1 && a < 3.0, "dash a\u00e9rien ~2/3 de la roulade, ~2,6 tuiles (mesur\u00e9 : " + a.toFixed(2) + ")");
+      assert.ok(airTicks <= 7, "le dash a\u00e9rien dure ~0,28 s (plus vif), pas 0,5 s");
     } finally { closeApp(app); }
   });
 });
