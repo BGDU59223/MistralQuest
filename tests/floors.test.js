@@ -936,11 +936,22 @@ describe("floors — monstres sur les plateformes (spawn en hauteur, chute au bo
 
   it("les marcheurs (slime, squelette) peuvent spawn SUR une plateforme, jamais les volants ni les sauteurs", () => {
     const T = app.T, d = T.dg();
-    d.fl.floor = 2;
-    for (let i = 0; i < 150; i++) T.dungeonFloorSpawnMonster(d.fl.floor, i, i % 2 ? "slime" : "skeleton", "R");
-    for (let i = 0; i < 40; i++) T.dungeonFloorSpawnMonster(d.fl.floor, 150 + i, i % 2 ? "bat" : "hop", "R");
-    const raised = d.entities.filter((en) => en.groundY != null);
-    assert.ok(raised.length > 0, "au moins un marcheur spawn en hauteur (150 essais)");
+    /* plateformes EXPLICITES : le layout reels depend du graphe aleatoire de l'etage
+       (1re plateforme calcee sous le trou de plafond, position tiree au hasard) — un test
+       qui compterait dessus serait flaky en CI. */
+    d.fl.platforms = [{ x: 5, y: 150, w: 6, s: 0 }, { x: 18, y: 90, w: 5, s: 1 }];
+    /* UN essai = salle vide : si on accumule 150 monstres, la salle sature et le filet
+       anti-superposition devient deterministe (meme X a chaque essai) -> test flaky en CI. */
+    const raised = [];
+    for (let i = 0; i < 200 && raised.length < 3; i++) {
+      d.entities = [];
+      T.dungeonFloorSpawnMonster(2, i, i % 2 ? "slime" : "skeleton", "R");
+      const en = d.entities[0];
+      if (en.groundY != null) raised.push(en);
+    }
+    d.entities = [];
+    for (let i = 0; i < 40; i++) T.dungeonFloorSpawnMonster(2, 200 + i, i % 2 ? "bat" : "hop", "R");
+    assert.ok(raised.length > 0, "au moins un marcheur spawn en hauteur (200 essais)");
     for (const en of raised) {
       const p = d.fl.platforms.find((p) => Math.abs(en.x - p.x) <= p.w / 2 - 0.3 && p.y === en.groundY);
       assert.ok(p, "le monstre en hauteur est bien pose sur une plateforme");
