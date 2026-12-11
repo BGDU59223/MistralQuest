@@ -3957,10 +3957,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.entities.push(en);
   }
   function spawnShadowDog(x) {
-    /* Chien de l'ombre : 40 % des PV MAX du joueur (meme s'il est blesse), 70 % de ses degats ET 70 % de sa defense — les monstres adverses doivent pouvoir le tuer, mais il encaisse comme un vrai serviteur */
+    /* Chien de l'ombre : 40 % des PV MAX du joueur (meme s'il est blesse), 70 % de ses degats, 70 % de sa defense et 120 % de sa VITESSE — les monstres adverses doivent pouvoir le tuer, mais il encaisse comme un vrai serviteur */
     var totD = dungeonTotals();
     var hpD = Math.max(1, Math.round(totD.maxHp * 0.4)); /* ATTENTION : dg.maxHp vaut toujours 0 (jamais assigne) — la vraie source est dungeonTotals().maxHp */
-    dg.entities.push({ t: "chien", ally: true, summoned: true, hp: hpD, maxHp: hpD, dmg: Math.max(1, Math.round(totD.atk * 0.7)), def: Math.max(0, Math.round(totD.def * 0.7)), spd: 2.0, gold: 0, cd: 0, hurt: 0, waitT: 0.5, allyT: 0, x: Math.min(24.4, Math.max(0.8, x)) });
+    dg.entities.push({ t: "chien", ally: true, summoned: true, hp: hpD, maxHp: hpD, dmg: Math.max(1, Math.round(totD.atk * 0.7)), def: Math.max(0, Math.round(totD.def * 0.7)), spd: Math.round(totD.spd * 1.2 * 10) / 10, gold: 0, cd: 0, hurt: 0, waitT: 0.5, allyT: 0, x: Math.min(24.4, Math.max(0.8, x)) });
   }
   function dungeonFloorCleared() {
     var r = dg.fl.rooms[dg.fl.cur];

@@ -330,6 +330,16 @@ describe("salles — Chien de l'ombre : rythme du joueur, PV 40 %, chauve-souris
     assert.equal(dog.def, Math.round(T.dungeonTotals().def * 0.7), "70 % de la défense du joueur");
   });
 
+  it("le chien court 120 % de la VITESSE du joueur (il doit rattraper le chacal qui fuit)", () => {
+    const T = app.T, d = T.dg();
+    T.spawnShadowDog(5);
+    const dog = d.entities.find((e) => e.ally);
+    assert.ok(dog, "chien non spawné");
+    const expected = Math.round(T.dungeonTotals().spd * 1.2 * 10) / 10;
+    assert.equal(dog.spd, expected, "120 % de la vitesse réelle du joueur (" + expected + "), plus le vieux 2.0 fixe");
+    assert.ok(dog.spd > T.dungeonTotals().spd, "strictement plus rapide que le joueur");
+  });
+
   it("en conditions RÉELLES le chien survit au contact et met des dégâts (régression du one-shot)", () => {
     const T = app.T, d = T.dg();
     const mon = { t: "slime", x: 10, hp: 9999, maxHp: 9999, dmg: 4, gold: 2, spd: 0, cd: 0, hurt: 0, waitT: 0 };
