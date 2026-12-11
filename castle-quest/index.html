@@ -746,6 +746,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .cq-slot-sub { font-size: 12px; color: var(--muted); display: block; }
   .cq-slot-del { display: none; margin-top: 12px; }
   .cq-hold-on .cq-slot-del { display: inline-block; }
+  .cq-slot-ren { display: none; margin-top: 12px; margin-right: 8px; }
+  .cq-hold-on .cq-slot-ren { display: inline-block; }
   .cq-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(150px, 250px)); gap: 14px; }
   .cq-menu-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; background: rgba(255,255,255,.04); border: 2px solid #000; border-radius: 14px; padding: 18px 12px; color: #e8e3d0; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.5); font: inherit; }
   .cq-menu-tile:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.5); }
@@ -1100,6 +1102,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       dgTuto: false,
       dgTutoAsked: false,
       dgTutoYes: false,
+      slotName: null, /* nom personnalisé de l'emplacement de sauvegarde (appui long -> Renommer) */
       theme: "nuit", view: "board", hero: null, boardMode: "main"
     };
   }
@@ -2597,23 +2600,29 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     } catch (eS1) {}
     return { exists: false };
   }
+  function cqSlotName(key, fallback) { /* nom personnalisé d'un emplacement (appui long -> Renommer) */
+    try { var r = JSON.parse(localStorage.getItem(key) || "null"); if (r && r.slotName) return String(r.slotName).slice(0, 24); } catch (eSN) {}
+    return fallback;
+  }
   function appSlotsHTML() { /* SELECTION DE PARTIE : emplacement 1 = partie en cours (intouchable), emplacement 2 = partie test (appui long = supprimer) */
     var i2 = cqSlot2Info();
     return '<div class="cq-menu-screen">' +
       '<button class="btn cq-menu-back" data-action="cq-menu-back" title="Retour à l’écran-titre">◀</button>' +
       '<h2 class="cq-menu-title2">SÉLECTIONNER LA <em>PARTIE</em></h2>' +
       '<div class="cq-slots">' +
-      '<button class="cq-slot-card" data-action="cq-slot-pick" data-slot="s1">' +
-      '<span class="cq-slot-name">💾 Partie 1</span>' +
+      '<div class="cq-slot-card" data-action="cq-slot-pick" data-slot="s1" data-cq-hold="1">' +
+      '<span class="cq-slot-name">💾 ' + esc(cqSlotName(SAVE_KEY, "Partie 1")) + '</span>' +
       '<span class="cq-slot-sub">Ta partie en cours — niveau ' + (state.level || 1) + ", 🪙 " + (state.gold || 0) + '</span>' +
-      '<span class="cq-slot-sub">Sauvegarde principale, jamais supprimée</span>' +
-      "</button>" +
+      '<span class="cq-slot-sub">Sauvegarde principale, jamais supprimée — reste appuyé pour la renommer</span>' +
+      '<span class="cq-slot-ren"><button class="btn" data-action="cq-slot-rename" data-slot="s1">✏️ Renommer</button></span>' +
+      "</div>" +
       '<div class="cq-slot-card" data-action="cq-slot-pick" data-slot="s2" data-cq-hold="1">' +
-      '<span class="cq-slot-name">💾 Partie 2</span>' +
+      '<span class="cq-slot-name">💾 ' + esc(cqSlotName(SAVE_KEY + "-s2", "Partie 2")) + '</span>' +
       (i2.exists
         ? '<span class="cq-slot-sub">Partie test en cours — niveau ' + i2.level + ", 🪙 " + i2.gold + ", 🧭 record " + i2.floor + " salle(s)</span>"
         : '<span class="cq-slot-sub">Nouvelle partie — progression remise à zéro pour tester la difficulté</span>') +
-      '<span class="cq-slot-sub">Reste appuyé pour supprimer cette partie</span>' +
+      '<span class="cq-slot-sub">Reste appuyé : renommer — ou supprimer cette partie test</span>' +
+      '<span class="cq-slot-ren"><button class="btn" data-action="cq-slot-rename" data-slot="s2">✏️ Renommer</button></span>' +
       '<span class="cq-slot-del"><button class="btn btn-danger" data-action="cq-slot-delete">🗑️ Supprimer</button></span>' +
       "</div>" +
       "</div></div>";
@@ -4252,10 +4261,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.entities.push(en);
   }
   function spawnShadowDog(x) {
-    /* Chien de l'ombre : 40 % des PV MAX du joueur (meme s'il est blesse), 70 % de ses degats ET 70 % de sa defense — les monstres adverses doivent pouvoir le tuer, mais il encaisse comme un vrai serviteur */
+    /* Chien de l'ombre : 40 % des PV MAX du joueur (meme s'il est blesse), 70 % de ses degats, 70 % de sa defense et 120 % de sa VITESSE — les monstres adverses doivent pouvoir le tuer, mais il encaisse comme un vrai serviteur */
     var totD = dungeonTotals();
     var hpD = Math.max(1, Math.round(totD.maxHp * 0.4)); /* ATTENTION : dg.maxHp vaut toujours 0 (jamais assigne) — la vraie source est dungeonTotals().maxHp */
-    dg.entities.push({ t: "chien", ally: true, summoned: true, hp: hpD, maxHp: hpD, dmg: Math.max(1, Math.round(totD.atk * 0.7)), def: Math.max(0, Math.round(totD.def * 0.7)), spd: 2.0, gold: 0, cd: 0, hurt: 0, waitT: 0.5, allyT: 0, x: Math.min(24.4, Math.max(0.8, x)) });
+    dg.entities.push({ t: "chien", ally: true, summoned: true, hp: hpD, maxHp: hpD, dmg: Math.max(1, Math.round(totD.atk * 0.7)), def: Math.max(0, Math.round(totD.def * 0.7)), spd: Math.round(totD.spd * 1.2 * 10) / 10, gold: 0, cd: 0, hurt: 0, waitT: 0.5, allyT: 0, x: Math.min(24.4, Math.max(0.8, x)) });
   }
   function dungeonFloorCleared() {
     var r = dg.fl.rooms[dg.fl.cur];
@@ -5752,7 +5761,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       "</div>";
   }
   var cqHoldTimer = null, cqHoldEl = null;
-  function cqHoldStart(e) { /* appui long sur la Partie 2 : revele le bouton Supprimer */
+  function cqHoldStart(e) { /* appui long sur une carte de partie : revele Renommer (et Supprimer pour la partie 2) */
     var t = e.target && e.target.closest ? e.target.closest("[data-cq-hold]") : null;
     if (!t) return;
     cqHoldEl = t;
@@ -5839,7 +5848,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dgAbPress = { id: id, slot: slot, timer: setTimeout(function () {
       var sp = dungeonSpellDef(slot);
       if (!sp || !dg.active) return;
-      dgAbHidePop();
+      var oldPop = document.getElementById("dg-ab-pop"); if (oldPop) oldPop.remove(); /* fiche precedente SEULEMENT : l'appui et la croix restent vivants (avant : dgAbHidePop remisait dgAbPress a null -> croix disparue des que la fiche apparaissait, relachement sans effet, fiche collée a l'ecran) */
       var pop = document.createElement("div");
       pop.id = "dg-ab-pop"; pop.className = "dg-ab-pop";
       var r = btn.getBoundingClientRect();
@@ -6021,6 +6030,17 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
           state = loadState();
         }
         state.view = "gamemenu"; saveState(); renderAll(); return;
+      }
+      if (act === "cq-slot-rename") {
+        var rnKey = el.getAttribute("data-slot") === "s2" ? SAVE_KEY + "-s2" : SAVE_KEY;
+        var rnCur = cqSlotName(rnKey, rnKey === SAVE_KEY ? "Partie 1" : "Partie 2");
+        var rnName = prompt("Comment veux-tu appeler cette partie ?", rnCur);
+        if (rnName && rnName.trim()) {
+          var rnClean = rnName.trim().slice(0, 24);
+          if (rnKey === saveKey()) { state.slotName = rnClean; saveState(); } /* emplacement actif : passe par l'etat, la prochaine sauvegarde l'ecrira */
+          else { try { var rnRaw = JSON.parse(localStorage.getItem(rnKey) || "null"); localStorage.setItem(rnKey, JSON.stringify(Object.assign({}, rnRaw || {}, { slotName: rnClean }))); } catch (eRn) {} }
+        }
+        state.view = "slots"; renderAll(); return;
       }
       if (act === "cq-slot-delete") {
         if (confirm("Êtes-vous sûr de vouloir supprimer ? Vous allez perdre toutes les sauvegardes de cette partie.")) {

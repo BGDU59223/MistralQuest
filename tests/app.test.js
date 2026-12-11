@@ -583,8 +583,11 @@ describe("app \u2014 s\u00e9lection de partie (2 emplacements de sauvegarde)", (
     const s1 = current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s1"]');
     const s2 = current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s2"]');
     assert.ok(s1 && s2, "les deux cartes de partie sont pr\u00e9sentes");
-    assert.ok(!s1.hasAttribute("data-cq-hold"), "la Partie 1 n'est PAS supprimable (pas d'appui long)");
-    assert.ok(s2.hasAttribute("data-cq-hold"), "la Partie 2 r\u00e9pond \u00e0 l'appui long");
+    assert.ok(s1.hasAttribute("data-cq-hold"), "la Partie 1 r\u00e9pond \u00e0 l'appui long (RENOMMAGE)");
+    assert.ok(s2.hasAttribute("data-cq-hold"), "la Partie 2 r\u00e9pond \u00e0 l'appui long (renommer + supprimer)");
+    assert.ok(!s1.querySelector('[data-action="cq-slot-delete"]'), "la Partie 1 n'a PAS de bouton Supprimer (jamais supprimable)");
+    assert.ok(s1.querySelector('[data-action="cq-slot-rename"]'), "la Partie 1 a un bouton Renommer");
+    assert.ok(s2.querySelector('[data-action="cq-slot-rename"]'), "la Partie 2 a un bouton Renommer");
     assert.ok(s1.textContent.includes("jamais supprim\u00e9e"), "la Partie 1 est annonc\u00e9e intouchable");
     assert.ok(s2.textContent.includes("Nouvelle partie"), "la Partie 2 sans sauvegarde propose une nouvelle partie");
   });
@@ -631,12 +634,15 @@ describe("app \u2014 s\u00e9lection de partie (2 emplacements de sauvegarde)", (
     current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
     current.T.state().view = "slots";
     current.T.renderAll();
-    const card = current.doc.querySelector('[data-cq-hold]');
+    const card = current.doc.querySelector('[data-cq-hold][data-slot="s2"]'); /* seule la Partie 2 a Supprimer ; les DEUX cartes ont data-cq-hold depuis le renommage */
     card.dispatchEvent(new current.win.MouseEvent("mousedown", { bubbles: true }));
     await new Promise((r) => setTimeout(r, 620));
     assert.ok(card.classList.contains("cq-hold-on"), "l'appui long ajoute la classe de suppression");
     const del = card.querySelector('[data-action="cq-slot-delete"]');
     assert.ok(del, "le bouton Supprimer appara\u00eet");
+    const ren1 = current.doc.querySelector('[data-cq-hold][data-slot="s1"] [data-action="cq-slot-rename"]');
+    assert.ok(ren1, "la Partie 1 a bien son bouton Renommer (mais jamais Supprimer)");
+    assert.ok(!current.doc.querySelector('[data-cq-hold][data-slot="s1"] [data-action="cq-slot-delete"]'), "la Partie 1 n'a PAS de bouton Supprimer");
     card.dispatchEvent(new current.win.MouseEvent("mouseup", { bubbles: true }));
     click(card);
     assert.ok(!card.classList.contains("cq-hold-on"), "un tap simple masque le bouton sans supprimer");
@@ -653,7 +659,7 @@ describe("app \u2014 s\u00e9lection de partie (2 emplacements de sauvegarde)", (
     current.win.confirm = (m) => { confirmMsg = m; return true; };
     current.T.state().view = "slots";
     current.T.renderAll();
-    const card = current.doc.querySelector('[data-cq-hold]');
+    const card = current.doc.querySelector('[data-cq-hold][data-slot="s2"]');
     card.classList.add("cq-hold-on");
     click(card.querySelector('[data-action="cq-slot-delete"]'));
     assert.equal(confirmMsg, "\u00cates-vous s\u00fbr de vouloir supprimer ? Vous allez perdre toutes les sauvegardes de cette partie.", "le texte de confirmation exact");
@@ -673,10 +679,106 @@ describe("app \u2014 s\u00e9lection de partie (2 emplacements de sauvegarde)", (
     current.win.confirm = () => false;
     current.T.state().view = "slots";
     current.T.renderAll();
-    const card = current.doc.querySelector('[data-cq-hold]');
+    const card = current.doc.querySelector('[data-cq-hold][data-slot="s2"]');
     card.classList.add("cq-hold-on");
     click(card.querySelector('[data-action="cq-slot-delete"]'));
     assert.ok(current.win.localStorage.getItem(SAVE_KEY + "-s2"), "la Partie 2 existe toujours");
     assert.equal(current.T.cqActiveSlot(), "s2");
+  });
+});
+
+describe("app \u2014 sorts : la croix rouge RESTE pendant la fiche et le rel\u00e2chement lance toujours le sort", () => {
+  function touch(el, type, id, x, y) {
+    const evt = new current.win.Event(type, { bubbles: true, cancelable: true });
+    evt.changedTouches = [{ identifier: id, clientX: x, clientY: y, target: el }];
+    el.dispatchEvent(evt);
+  }
+
+  it("apr\u00e8s 500 ms d'appui (fiche affich\u00e9e) : la croix est ENCORE l\u00e0, et rel\u00e2cher HORS d'elle lance le sort", async () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    const T = current.T;
+    T.dungeonFloorsOpen();
+    T.dg().phase = "fight";
+    T.state().spellSlots = { z: "jet2", e: "visqueuse", r: null };
+    const btn = current.doc.querySelector('[data-dg-ab="z"]');
+    const dg = T.dg();
+    touch(btn, "touchstart", 1, 520, 150);
+    await new Promise((r) => setTimeout(r, 500)); /* la fiche est apparue (450 ms) */
+    assert.ok(current.doc.getElementById("dg-ab-pop"), "la fiche du sort est affich\u00e9e");
+    assert.ok(current.doc.getElementById("dg-ab-cancel"), "LA CROIX ROUGE EST ENCORE L\u00c0 (avant : elle disparaissait avec la fiche)");
+    touch(btn, "touchend", 1, 520, 150); /* rel\u00e2chement hors de la croix */
+    assert.ok(dg.thrown, "le sort PART au rel\u00e2chement m\u00eame apr\u00e8s une fiche affich\u00e9e");
+    assert.ok((dg.spellCd.z || 0) > 0, "la recharge d\u00e9marre");
+    assert.ok(!current.doc.getElementById("dg-ab-pop"), "la fiche dispara\u00eet au rel\u00e2chement");
+    assert.ok(!current.doc.getElementById("dg-ab-cancel"), "la croix dispara\u00eet au rel\u00e2chement");
+  });
+
+  it("apr\u00e8s 500 ms d'appui : glisser dans la croix et rel\u00e2cher DEDANS annule (et la fiche s'efface)", async () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    const T = current.T;
+    T.dungeonFloorsOpen();
+    T.dg().phase = "fight";
+    T.state().spellSlots = { z: "jet2", e: "visqueuse", r: null };
+    const btn = current.doc.querySelector('[data-dg-ab="z"]');
+    const dg = T.dg();
+    touch(btn, "touchstart", 1, 520, 150);
+    await new Promise((r) => setTimeout(r, 500));
+    assert.ok(current.doc.getElementById("dg-ab-pop"), "fiche affich\u00e9e");
+    touch(btn, "touchend", 1, 0, 0); /* jsdom : rect de la croix en (0,0) */
+    assert.equal(dg.thrown, null, "le sort est ANNUL\u00c9");
+    assert.equal(dg.spellCd.z || 0, 0, "pas de recharge");
+    assert.ok(!current.doc.getElementById("dg-ab-pop"), "la fiche dispara\u00eet apr\u00e8s annulation");
+    assert.ok(!current.doc.getElementById("dg-ab-cancel"), "la croix dispara\u00eet apr\u00e8s annulation");
+  });
+});
+
+describe("app \u2014 renommer les parties (appui long sur un emplacement)", () => {
+  function click(el) {
+    el.dispatchEvent(new current.win.MouseEvent("click", { bubbles: true, cancelable: true }));
+  }
+
+  it("Renommer la Partie 1 : le prompt propose le nom actuel, le nouveau nom s'affiche dans SON emplacement", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: { ...heroSave(), level: 7, gold: 300 } });
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    const s1 = current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s1"]');
+    s1.classList.add("cq-hold-on"); /* simule l'appui long (r\u00e9v\u00e8le Renommer) */
+    let asked = null;
+    current.win.prompt = (msg, cur) => { asked = [msg, cur]; return "Ma grande qu\u00eate"; };
+    click(s1.querySelector('[data-action="cq-slot-rename"]'));
+    assert.ok(asked[1] === "Partie 1", "le prompt propose le nom par d\u00e9faut");
+    assert.equal(current.T.state().slotName, "Ma grande qu\u00eate", "le nom part dans l'\u00e9tat de la partie active");
+    assert.equal(JSON.parse(current.win.localStorage.getItem(SAVE_KEY)).slotName, "Ma grande qu\u00eate");
+    assert.ok(current.doc.body.innerHTML.includes("Ma grande qu\u00eate"), "le nom s'affiche sur la carte");
+  });
+
+  it("Renommer la Partie 2 \u00e9crit dans SON fichier (-s2) sans toucher \u00e0 la Partie 1", () => {
+    const hero = { ...heroSave(), level: 7, gold: 300 };
+    current = loadApp({ url: "http://localhost/?app=1", save: hero });
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    click(current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s2"]')); /* bascule sur la partie 2 */
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    const s2 = current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s2"]');
+    s2.classList.add("cq-hold-on");
+    current.win.prompt = () => "Laboratoire";
+    click(s2.querySelector('[data-action="cq-slot-rename"]'));
+    assert.equal(JSON.parse(current.win.localStorage.getItem(SAVE_KEY + "-s2")).slotName, "Laboratoire");
+    const s1raw = JSON.parse(current.win.localStorage.getItem(SAVE_KEY));
+    assert.ok(!s1raw.slotName, "la Partie 1 reste sans nom personnalis\u00e9");
+    assert.ok(current.doc.body.innerHTML.includes("Laboratoire"));
+  });
+
+  it("annuler le prompt (vide) ne change rien", () => {
+    current = loadApp({ url: "http://localhost/?app=1", save: heroSave() });
+    current.T.state().view = "slots";
+    current.T.renderAll();
+    const s1 = current.doc.querySelector('[data-action="cq-slot-pick"][data-slot="s1"]');
+    s1.classList.add("cq-hold-on");
+    current.win.prompt = () => "   ";
+    click(s1.querySelector('[data-action="cq-slot-rename"]'));
+    assert.equal(current.T.state().slotName, null);
+    assert.ok(current.doc.body.innerHTML.includes("Partie 1"), "le nom par d\u00e9faut reste affich\u00e9");
   });
 });

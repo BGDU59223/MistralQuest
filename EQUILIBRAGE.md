@@ -90,6 +90,7 @@ Calculés au moment de l'invocation, d'après TES stats MAX (pas tes PV actuels)
 | PV | 40 % de tes PV MAX | `round(maxHp * 0.4)` |
 | Dégâts | 70 % de ton attaque (100 % en Mode de l'ombre), au rythme de TA vitesse d'attaque | `round(atk * 0.7)` |
 | Défense | 70 % de TA défense | `round(def * 0.7)` |
+| Vitesse | 120 % de TA vitesse (il rattrape toujours le joueur) | `round(spd * 1.2 * 10) / 10` |
 | Or | 0 | — |
 
 ---
