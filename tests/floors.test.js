@@ -320,9 +320,20 @@ describe("floors — boss et passage d'étage", () => {
     assert.ok(purseAfterBoss > 0, "jackpot de boss");
     d.x = d.fl.stairs.x; d.y = 0;
     tick(app);
-    assert.equal(d.phase, "floorclear", "marcher sur l'escalier ouvre le choix");
-    T.dungeonFloorNext();
-    assert.equal(d.fl.floor, 2, "passé à l'étage 2");
+    assert.equal(d.phase, "fight", "marcher sur l'échelle ouvre une pop-up : la partie CONTINUE");
+    const ladder = app.doc.getElementById("dg-ladder");
+    assert.ok(ladder, "la pop-up « Grimper au prochain étage » est affichée");
+    assert.ok(ladder.textContent.includes("Grimper au prochain étage (étage 2)"), "le libellé exact de la pop-up");
+    tick(app, 0.05, 5);
+    assert.equal(d.fl.floor, 1, "sans cliquer, il ne se passe rien : on reste à l'étage 1");
+    d.x = 3; d.y = 0; d.vy = 0;
+    tick(app);
+    assert.ok(!app.doc.getElementById("dg-ladder"), "s'éloigner de l'échelle referme la pop-up");
+    d.x = d.fl.stairs.x; d.y = 0; d.vy = 0;
+    tick(app);
+    app.doc.querySelector('[data-action="dg-floor-next"]').click();
+    assert.equal(d.fl.floor, 2, "le clic sur la pop-up fait grimper à l'étage 2");
+    assert.ok(!app.doc.getElementById("dg-ladder"), "la pop-up disparaît après le clic");
     assert.equal(d.fl.stairs, null, "l'escalier disparaît à l'étage suivant");
     assert.equal(d.phase, "fight");
     assert.equal(d.fl.cur, d.fl.start, "on recommence à la salle de départ");
@@ -341,7 +352,7 @@ describe("floors — boss et passage d'étage", () => {
     tick(app);
     d.x = d.fl.stairs.x; d.y = 0;
     tick(app);
-    T.dungeonFloorNext();
+    app.doc.querySelector('#dg-ladder [data-action="dg-floor-next"]').click(); /* grimper via la pop-up échelle */
     assert.equal(d.fl.items.atk, 3, "objet conservé");
     assert.equal(d.fl.itemCount, 1, "compteur conservé");
     const boss2 = d.fl.rooms.find((r) => r.type === "boss");
@@ -826,14 +837,14 @@ describe("floors — régression : le boss tué par un SERVITEUR ne fige plus la
     assert.equal(d.fl.bossDown, true, "bossDown doit être posé même quand c'est le serviteur qui tue");
     assert.equal(T.state().stats.bossKills || 0, 1, "le boss compte exactement UNE fois");
     assert.ok(d.fl.stairs, "l'escalier doit apparaître");
-    if (d.phase !== "floorclear") { /* l'escalier peut apparaître décalé (trou au centre) : on y marche */
+    if (!app.doc.getElementById("dg-ladder")) { /* l'échelle peut apparaître décalée (trou au centre) : on y marche */
       d.x = d.fl.stairs.x; d.y = 0; d.vy = 0; d.onGround = true;
       tick(app);
     }
-    assert.equal(d.phase, "floorclear", "l'écran changer d'étage / rester doit s'afficher");
+    assert.equal(d.phase, "fight", "la pop-up de l'échelle s'affiche SANS figer la partie");
     app.T.dungeonFloorsRender();
-    const nextBtn = app.doc.querySelector('[data-action="dg-floor-next"]');
-    assert.ok(nextBtn, "le bouton « Monter à l'étage 2 » doit être présent");
+    const nextBtn = app.doc.querySelector('#dg-ladder [data-action="dg-floor-next"]');
+    assert.ok(nextBtn, "le bouton « Grimper au prochain étage » doit être présent");
     nextBtn.click();
     assert.equal(d.fl.floor, 2, "Monter doit passer à l'étage 2 (plus de freeze)");
     assert.equal(d.phase, "fight");
@@ -854,7 +865,62 @@ describe("floors — régression : le boss tué par un SERVITEUR ne fige plus la
     assert.ok(!d.entities.some((e) => e.boss), "le boss est bien retiré");
     d.x = d.fl.stairs.x; d.y = 0; d.vy = 0;
     tick(app);
-    assert.equal(d.phase, "floorclear", "marcher sur l'escalier ouvre l'écran d'étage");
+    assert.equal(d.phase, "fight", "marcher sur l'échelle ouvre la pop-up sans figer la partie");
+    assert.ok(app.doc.getElementById("dg-ladder"), "la pop-up « Grimper au prochain étage » est là");
+  });
+});
+
+describe("floors — l'échelle du boss : pop-up « Grimper au prochain étage » (l'écran figé rester/changer est supprimé)", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  function purgerBoss() { /* arrive dans la chambre du boss, tue le boss, laisse l'échelle apparaître */
+    const T = app.T, d = T.dg();
+    const bossRoom = d.fl.rooms.find((r) => r.type === "boss");
+    T.floorEnter(bossRoom.id, null);
+    tick(app, 0.05, 10);
+    d.entities = []; /* le boss tombe : le tick constate et purge */
+    tick(app, 0.05, 5);
+    assert.ok(d.fl.stairs, "l'échelle apparaît dans la chambre du boss");
+    return d;
+  }
+
+  it("marcher sur l'échelle ouvre la pop-up ; la partie reste EN JEU (phase fight)", () => {
+    const d = purgerBoss();
+    d.x = d.fl.stairs.x; d.y = 0; d.vy = 0; d.onGround = true;
+    tick(app);
+    assert.equal(d.phase, "fight", "plus d'écran figé : le jeu continue");
+    const ladder = app.doc.getElementById("dg-ladder");
+    assert.ok(ladder, "la pop-up est affichée");
+    assert.ok(ladder.textContent.includes("Grimper au prochain étage (étage 2)"), "libellé demandé");
+    assert.ok(ladder.querySelector('[data-action="dg-floor-next"]'), "le bouton est cliquable");
+  });
+
+  it("ne pas cliquer ne fait RIEN, et s'éloigner referme la pop-up : on peut finir d'explorer l'étage", () => {
+    const T = app.T, d = purgerBoss();
+    d.x = d.fl.stairs.x; d.y = 0; d.vy = 0; d.onGround = true;
+    tick(app, 0.05, 20); /* 1 s posé sur l'échelle sans cliquer */
+    assert.equal(d.fl.floor, 1, "pas de clic = pas de changement d'étage");
+    assert.equal(d.phase, "fight");
+    d.x = 3; d.y = 0; d.vy = 0;
+    tick(app);
+    assert.ok(!app.doc.getElementById("dg-ladder"), "la pop-up se referme quand on s'éloigne");
+    T.floorEnter(d.fl.rooms.find((r) => r.id !== d.fl.cur).id, "L"); /* on va visiter une autre salle */
+    tick(app);
+    assert.ok(!app.doc.getElementById("dg-ladder"), "toujours aucune pop-up hors de la chambre du boss");
+    assert.equal(d.phase, "fight", "on peut continuer à se balader entre les salles");
+  });
+
+  it("cliquer « Grimper » fait monter à l'étage suivant et ferme la pop-up", () => {
+    const d = purgerBoss();
+    d.x = d.fl.stairs.x; d.y = 0; d.vy = 0; d.onGround = true;
+    tick(app);
+    app.doc.querySelector('#dg-ladder [data-action="dg-floor-next"]').click();
+    assert.equal(d.fl.floor, 2, "étage 2 atteint");
+    assert.equal(d.phase, "fight");
+    assert.ok(!app.doc.getElementById("dg-ladder"), "pop-up fermée après le clic");
+    assert.ok(!app.doc.querySelector('[data-action="dg-floor-stay"]'), "l'ancien bouton « Continuer à explorer » n'existe plus");
   });
 });
 
