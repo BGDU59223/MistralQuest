@@ -621,7 +621,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dgmap-cell.dgmap-on { background: #2c2620; border-color: #6b5a41; }
   .dgmap-cell.dgmap-cur { border-color: var(--accent); box-shadow: 0 0 8px rgba(255,112,0,.6); }
   .dgmap-cell.dgmap-boss::after, .dgmap-cell.dgmap-start::after, .dgmap-cell.dgmap-loot::after { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; }
-  .dgmap-cell.dgmap-boss::after { content: "\1f480"; }
+  .dgmap-cell.dgmap-bossdone::after { content: "\1f480"; }
   .dgmap-cell.dgmap-start::after { content: "\1f6aa"; }
   .dgmap-cell.dgmap-loot::after { content: "\1f381"; }
   .dgmap-dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #ff2d2d; box-shadow: 0 0 6px #ff2d2d; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 2; }
@@ -3972,7 +3972,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (r.type === "boss") {
       var g = 100 + dg.fl.floor * 40;
       dg.purse += g;
-      dg.fl.stairs = { x: dgFloorSafeX(r, 13) }; /* l’escalier apparait : monter, ou finir d’explorer */
+      dg.fl.stairs = { x: dgFloorSafeX(r, 13), room: r.id }; /* l’échelle apparait UNIQUEMENT dans la chambre du boss : monter, ou finir d’explorer */
       soundBoss();
       showToast("💀 Boss vaincu · 🪙 +" + g + " — un escalier apparaît : monte, ou finis d’explorer l’étage !");
       dungeonRender();
@@ -4009,8 +4009,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     dg.fl.stairs = null;
     dg.fl.bossDown = false; /* nouvel étage : son boss est vivant */
     dg.fl.miniBossDone = false; /* nouvel étage : le Slime géant redevient possible (UN par étage) */
-    var tot = dungeonTotals();
-    dg.hp = Math.min(tot.maxHp, dg.hp + Math.round(tot.maxHp * 0.4)); /* on repart avec 40 % de PV récupérés */
+    /* PLUS AUCUN soin automatique au changement d’étage : la Sève vitale (équipée) soigne ses 10 % via la salle de départ (nouvelle salle), sinon rien */
     dg.phase = "fight";
     floorGenerate(dg.fl.floor);
     dg.fl.visited = {}; /* nouvel etage : la carte repart de zero */
@@ -4490,7 +4489,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.gardeT > 0) { dg.gardeT -= dt; if (dg.gardeT <= 0.02) dg.gardeT = 0; } /* Garde fantôme : invincibilité 5 s */
     if (dg.gardeCd > 0) dg.gardeCd = Math.max(0, dg.gardeCd - dt); /* ...recharge 25 s */
     /* échelle du boss : marcher dessus ouvre la pop-up « Grimper au prochain étage » (on peut aussi continuer à explorer) ; s’en éloigner la referme */
-    if (dg.fl.stairs && dg.phase === "fight" && Math.abs(dg.x - dg.fl.stairs.x) < 1.3 && dg.y < 40) dgFloorLadderShow();
+    if (dg.fl.stairs && dg.fl.cur === dg.fl.stairs.room && dg.phase === "fight" && Math.abs(dg.x - dg.fl.stairs.x) < 1.3 && dg.y < 40) dgFloorLadderShow();
     else if (document.getElementById("dg-ladder")) dgFloorLadderHide();
     /* portes : sortie de salle (portes ouvertes uniquement) — scellées tant que le combo n'est pas choisi */
     var comboWait = dgFloorComboWait();
@@ -4521,7 +4520,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
         if (r.disc) {
           cls += " dgmap-on";
           if (r.id === dg.fl.cur) cls += " dgmap-cur";
-          if (r.type === "boss") cls += " dgmap-boss";
+          if (r.type === "boss") cls += dg.fl.bossDown ? " dgmap-boss dgmap-bossdone" : " dgmap-boss"; /* l’emoji boss n’apparait qu’une fois le boss vaincu */
           else if (r.type === "start") cls += " dgmap-start";
           else if (r.type === "ped" || r.type === "chest") cls += " dgmap-loot";
         }
@@ -4584,7 +4583,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (r.conns.L) html += '<div class="dg-doorx dg-doorx-l' + lockCls + '">' + (dg.fl.locked ? "🔒" : "◀") + '</div>';
     if (r.conns.R) html += '<div class="dg-doorx dg-doorx-r' + lockCls + '">' + (dg.fl.locked ? "🔒" : "▶") + '</div>';
     if (r.type === "boss" && !r.cleared) html += '<div class="dg-bossbanner">💀 CHAMBRE DU BOSS</div>';
-    if (dg.fl.stairs) html += '<div class="dg-stairs" style="left:' + (dg.fl.stairs.x * pxm) + 'px">🪜</div>';
+    if (dg.fl.stairs && dg.fl.cur === dg.fl.stairs.room) html += '<div class="dg-stairs" style="left:' + (dg.fl.stairs.x * pxm) + 'px">🪜</div>'; /* UNIQUEMENT dans la chambre du boss, pas dans les autres salles */
     var tag = r.type === "boss" ? "💀 Chambre du boss" : r.type === "start" ? (dgFloorComboWait() ? "🚪 Salle de départ — choisis ton combo !" : "🚪 Salle de départ") : r.type === "chest" ? "🧰 Salle au coffre" : r.type === "ped" ? "🎁 Salle aux piédestaux" : "";
     html += '<div class="dg-floortag">🏰 Étage ' + dg.fl.floor + (tag ? " · " + tag : "") + '</div>';
     /* entités */

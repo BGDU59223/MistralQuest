@@ -924,6 +924,88 @@ describe("floors — l'échelle du boss : pop-up « Grimper au prochain étage �
   });
 });
 
+describe("floors — échelle confinée à la chambre du boss, emoji boss sur la carte, plus de soin auto d'étage", () => {
+  let app;
+  beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
+  afterEach(() => closeApp(app));
+
+  function purgerBoss() { /* tue le boss de l'étage 1 (vraie mort : hp = 0) et laisse l'échelle apparaître */
+    const T = app.T, d = T.dg();
+    const bossRoom = d.fl.rooms.find((r) => r.type === "boss");
+    T.floorEnter(bossRoom.id, null);
+    tick(app, 0.05, 10);
+    const boss = d.entities.find((e) => e.boss);
+    assert.ok(boss, "boss présent dans sa chambre");
+    boss.hp = 0; /* le coup fatal du héros : mort traitée au tick suivant */
+    tick(app, 0.05, 30);
+    assert.equal(d.fl.bossDown, true, "bossDown posé par la vraie mort du boss");
+    assert.ok(d.fl.stairs, "l'échelle est apparue dans la chambre du boss");
+    return d;
+  }
+
+  it("l'échelle n'existe QUE dans la chambre du boss : ni rendu ni pop-up dans les autres salles", () => {
+    const T = app.T, d = purgerBoss();
+    const stairsX = d.fl.stairs.x;
+    /* salle "normale" (fight) : NI le boss NI la salle de départ — rentrer au départ re-pose la fenêtre tuto (state.dgTutoAsked est falsy dans le harnais) qui met le jeu en pause, ce qui n'est pas un état atteignable par un vrai joueur */
+    const autre = d.fl.rooms.find((r) => r.type !== "boss" && r.id !== d.fl.start);
+    T.floorEnter(autre.id, "L");
+    tick(app, 0.05, 3);
+    T.dungeonFloorsRender();
+    assert.ok(!app.doc.getElementById("dg-viewport").innerHTML.includes("dg-stairs"), "pas d'échelle dessinée hors de la chambre du boss");
+    d.x = stairsX; d.y = 0; d.vy = 0; d.onGround = true; /* on marche à l'endroit où l'échelle SERAIT : rien ne doit se passer */
+    tick(app, 0.05, 5);
+    assert.ok(!app.doc.getElementById("dg-ladder"), "pas de pop-up Grimper hors de la chambre du boss");
+    assert.equal(d.phase, "fight");
+    const bossRoom = d.fl.rooms.find((r) => r.type === "boss");
+    T.floorEnter(bossRoom.id, null);
+    tick(app, 0.05, 3);
+    T.dungeonFloorsRender();
+    assert.ok(app.doc.getElementById("dg-viewport").innerHTML.includes("dg-stairs"), "l'échelle est bien là, dans SA salle");
+  });
+
+  it("la carte affiche l'emoji boss SEULEMENT quand le boss est vaincu", () => {
+    const T = app.T, d = T.dg();
+    const bossRoom = d.fl.rooms.find((r) => r.type === "boss");
+    T.floorEnter(bossRoom.id, null); /* découverte de la chambre, boss VIVANT */
+    tick(app, 0.05, 5);
+    const avant = T.dgFloorMapHTML();
+    assert.ok(avant.includes("dgmap-boss"), "la chambre du boss reste marquée (cadre rouge)");
+    assert.ok(!avant.includes("dgmap-bossdone"), "pas encore d'emoji boss vaincu");
+    const boss = d.entities.find((e) => e.boss);
+    boss.hp = 0;
+    tick(app, 0.05, 30); /* le boss tombe (vraie mort) */
+    assert.equal(d.fl.bossDown, true);
+    const apres = T.dgFloorMapHTML();
+    assert.ok(apres.includes("dgmap-bossdone"), "l'emoji boss vaincu apparaît sur la carte");
+  });
+
+  it("changer d'étage ne soigne PLUS automatiquement ; avec la Sève vitale équipée : exactement +10 %", () => {
+    const T = app.T, d = purgerBoss();
+    d.hp = 10; d.y = 0; d.vy = 0; d.onGround = true;
+    T.state().skills = []; /* aucune compétence équipée */
+    d.x = d.fl.stairs.x;
+    tick(app);
+    app.doc.querySelector('#dg-ladder [data-action="dg-floor-next"]').click();
+    assert.equal(d.fl.floor, 2);
+    assert.equal(d.hp, 10, "sans Sève vitale : ZÉRO soin au changement d'étage (fini le +40 %)");
+    /* avec la Sève vitale : la salle de départ du nouvel étage est une nouvelle salle -> +10 % */
+    d.hp = 10;
+    const bossRoom2 = d.fl.rooms.find((r) => r.type === "boss");
+    T.floorEnter(bossRoom2.id, null);
+    tick(app, 0.05, 10);
+    const boss2 = d.entities.find((e) => e.boss);
+    assert.ok(boss2, "boss de l'étage 2 présent");
+    boss2.hp = 0;
+    tick(app, 0.05, 30);
+    T.state().skills = ["vitalite"];
+    d.x = d.fl.stairs.x; d.y = 0; d.vy = 0; d.onGround = true;
+    tick(app);
+    app.doc.querySelector('#dg-ladder [data-action="dg-floor-next"]').click();
+    const attendu = 10 + Math.max(1, Math.round(T.dungeonTotals().maxHp * 0.1));
+    assert.equal(d.hp, attendu, "Sève vitale équipée : exactement +10 % des PV max (via la nouvelle salle de départ), rien de plus");
+  });
+});
+
 describe("floors — roulade et saut combinés", () => {
   let app;
   beforeEach(() => { app = loadApp({ save: heroState() }); startFloors(app); });
