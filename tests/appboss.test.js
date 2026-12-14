@@ -163,4 +163,23 @@ describe("appboss — le boss refait existe DANS l'app Castle Quest (fourche iPh
     assert.equal(shots.length, 13, "6 s de rafale : 13 boules");
     assert.ok(boss.x === 23.8 || boss.x === 1.2, "téléporté dans un coin");
   });
+
+  it("le boss tué par le JOUEUR ne fige plus l'app (soundFanfare manquait : ReferenceError à chaque mort du boss -> tick mort, image figée, pas d'écran d'étage)", () => {
+    current = loadApp({ save: heroSave() });
+    const d = startFloors();
+    const boss = enterBoss(d);
+    tick(0.05, 10);
+    boss.hp = 0; /* le coup fatal vient du héros : la mort est traitée au tick suivant (dgFloorProcessDeaths) */
+    tick(0.05, 30);
+    assert.ok(!d.entities.some((e) => e.boss), "aucun cadavre : la mort a été traitée sans exception");
+    assert.equal(d.fl.bossDown, true, "bossDown posé");
+    assert.ok(d.fl.stairs, "l'échelle apparaît dans la chambre du boss");
+    d.x = d.fl.stairs.x; d.y = 0; d.vy = 0; d.onGround = true;
+    tick(0.05, 3);
+    assert.equal(d.phase, "fight", "pas d'écran figé : la partie continue");
+    const ladder = current.doc.getElementById("dg-ladder");
+    assert.ok(ladder, "la pop-up « Grimper au prochain étage » s'affiche");
+    ladder.querySelector('[data-action="dg-floor-next"]').click();
+    assert.equal(d.fl.floor, 2, "grimper à l'étage 2 fonctionne dans l'app");
+  });
 });

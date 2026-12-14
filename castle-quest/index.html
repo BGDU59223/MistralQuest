@@ -519,6 +519,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   .dg-wall-r { right: 0; }
   .dg-choose { position: absolute; left: 0; right: 0; top: 0; bottom: 36px; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .55); z-index: 10; }
   .dg-choose-panel { text-align: center; color: var(--text); font-size: 16px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .dg-ladder { position: fixed; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; z-index: 60; pointer-events: none; }
+  .dg-ladder-panel { pointer-events: auto; background: rgba(10, 8, 14, .92); border: 2px solid var(--accent); border-radius: 14px; padding: 16px 22px; text-align: center; color: var(--text); font-size: 15px; display: flex; flex-direction: column; gap: 10px; align-items: center; box-shadow: 0 0 24px rgba(255, 214, 74, .35); max-width: 90vw; }
   .dg-door { min-width: 180px; }
   .dg-door-boss { border-color: var(--danger); color: #ff5a4a; }
   .dg-controls { display: flex; gap: 10px; align-items: center; padding: 10px 12px; flex-wrap: wrap; }
@@ -1271,6 +1273,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   function soundHit() { playTone(150, 0, 0.06, "sawtooth", 0.06); }
   function soundBoss() { playTone(392, 0, 0.12); playTone(523.25, 0.12, 0.12); playTone(659.25, 0.24, 0.3); }
   function soundDeath() { playTone(440, 0, 0.15); playTone(349.23, 0.15, 0.15); playTone(261.63, 0.3, 0.4); }
+  function soundFanfare() { /* jingle triomphant : deblocage, fin d'etage, tuto termine (manquait dans l'app : chaque mort du boss plantait le tick -> jeu fige) */
+    playTone(523.25, 0, 0.11); playTone(659.25, 0.11, 0.11); playTone(783.99, 0.22, 0.11);
+    playTone(1046.5, 0.33, 0.5); playTone(783.99, 0.33, 0.5, "triangle", 0.05); playTone(659.25, 0.33, 0.5, "triangle", 0.04);
+  }
 
   function stopEntityTimer(x) {
     if (!x || !x.timerStart) return 0;
@@ -3667,6 +3673,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
   }
   function dungeonEnd(retreat) {
     if (!dg.active) return;
+    dgFloorLadderHide(); /* la pop-up de l’échelle ne doit jamais survivre à la fin de partie */
     if (isCastleWin() && !isTestCastleWin()) { /* onglet plein ecran : on repart du DERNIER save ecrit (l'onglet principal peut avoir bouge pendant la run) */ try { var rawCe = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (rawCe) state = migrate(rawCe); } catch (eCm) {} }
     dg.active = false;
     if (dg.loop) { clearInterval(dg.loop); dg.loop = null; }
@@ -4294,8 +4301,18 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       showToast("✅ Salle purgée · 🪙 +" + gf + " pillés");
     }
   }
+  function dgFloorLadderShow() { /* pop-up de l’échelle du boss : ÉLÉMENT FIXE hors du re-render 20x/s (un bouton recréé en permanence avale les clics). Marcher dessus l’ouvre ; si on ne clique pas, il ne se passe rien — on peut continuer à explorer l’étage */
+    var el = document.getElementById("dg-ladder");
+    if (el) return;
+    el = document.createElement("div");
+    el.id = "dg-ladder"; el.className = "dg-ladder";
+    el.innerHTML = '<div class="dg-ladder-panel">🪜 L’échelle du prochain étage t’attend<br><button class="btn btn-big btn-accent" data-action="dg-floor-next">⬆ Grimper au prochain étage (étage ' + (dg.fl.floor + 1) + ')</button><br><small>Tu peux aussi continuer à explorer — l’échelle reste là.</small></div>';
+    document.body.appendChild(el);
+  }
+  function dgFloorLadderHide() { var el = document.getElementById("dg-ladder"); if (el) el.remove(); }
   function dungeonFloorNext() {
     if (!dg.active || dg.mode !== "floors" || dg.phase !== "floorclear") return;
+    dgFloorLadderHide();
     dg.fl.floor += 1;
     dg.fl.stairs = null;
     dg.fl.bossDown = false; /* nouvel étage : son boss est vivant */
@@ -4780,11 +4797,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     }
     if (dg.gardeT > 0) { dg.gardeT -= dt; if (dg.gardeT <= 0.02) dg.gardeT = 0; } /* Garde fantôme : invincibilité 5 s */
     if (dg.gardeCd > 0) dg.gardeCd = Math.max(0, dg.gardeCd - dt); /* ...recharge 25 s */
-    /* escalier du boss : marcher dessus ouvre le choix (monter / continuer) */
-    if (dg.fl.stairs && dg.phase === "fight" && Math.abs(dg.x - dg.fl.stairs.x) < 1.3 && dg.y < 40) {
-      dg.phase = "floorclear";
-      dungeonRender();
-    }
+    /* échelle du boss : marcher dessus ouvre la pop-up « Grimper au prochain étage » (on peut aussi continuer à explorer) ; s’en éloigner la referme */
+    if (dg.fl.stairs && dg.phase === "fight" && Math.abs(dg.x - dg.fl.stairs.x) < 1.3 && dg.y < 40) dgFloorLadderShow();
+    else if (document.getElementById("dg-ladder")) dgFloorLadderHide();
     /* portes : sortie de salle (portes ouvertes uniquement) — scellées tant que le combo n'est pas choisi */
     var comboWait = dgFloorComboWait();
     if (dg.phase === "fight" && !dg.fl.locked) {
@@ -4997,10 +5012,6 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
     if (dg.fl.helpOpen) html += dgHelpHTML(true);
     html += dgTutoHTML();
     if (dg.fl.tutoAsk) html += '<div class="dg-choose"><div class="dg-choose-panel">🎓 Première fois au Château — veux-tu de l’aide pour tes premières parties ?<br><button class="btn btn-big btn-accent" data-action="dg-tuto-yes">Avec grand plaisir !</button><br><button class="btn btn-big" data-action="dg-tuto-no">Pour qui tu me prends ??</button></div></div>';
-    if (dg.phase === "floorclear") {
-      html += '<div class="dg-choose"><div class="dg-choose-panel">💀 Étage ' + dg.fl.floor + ' nettoyé — boss vaincu !<br>Le château se reforme, plus haut…' +
-        '<br><button class="btn btn-big btn-accent" data-action="dg-floor-next">⬆ Monter à l’étage ' + (dg.fl.floor + 1) + '</button><br><button class="btn btn-big" data-action="dg-floor-stay">🧭 Continuer à explorer l’étage</button></div></div>';
-    }
     vp.innerHTML = html;
     /* tuile roulade + sorts */
     var ab = document.querySelector("[data-dg-roll]");
@@ -6072,8 +6083,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); }
       if (act === "dg-help") { if (dg.active && dg.mode === "floors" && dg.fl) { dg.fl.helpOpen = !dg.fl.helpOpen; dungeonFloorsRender(); } return; }
       if (act === "dg-tuto-yes") { dg.fl.tutoAsk = false; state.dgTutoAsked = true; state.dgTutoYes = true; if (!isTestCastleWin()) saveState(); dgTutoStart(); dungeonFloorsRender(); return; }
       if (act === "dg-tuto-no") { dg.fl.tutoAsk = false; state.dgTutoAsked = true; state.dgTutoYes = false; state.dgTuto = true; if (!isTestCastleWin()) saveState(); showToast("😏 D'accord, chef — débrouille-toi, bonne chance !"); dungeonFloorsRender(); return; }
-      if (act === "dg-floor-next") { dungeonFloorNext(); return; }
-      if (act === "dg-floor-stay") { dg.phase = "fight"; dungeonFloorsRender(); return; }
+      if (act === "dg-floor-next") { dgFloorLadderHide(); dg.phase = "floorclear"; dungeonFloorNext(); return; } /* pop-up échelle : on monte */
       if (act === "dg-run-finish") { dungeonFinish(); return; }
       if (act === "skill-toggle") { skillToggle(el.getAttribute("data-id")); return; }
       if (act === "dg-test-enter") { castleTestOpen(); return; }
